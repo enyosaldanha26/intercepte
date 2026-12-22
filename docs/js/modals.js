@@ -178,6 +178,20 @@ export function showHintBanner(label, theme) {
   setTimeout(() => el.remove(), 3800);
 }
 
+// Letreiro da zona vermelha: a comunicação volta
+export function showRedZoneBanner() {
+  document.querySelector('.success-banner')?.remove();
+  const el = document.createElement('div');
+  el.className = 'success-banner redzone';
+  el.setAttribute('role', 'status');
+  el.innerHTML = `<div class="success-strip">
+    <div class="success-title">VOCÊS ENTRARAM NA ZONA VERMELHA</div>
+    <div class="success-sub">📢 Comunicação restabelecida</div>
+  </div>`;
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 3800);
+}
+
 // Letreiro vermelho de falha
 export function showFailBanner(detail) {
   document.querySelector('.success-banner')?.remove();

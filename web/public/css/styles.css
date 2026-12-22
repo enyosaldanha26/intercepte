@@ -1912,3 +1912,7 @@ body.signal-lost { overflow: hidden; }
 .zoom-turn { margin-top: auto; flex-shrink: 0; display: flex; align-items: center; gap: 12px; padding: 8px 30px; border: 2px solid var(--turn); border-radius: 999px; background: rgba(13, 26, 20, 0.92); font: 800 1.7rem var(--font-display); letter-spacing: 0.04em; box-shadow: 0 0 22px var(--turn); }
 .zoom-turn::before { content: ''; width: 18px; height: 18px; border-radius: 5px; background: var(--turn); }
 .zoom-turn.mine { color: #fde68a; }
+/* Letreiro da zona vermelha */
+.success-banner.redzone .success-strip { background: linear-gradient(90deg, rgba(69, 10, 10, 0.75), #991b1b 20%, #991b1b 80%, rgba(69, 10, 10, 0.75)); border-color: #f87171; box-shadow: 0 0 60px rgba(239, 68, 68, 0.65); }
+.success-banner.redzone .success-title { font-size: clamp(1.6rem, 4.4vw, 3.6rem); letter-spacing: 0.05em; }
+.success-banner.redzone .success-sub { color: #bbf7d0; font-size: clamp(1.1rem, 2.4vw, 1.9rem); font-weight: 800; }
