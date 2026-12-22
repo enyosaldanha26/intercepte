@@ -20,6 +20,10 @@ export function renderRackSlots(rack, { showGhostWord = false, clickablePosition
     tile.className = 'rack-slot-tile';
 
     const imgSrc = getMiniImageSrc(slot);
+    if (slot.type === 'marker') {
+      tile.dataset.marker = slot.marker === 'VOGAL' ? 'V' : 'C';
+      tile.title = slot.marker;
+    }
     if (slot.type === 'unused') {
       tile.classList.add('unused');
     } else if (imgSrc) {

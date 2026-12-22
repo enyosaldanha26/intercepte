@@ -100,6 +100,14 @@ export function showWildVowelModal(boardLetters, onChoose) {
 }
 
 export function showDecodeModal(rack, onSubmit) {
+  const fixed = Array.from({ length: rack.length }, (_, i) =>
+    rack.slots[i].type === 'letter' ? rack.slots[i].letter : null);
+  const free = fixed.filter((l) => !l).length;
+  const cells = fixed.map((letter, i) => {
+    const marker = rack.slots[i].type === 'marker' ? (rack.slots[i].marker === 'VOGAL' ? 'vogal' : 'cons.') : '';
+    return `<span class="decode-cell ${letter ? 'fixed' : ''}"><b>${letter || ''}</b><small>${i + 1}</small><em>${marker}</em></span>`;
+  }).join('');
+
   const box = openModal(`
     <div class="modal-header">
       <h3>🔓 Decodificar — ${rack.label}</h3>
@@ -110,26 +118,68 @@ export function showDecodeModal(rack, onSubmit) {
         Palavra de <strong>${rack.length} letras</strong>${rack.theme ? ` · Tema: <strong>${rack.theme}</strong>` : ''}.
         <br/>Acerto: <strong>recupera 1</strong> · Erro: <strong>perde 2</strong>.
       </p>
-      <div class="form-group" style="margin:0;">
-        <label for="decode-input">Palavra Secreta (sem acentos / Ç → C)</label>
-        <input id="decode-input" class="code-input" style="letter-spacing:0.14em; font-size:1.25rem;" type="text" maxlength="${rack.length + 2}" placeholder="${'_'.repeat(rack.length)}" autocomplete="off" required />
-      </div>
+      <label class="decode-word">
+        <input id="decode-input" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Palavra secreta" />
+        <span class="decode-cells">${cells}</span>
+      </label>
       <div class="modal-footer" style="margin-top:4px;">
         <button type="button" class="btn btn-ghost" data-close>Cancelar</button>
-        <button type="submit" class="btn btn-amber">Arriscar Decodificação</button>
+        <button type="submit" class="btn btn-amber" id="decode-send">Arriscar Decodificação</button>
       </div>
     </form>
   `);
+
+  // Digita-se só o que falta: as letras reveladas ficam no lugar e são puladas
   const input = box.querySelector('#decode-input');
+  const send = box.querySelector('#decode-send');
+  const spans = Array.from(box.querySelectorAll('.decode-cell'));
+  let typed = '';
+  const paint = () => {
+    let k = 0;
+    let cursorDone = false;
+    spans.forEach((span, i) => {
+      if (fixed[i]) return;
+      const letter = typed[k++] || '';
+      span.querySelector('b').textContent = letter;
+      const isCursor = !letter && !cursorDone;
+      if (isCursor) cursorDone = true;
+      span.classList.toggle('cursor', isCursor);
+    });
+    send.disabled = typed.length !== free;
+  };
+  input.addEventListener('input', () => {
+    typed = input.value.normalize('NFD').replace(/[^a-zA-Z]/g, '').toUpperCase().slice(0, free);
+    input.value = typed;
+    paint();
+  });
+  paint();
   setTimeout(() => input.focus(), 50);
-  box.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', closeModal));
+  box.querySelectorAll('[data-close]').forEach((btn) => btn.addEventListener('click', closeModal));
   box.querySelector('#decode-form').addEventListener('submit', (e) => {
     e.preventDefault();
-    const val = input.value.trim();
-    if (!val) return;
+    if (typed.length !== free) return;
+    let k = 0;
+    const guess = fixed.map((letter) => letter || typed[k++]).join('');
     closeModal();
-    onSubmit(val);
+    onSubmit(guess);
   });
+}
+
+// Letreiro de acerto: atravessa a tela e some sozinho
+export function showSuccessBanner(word, label) {
+  document.querySelector('.success-banner')?.remove();
+  const el = document.createElement('div');
+  el.className = 'success-banner';
+  el.setAttribute('role', 'status');
+  el.innerHTML = `
+    <div class="success-strip">
+      <div class="success-title">ACERTOU!</div>
+      <div class="success-word">${Array.from(word, (l, i) => `<span style="animation-delay:${0.35 + i * 0.07}s">${l}</span>`).join('')}</div>
+      <div class="success-sub"></div>
+    </div>`;
+  el.querySelector('.success-sub').textContent = `Palavra de ${label} decifrada`;
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 3800);
 }
 
 export function showSpecialistActivateModal(spec, game, viewerId, onActivate) {

@@ -10,7 +10,7 @@ const VALID_LETTERS = [
 
 const VOWELS = ['A', 'E', 'I', 'O', 'U'];
 
-const WILD_VOWEL_COUNT = 3;
+const WILD_VOWEL_COUNT = 1;
 
 const PLAYER_COLORS = [
   { id: 'azul', name: 'Azul', hex: '#2563eb', light: '#60a5fa', dark: '#1e3a8a', text: '#ffffff' },

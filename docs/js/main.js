@@ -6,6 +6,7 @@ import {
   showSpecialistZoomModal,
   showWildVowelModal,
   showDecodeModal,
+  showSuccessBanner,
   showSpecialistActivateModal,
   showPendingActionModal,
   showEndgameModal
@@ -434,6 +435,10 @@ function handleEventsAudio(events) {
     } else if (ev.type === 'lamp_triggered') playSfx('lamp');
     else if (ev.type === 'action_failed') playSfx('fail');
     else if (ev.type === 'decode_success' || ev.type === 'tune_success') playSfx('success');
+    if (ev.type === 'decode_success') {
+      const rack = getActiveSnapshot()?.game?.racks.find((r) => r.id === ev.rackId);
+      showSuccessBanner(ev.word, rack?.label || '');
+    }
     else if (ev.type === 'scan_played') playSfx('scan');
   }
 }
