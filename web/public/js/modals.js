@@ -27,7 +27,7 @@ export function showHelpModal() {
       <button class="icon-btn" data-close>✕</button>
     </div>
     <div class="modal-body">
-      <img src="/assets/help-card.png" alt="Carta de Ajuda Intercepte" class="help-image" />
+      <img src="assets/help-card.png" alt="Carta de Ajuda Intercepte" class="help-image" />
       <div style="font-size:0.86rem; line-height:1.5; color:#d1fae5;">
         <p><strong>Objetivo:</strong> Decifrar todas as palavras secretas antes que o Marcador de Sinal alcance <em>Sinal Perdido</em> (espaço 0).</p>
         <p><strong>Preparação:</strong> cada agente revela 1 letra da própria palavra, nunca a da 1ª posição.</p>

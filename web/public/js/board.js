@@ -102,14 +102,14 @@ export function renderBoard(container, game, meta, uiState, callbacks) {
 
       const img = document.createElement('img');
       img.className = 'scan-card-img';
-      img.src = slot.isWildVowel ? '/assets/cards/WILD.png' : `/assets/cards/${slot.letter}.png`;
+      img.src = slot.isWildVowel ? 'assets/cards/WILD.png' : `assets/cards/${slot.letter}.png`;
       img.alt = slot.isWildVowel ? `Coringa de Vogal (${slot.letter})` : `Carta ${slot.letter}`;
       wrap.appendChild(img);
 
       if (slot.isWildVowel) {
         const mini = document.createElement('img');
         mini.className = 'wild-mini-overlay';
-        mini.src = `/assets/mini/${slot.letter}.png`;
+        mini.src = `assets/mini/${slot.letter}.png`;
         mini.alt = slot.letter;
         wrap.appendChild(mini);
       }

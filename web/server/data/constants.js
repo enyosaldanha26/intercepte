@@ -35,7 +35,7 @@ const SPECIALISTS = [
     name: 'Estrategista',
     permanent: true,
     timing: 'passive',
-    image: '/assets/specialists/estrategista.png',
+    image: 'assets/specialists/estrategista.png',
     description: 'Seu limite de cartas na mão aumenta em +1. Ao repor a mão no final do seu turno, compre até atingir seu novo limite.'
   },
   {
@@ -43,7 +43,7 @@ const SPECIALISTS = [
     name: 'Técnico',
     permanent: false,
     timing: 'turn_varredura',
-    image: '/assets/specialists/tecnico.png',
+    image: 'assets/specialists/tecnico.png',
     description: 'Ao realizar uma ação de Varredura, jogue duas cartas no tabuleiro em vez de uma. Só falha se nenhuma das duas receber cubos.'
   },
   {
@@ -51,7 +51,7 @@ const SPECIALISTS = [
     name: 'Validador',
     permanent: false,
     timing: 'turn_sintonizar',
-    image: '/assets/specialists/validador.png',
+    image: 'assets/specialists/validador.png',
     description: 'Ao realizar uma ação de Sintonizar, indique duas posições para a mesma letra. Só falha se errar ambas.'
   },
   {
@@ -59,7 +59,7 @@ const SPECIALISTS = [
     name: 'Detectora',
     permanent: false,
     timing: 'free',
-    image: '/assets/specialists/detectora.png',
+    image: 'assets/specialists/detectora.png',
     description: 'Escolha outro jogador, descubra quantas vogais há na palavra dele e ele marca com a mini carta VOGAL uma posição vazia que seja vogal.'
   },
   {
@@ -67,7 +67,7 @@ const SPECIALISTS = [
     name: 'Decifradora de Padrões',
     permanent: false,
     timing: 'free',
-    image: '/assets/specialists/decifradora.png',
+    image: 'assets/specialists/decifradora.png',
     description: 'Escolha 1 posição numerada. Todos os outros jogadores com essa posição vazia encaixam nela a mini carta VOGAL ou CONSOANTE correspondente.'
   },
   {
@@ -75,7 +75,7 @@ const SPECIALISTS = [
     name: 'Espiã',
     permanent: false,
     timing: 'free',
-    image: '/assets/specialists/espia.png',
+    image: 'assets/specialists/espia.png',
     description: 'Escolha outro jogador e ele deve revelar (falando) uma letra ainda não revelada da própria palavra.'
   },
   {
@@ -83,7 +83,7 @@ const SPECIALISTS = [
     name: 'Linguista',
     permanent: false,
     timing: 'free',
-    image: '/assets/specialists/linguista.png',
+    image: 'assets/specialists/linguista.png',
     description: 'Escolha outro jogador e revele a dica (tema) da palavra dele. Aplica-se avaliação subjetiva; o Linguista bate o martelo em caso de impasse.'
   },
   {
@@ -91,7 +91,7 @@ const SPECIALISTS = [
     name: 'Oficial de Segurança',
     permanent: false,
     timing: 'free',
-    image: '/assets/specialists/oficial.png',
+    image: 'assets/specialists/oficial.png',
     description: 'Recue 1 espaço na Trilha de Sinal (respeitando o teto da dificuldade escolhida).'
   }
 ];

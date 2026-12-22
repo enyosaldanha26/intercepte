@@ -11,6 +11,14 @@ Protótipo em desenvolvimento.
 | `web/` | Versão web jogável (instruções em `web/README.md`) |
 | `ANALISE_GAME_DESIGN_INTERCEPTE.md` | Análise de game design |
 
+## Jogar agora
+
+https://enyosaldanha26.github.io/intercepte/
+
+Uma pessoa cria a sala e envia o código ou o link aos amigos. Quem criou precisa manter a página aberta.
+
+Essa versão fica em `docs/`, gerada a partir de `web/`. Depois de mudar o jogo, rode `npm.cmd run build:pages` dentro de `web/` e envie ao GitHub.
+
 ## Jogar no computador
 
 ```powershell

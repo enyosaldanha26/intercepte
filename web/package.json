@@ -9,6 +9,7 @@
     "test": "node tests/engine.test.js && node tests/socket.test.js",
     "test:engine": "node tests/engine.test.js",
     "test:socket": "node tests/socket.test.js",
+    "build:pages": "node scripts/build-pages.js",
     "prepare-assets": "powershell -ExecutionPolicy Bypass -File scripts/prepare-assets.ps1"
   },
   "engines": {

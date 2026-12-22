@@ -1,8 +1,8 @@
 function getMiniImageSrc(slot) {
-  if (slot.type === 'letter') return `/assets/mini/${slot.letter}.png`;
-  if (slot.type === 'delimiter') return '/assets/mini/preto.png';
+  if (slot.type === 'letter') return `assets/mini/${slot.letter}.png`;
+  if (slot.type === 'delimiter') return 'assets/mini/preto.png';
   if (slot.type === 'marker') {
-    return slot.marker === 'VOGAL' ? '/assets/mini/vogais.png' : '/assets/mini/consoante.png';
+    return slot.marker === 'VOGAL' ? 'assets/mini/vogais.png' : 'assets/mini/consoante.png';
   }
   return null;
 }

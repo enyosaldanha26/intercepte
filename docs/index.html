@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>INTERCEPTE v2.0 — Central de Inteligência</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <div id="app">
+    <!-- Toast container -->
+    <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+    <!-- Landing / Create or Join Screen -->
+    <section id="screen-home" class="screen screen-home">
+      <div class="radar-bg" aria-hidden="true"></div>
+      <div class="home-shell">
+        <header class="brand-header">
+          <div class="brand-badge">CONFIDENCIAL • v2.0</div>
+          <h1 class="brand-title">INTERCEPTE</h1>
+          <p class="brand-subtitle">
+            Operação cooperativa de decodificação tática · 2 a 6 agentes · 100% em tempo real
+          </p>
+        </header>
+
+        <div class="dossier-card">
+          <div class="tab-bar" role="tablist">
+            <button class="tab-btn active" data-tab="online" role="tab" aria-selected="true">
+              🌐 Online (Salas)
+            </button>
+            <button class="tab-btn" data-tab="local" role="tab" aria-selected="false">
+              ⚡ Modo Local / Teste Rápido
+            </button>
+          </div>
+
+          <!-- ONLINE TAB -->
+          <div id="tab-online" class="tab-panel active">
+            <div class="form-group">
+              <label for="online-name">Codinome do Agente</label>
+              <input id="online-name" type="text" maxlength="20" placeholder="Ex.: Ana, Agente Falcão..." autocomplete="off" />
+            </div>
+
+            <div class="online-split">
+              <div class="split-box">
+                <h3>Criar Nova Sala</h3>
+                <div class="form-row">
+                  <div class="form-group">
+                    <label for="online-diff">Dificuldade</label>
+                    <select id="online-diff">
+                      <option value="facil">Fácil (Sinal 8)</option>
+                      <option value="medio" selected>Médio (Sinal 6)</option>
+                      <option value="dificil">Difícil (Sinal 4)</option>
+                    </select>
+                  </div>
+                  <div class="form-group">
+                    <label for="online-band">Faixa de Cor</label>
+                    <select id="online-band">
+                      <option value="azul" selected>Azul</option>
+                      <option value="amarela">Amarela</option>
+                      <option value="rosa">Rosa</option>
+                    </select>
+                  </div>
+                </div>
+                <button id="btn-create-online" class="btn btn-primary btn-block">
+                  Criar Sala Online
+                </button>
+              </div>
+
+              <div class="split-divider">OU</div>
+
+              <div class="split-box">
+                <h3>Entrar com Código</h3>
+                <div class="form-group">
+                  <label for="join-code">Código da Sala</label>
+                  <input id="join-code" class="code-input" type="text" maxlength="5" placeholder="ABCD" autocomplete="off" />
+                </div>
+                <button id="btn-join-online" class="btn btn-secondary btn-block">
+                  Conectar à Sala
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- LOCAL TAB -->
+          <div id="tab-local" class="tab-panel">
+            <p class="local-hint">
+              Jogue todos os agentes neste navegador para testar rapidamente ou passar o aparelho na mesa.
+            </p>
+            <div class="form-row">
+              <div class="form-group">
+                <label for="local-count">Nº de Agentes</label>
+                <select id="local-count">
+                  <option value="2">2 agentes (Modo 4 Palavras)</option>
+                  <option value="3" selected>3 agentes</option>
+                  <option value="4">4 agentes</option>
+                  <option value="5">5 agentes (6 slots)</option>
+                  <option value="6">6 agentes (6 slots)</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="local-diff">Dificuldade</label>
+                <select id="local-diff">
+                  <option value="facil">Fácil (Sinal 8)</option>
+                  <option value="medio" selected>Médio (Sinal 6)</option>
+                  <option value="dificil">Difícil (Sinal 4)</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="local-band">Faixa de Cor</label>
+                <select id="local-band">
+                  <option value="azul" selected>Azul</option>
+                  <option value="amarela">Amarela</option>
+                  <option value="rosa">Rosa</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="local-spec-mode">Especialistas</label>
+              <select id="local-spec-mode">
+                <option value="aleatorio" selected>Distribuir aleatoriamente</option>
+                <option value="manual">Escolher manualmente</option>
+              </select>
+            </div>
+
+            <div id="local-players-list" class="local-players-list"></div>
+
+            <button id="btn-create-local" class="btn btn-primary btn-block btn-lg">
+              Iniciar Partida Local
+            </button>
+          </div>
+        </div>
+
+        <footer class="home-footer">
+          <button id="btn-home-help" class="btn btn-ghost btn-sm">📖 Ver Regras &amp; Carta de Ajuda</button>
+          <span class="footer-credit">Game Designer: Ênyo Saldanha · INTERCEPTE v2.0</span>
+        </footer>
+      </div>
+    </section>
+
+    <!-- Online Lobby Screen -->
+    <section id="screen-lobby" class="screen screen-lobby hidden">
+      <div class="radar-bg" aria-hidden="true"></div>
+      <div class="lobby-shell">
+        <div class="dossier-card">
+          <div class="lobby-header">
+            <div>
+              <div class="brand-badge">SALA DE BRIEFING</div>
+              <h2 class="lobby-title">Código: <span id="lobby-code" class="mono highlight">----</span></h2>
+            </div>
+            <div class="lobby-header-actions">
+              <button id="btn-copy-link" class="btn btn-secondary btn-sm">🔗 Copiar Link</button>
+              <button id="btn-leave-lobby" class="btn btn-ghost btn-sm">Sair</button>
+            </div>
+          </div>
+
+          <div class="lobby-grid">
+            <div class="lobby-section">
+              <h3>Agentes Conectados (<span id="lobby-player-count">0</span>/6)</h3>
+              <ul id="lobby-players" class="lobby-players-list"></ul>
+              <p class="lobby-tip">Mínimo 2 agentes (em 2 jogadores, ativa-se o Modo 4 Palavras). Quem criou a sala precisa manter esta página aberta.</p>
+            </div>
+
+            <div class="lobby-section">
+              <h3>Configurações da Missão</h3>
+              <div class="form-group">
+                <label for="lobby-diff">Dificuldade</label>
+                <select id="lobby-diff">
+                  <option value="facil">Fácil (Sinal 8)</option>
+                  <option value="medio">Médio (Sinal 6)</option>
+                  <option value="dificil">Difícil (Sinal 4)</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="lobby-band">Faixa de Cor</label>
+                <select id="lobby-band">
+                  <option value="azul">Azul</option>
+                  <option value="amarela">Amarela</option>
+                  <option value="rosa">Rosa</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="lobby-spec-mode">Especialistas</label>
+                <select id="lobby-spec-mode">
+                  <option value="aleatorio">Aleatórios</option>
+                  <option value="manual">Escolha Manual</option>
+                </select>
+              </div>
+
+              <div id="lobby-spec-picker" class="form-group hidden">
+                <label for="lobby-my-spec">Seu Especialista</label>
+                <select id="lobby-my-spec"></select>
+              </div>
+            </div>
+          </div>
+
+          <div class="lobby-footer">
+            <span id="lobby-wait-msg" class="muted">Aguardando o anfitrião iniciar a operação...</span>
+            <button id="btn-start-game" class="btn btn-primary btn-lg hidden">Iniciar Operação</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Game Screen -->
+    <section id="screen-game" class="screen screen-game hidden">
+      <!-- Top HUD -->
+      <header class="game-topbar">
+        <div class="topbar-left">
+          <span class="mini-logo">INTERCEPTE</span>
+          <span class="pill pill-code" id="hud-room-code" title="Clique para copiar link de convite">Sala ----</span>
+          <span class="pill" id="hud-turn">Turno 1</span>
+          <span class="pill pill-comm" id="hud-comm">🔇 Sinal Restrito</span>
+        </div>
+
+        <div class="topbar-center" id="hud-status-banner"></div>
+
+        <div class="topbar-right">
+          <button id="btn-toggle-sound" class="icon-btn" title="Som ligado/desligado">🔊</button>
+          <button id="btn-open-help" class="icon-btn" title="Carta de Ajuda e Regras">❓</button>
+          <button id="btn-toggle-drawer" class="icon-btn" title="Registro e Chat">💬<span id="chat-unread" class="unread-dot hidden"></span></button>
+          <button id="btn-exit-game" class="icon-btn" title="Voltar ao início">↩</button>
+        </div>
+      </header>
+
+      <!-- Local Mode Switcher Bar -->
+      <div id="local-switcher-bar" class="local-switcher hidden">
+        <span class="switcher-label">Visão do Agente:</span>
+        <div id="local-switcher-buttons" class="switcher-buttons"></div>
+        <label class="hotseat-toggle" title="Mostra tela de privacidade ao trocar de agente">
+          <input type="checkbox" id="toggle-hotseat" />
+          <span>Passar Aparelho</span>
+        </label>
+      </div>
+
+      <!-- Pending Action / Setup Banner -->
+      <div id="phase-banner" class="phase-banner hidden"></div>
+
+      <!-- Main Workspace -->
+      <div class="game-workspace">
+        <main class="table-area">
+          <!-- Escolha da ação do turno -->
+          <div id="action-bar" class="action-bar hidden"></div>
+
+          <!-- Central Board -->
+          <div class="board-wrapper">
+            <div class="board-meta-bar">
+              <div class="board-meta-item">
+                <span class="meta-label">SINAL</span>
+                <strong id="meta-signal" class="meta-val mono">6 / 6</strong>
+              </div>
+              <div class="board-meta-item">
+                <span class="meta-label">FAIXA</span>
+                <strong id="meta-band" class="meta-val">Azul</strong>
+              </div>
+              <div class="board-meta-item">
+                <span class="meta-label">BARALHO</span>
+                <strong id="meta-deck" class="meta-val mono">17 cartas</strong>
+              </div>
+              <div class="board-meta-item">
+                <span class="meta-label">DESCARTE</span>
+                <strong id="meta-discard" class="meta-val mono">0</strong>
+              </div>
+              <div id="meta-wild-vowels" class="meta-wild hidden"></div>
+            </div>
+            <div id="board-stage" class="board-stage">
+              <img src="assets/board.png" alt="Tabuleiro Central Intercepte" class="board-img" draggable="false" />
+              <div id="board-overlays" class="board-overlays"></div>
+            </div>
+          </div>
+
+          <!-- Other Players' Racks -->
+          <section class="opponents-section">
+            <div class="section-heading">
+              <h2>Terminais da Equipe</h2>
+              <span id="opponents-hint" class="muted"></span>
+            </div>
+            <div id="opponents-grid" class="opponents-grid"></div>
+          </section>
+
+          <!-- My Agent Dock -->
+          <section class="player-dock" id="player-dock">
+            <div class="dock-header">
+              <div class="dock-agent-info">
+                <span id="dock-turn-badge" class="turn-dot"></span>
+                <h2 id="dock-agent-name">Seu Terminal</h2>
+                <span id="dock-hand-limit" class="pill pill-sm"></span>
+              </div>
+              <div id="dock-action-hint" class="dock-action-hint"></div>
+            </div>
+
+            <div class="dock-body">
+              <div id="my-racks-container" class="my-racks-container"></div>
+
+              <div class="dock-side-panels">
+                <!-- Specialist Panel -->
+                <div id="my-specialist-panel" class="specialist-panel"></div>
+
+                <!-- Hand Panel -->
+                <div class="hand-panel">
+                  <div class="hand-header">
+                    <span>Sua Mão de Letras</span>
+                    <button id="btn-tecnico-mode" class="btn btn-amber btn-xs hidden">
+                      ⚡ Usar Técnico (2 cartas)
+                    </button>
+                  </div>
+                  <div id="my-hand-cards" class="hand-cards"></div>
+                  <div id="tecnico-bar" class="tecnico-bar hidden">
+                    <span id="tecnico-status">Selecione 2 cartas para Varredura dupla</span>
+                    <div class="tecnico-actions">
+                      <button id="btn-tecnico-cancel" class="btn btn-ghost btn-xs">Cancelar</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+        </main>
+
+        <!-- Right Drawer: Log & Chat -->
+        <aside id="side-drawer" class="side-drawer">
+          <div class="drawer-tabs">
+            <button class="drawer-tab active" data-drawer="log">📋 Registro</button>
+            <button class="drawer-tab" data-drawer="chat">💬 Chat da Equipe</button>
+            <button id="btn-close-drawer" class="icon-btn drawer-close" title="Fechar">✕</button>
+          </div>
+          <div id="drawer-log" class="drawer-panel active">
+            <div id="game-log-list" class="log-list"></div>
+          </div>
+          <div id="drawer-chat" class="drawer-panel">
+            <div id="chat-comm-warning" class="chat-warning"></div>
+            <div id="chat-messages" class="chat-messages"></div>
+            <form id="chat-form" class="chat-form">
+              <input id="chat-input" type="text" maxlength="280" placeholder="Enviar mensagem..." autocomplete="off" />
+              <button type="submit" class="btn btn-primary btn-sm">Enviar</button>
+            </form>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- Generic Modal Root -->
+    <div id="modal-root" class="modal-root hidden" role="dialog" aria-modal="true"></div>
+
+    <!-- Hotseat Privacy Shield -->
+    <div id="hotseat-shield" class="hotseat-shield hidden">
+      <div class="shield-card">
+        <div class="brand-badge">SIGILO ATIVO</div>
+        <h2 id="shield-title">Passe o aparelho para ...</h2>
+        <p class="muted">Confirme que ninguém mais está olhando para a tela antes de revelar sua palavra e mão.</p>
+        <button id="btn-shield-reveal" class="btn btn-primary btn-lg">Sou eu — Revelar Terminal</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/peerjs.min.js"></script>
+  <script src="js/engine.js"></script>
+  <script src="js/p2p.js"></script>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

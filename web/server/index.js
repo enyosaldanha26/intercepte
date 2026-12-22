@@ -4,6 +4,7 @@ const os = require('os');
 const express = require('express');
 const { Server } = require('socket.io');
 const RoomManager = require('./roomManager');
+const createHandlers = require('./handlers');
 const { SPECIALISTS, PLAYER_COLORS, COLOR_BANDS, DIFFICULTIES, VOWELS } = require('./data/constants');
 
 function getLanAddresses() {
@@ -45,153 +46,15 @@ function createAppServer() {
     });
   });
 
-  function emitRoomState(room, events = []) {
-    if (!room) return;
-    if (room.mode === 'local') {
-      const sock = io.sockets.sockets.get(room.ownerSocketId);
-      if (sock) {
-        // Send each player's sanitized view in a map so the local client can switch perspectives cleanly
-        const views = {};
-        for (const p of room.lobbyPlayers) {
-          views[p.id] = roomManager.getSnapshotForPlayer(room, p.id);
-        }
-        sock.emit('room:state', {
-          ...views['P1'],
-          localViews: views,
-          events
-        });
-      }
-    } else {
-      for (const p of room.lobbyPlayers) {
-        if (!p.connected || !p.socketId) continue;
-        const sock = io.sockets.sockets.get(p.socketId);
-        if (sock) {
-          sock.emit('room:state', {
-            ...roomManager.getSnapshotForPlayer(room, p.id),
-            events
-          });
-        }
-      }
-    }
-  }
-
-  function safeAck(cb, payload) {
-    if (typeof cb === 'function') cb(payload);
-  }
+  const { handle, names } = createHandlers(roomManager, (socketId, event, data) => {
+    io.sockets.sockets.get(socketId)?.emit(event, data);
+  });
 
   io.on('connection', (socket) => {
-    socket.on('room:create_online', (payload, cb) => {
-      const res = roomManager.createOnlineRoom(socket.id, payload || {});
-      if (!res.ok) return safeAck(cb, res);
-      socket.join(res.room.code);
-      safeAck(cb, { ok: true, code: res.room.code, playerId: res.playerId, sessionToken: res.sessionToken, mode: 'online' });
-      emitRoomState(res.room);
-    });
-
-    socket.on('room:create_local', (payload, cb) => {
-      const res = roomManager.createLocalRoom(socket.id, payload || {});
-      if (!res.ok) return safeAck(cb, res);
-      socket.join(res.room.code);
-      safeAck(cb, { ok: true, code: res.room.code, playerId: res.playerId, sessionToken: res.sessionToken, mode: 'local' });
-      emitRoomState(res.room);
-    });
-
-    socket.on('room:join', (payload, cb) => {
-      const res = roomManager.joinOnlineRoom(socket.id, payload || {});
-      if (!res.ok) return safeAck(cb, res);
-      socket.join(res.room.code);
-      safeAck(cb, {
-        ok: true,
-        code: res.room.code,
-        playerId: res.playerId,
-        sessionToken: res.sessionToken,
-        reconnected: !!res.reconnected,
-        mode: 'online'
-      });
-      emitRoomState(res.room);
-    });
-
-    socket.on('room:reconnect_local', (payload, cb) => {
-      const res = roomManager.reconnectLocalRoom(socket.id, payload || {});
-      if (!res.ok) return safeAck(cb, res);
-      socket.join(res.room.code);
-      safeAck(cb, { ok: true, code: res.room.code, playerId: res.playerId, sessionToken: res.sessionToken, mode: 'local' });
-      emitRoomState(res.room);
-    });
-
-    socket.on('room:leave', (_payload, cb) => {
-      const res = roomManager.leaveRoom(socket.id);
-      if (res && res.code) socket.leave(res.code);
-      if (res && res.room) emitRoomState(res.room);
-      safeAck(cb, { ok: true });
-    });
-
-    socket.on('lobby:settings', (payload, cb) => {
-      const res = roomManager.updateSettings(socket.id, payload || {});
-      if (!res.ok) return safeAck(cb, res);
-      emitRoomState(res.room);
-      safeAck(cb, { ok: true });
-    });
-
-    socket.on('lobby:specialist', (payload, cb) => {
-      const res = roomManager.selectLobbySpecialist(socket.id, payload?.specialistId ?? null);
-      if (!res.ok) return safeAck(cb, res);
-      emitRoomState(res.room);
-      safeAck(cb, { ok: true });
-    });
-
-    socket.on('game:start', (_payload, cb) => {
-      const res = roomManager.startGame(socket.id);
-      if (!res.ok) return safeAck(cb, res);
-      emitRoomState(res.room, [{ type: 'setup_started' }]);
-      safeAck(cb, { ok: true });
-    });
-
-    socket.on('game:restart', (payload, cb) => {
-      const res = roomManager.restartGame(socket.id, payload || null);
-      if (!res.ok) return safeAck(cb, res);
-      emitRoomState(res.room, [{ type: 'setup_started' }]);
-      safeAck(cb, { ok: true });
-    });
-
-    socket.on('game:return_lobby', (_payload, cb) => {
-      const res = roomManager.returnToLobby(socket.id);
-      if (!res.ok) return safeAck(cb, res);
-      emitRoomState(res.room);
-      safeAck(cb, { ok: true });
-    });
-
-    const actionMap = {
-      'action:reveal_initial': 'reveal_initial',
-      'action:swap_dead_vowel': 'swap_dead_vowel',
-      'action:varredura': 'varredura',
-      'action:sintonizar': 'sintonizar',
-      'action:decodificar': 'decodificar',
-      'action:specialist': 'specialist',
-      'action:passar': 'passar',
-      'action:resolve_pending': 'resolve_pending'
-    };
-
-    for (const [eventName, actionType] of Object.entries(actionMap)) {
-      socket.on(eventName, (payload, cb) => {
-        const res = roomManager.executeGameAction(socket.id, actionType, payload || {});
-        if (!res.ok) return safeAck(cb, res);
-        emitRoomState(res.room, res.events);
-        safeAck(cb, { ok: true, events: res.events });
-      });
+    for (const event of names) {
+      socket.on(event, (payload, cb) => handle(socket.id, event, payload, cb));
     }
-
-    socket.on('chat:send', (payload, cb) => {
-      const res = roomManager.addChatMessage(socket.id, payload || {});
-      if (!res.ok) return safeAck(cb, res);
-      emitRoomState(res.room, [{ type: 'chat', message: res.message }]);
-      safeAck(cb, { ok: true });
-    });
-
-    socket.on('disconnect', () => {
-      const room = roomManager.handleDisconnect(socket.id);
-      if (room) emitRoomState(room);
-    });
+    socket.on('disconnect', () => handle(socket.id, 'disconnect'));
   });
 
   return { app, server, io, roomManager };

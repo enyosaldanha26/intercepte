@@ -1,0 +1,400 @@
+const modalRoot = () => document.getElementById('modal-root');
+
+export function closeModal() {
+  const root = modalRoot();
+  root.classList.add('hidden');
+  root.innerHTML = '';
+}
+
+function openModal(html, { wide = false, dismissible = true } = {}) {
+  const root = modalRoot();
+  root.innerHTML = `<div class="modal-box ${wide ? 'wide' : ''}">${html}</div>`;
+  root.classList.remove('hidden');
+  if (dismissible) {
+    root.onclick = (e) => {
+      if (e.target === root) closeModal();
+    };
+  } else {
+    root.onclick = null;
+  }
+  return root.querySelector('.modal-box');
+}
+
+export function showHelpModal() {
+  const box = openModal(`
+    <div class="modal-header">
+      <h3>📖 Carta de Ajuda &amp; Resumo de Regras (v2.0)</h3>
+      <button class="icon-btn" data-close>✕</button>
+    </div>
+    <div class="modal-body">
+      <img src="assets/help-card.png" alt="Carta de Ajuda Intercepte" class="help-image" />
+      <div style="font-size:0.86rem; line-height:1.5; color:#d1fae5;">
+        <p><strong>Objetivo:</strong> Decifrar todas as palavras secretas antes que o Marcador de Sinal alcance <em>Sinal Perdido</em> (espaço 0).</p>
+        <p><strong>Preparação:</strong> cada agente revela 1 letra da própria palavra, nunca a da 1ª posição.</p>
+        <p><strong>3 Ações do Turno</strong> (só passe a vez se não houver nenhuma jogada possível):</p>
+        <ul style="margin:4px 0 8px 18px; padding:0;">
+          <li><strong>Varredura:</strong> Jogue 1 carta da mão em um slot livre (ou substitua uma se todos estiverem cheios). 0 cubos = <strong>perde 1</strong>. <em>Coringa ?VOGAL</em>: custo fixo, <strong>perde 1</strong> (perde mais 1 se falhar).</li>
+          <li><strong>Sintonizar:</strong> Escolha uma letra na Varredura com cubo do colega e aponte a posição exata no suporte dele. Erro = <strong>perde 1</strong>.</li>
+          <li><strong>Decodificar:</strong> Arrisque a palavra inteira de outro agente. Acerto = <strong>recupera 1</strong> (até o teto) e remove os cubos dele. Erro = <strong>perde 2</strong>.</li>
+        </ul>
+        <p><strong>Canal de Emergência (Espaço 2):</strong> Ao parar ou passar pelo espaço 2, o megafone riscado sai e deduções/palpites ficam liberados em voz alta (o dono da palavra continua em silêncio).</p>
+        <p><strong>Regra Anti-Carta-Morta:</strong> Se você tiver uma vogal original que já foi ativada por um Coringa, clique em <em>Trocar</em> na carta durante seu turno (ação livre).</p>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-primary" data-close>Fechar</button>
+    </div>
+  `, { wide: true });
+  box.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', closeModal));
+}
+
+export function showSpecialistZoomModal(spec) {
+  const box = openModal(`
+    <div class="modal-header">
+      <h3>${spec.name} ${spec.permanent ? '(Permanente)' : '(Uso Único)'}</h3>
+      <button class="icon-btn" data-close>✕</button>
+    </div>
+    <div class="modal-body" style="text-align:center;">
+      <img src="${spec.image}" alt="${spec.name}" class="spec-zoom-img" />
+      <p style="font-size:0.9rem; color:#d1fae5; margin:0;">${spec.description}</p>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-primary" data-close>Fechar</button>
+    </div>
+  `);
+  box.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', closeModal));
+}
+
+export function showWildVowelModal(boardLetters, onChoose) {
+  const vowels = ['A', 'E', 'I', 'O', 'U'];
+  const buttons = vowels
+    .map((v) => {
+      const disabled = boardLetters.includes(v);
+      return `<button class="choice-btn" data-vowel="${v}" ${disabled ? 'disabled title="Já está no tabuleiro"' : ''}>${v}</button>`;
+    })
+    .join('');
+
+  const box = openModal(`
+    <div class="modal-header">
+      <h3>🃏 Coringa de Vogal (? VOGAL)</h3>
+      <button class="icon-btn" data-close>✕</button>
+    </div>
+    <div class="modal-body">
+      <p class="muted" style="margin:0;">
+        Ao jogar o Coringa, o <strong>Sinal avança imediatamente 1 espaço</strong> (custo fixo). Escolha uma vogal que ainda <strong>não esteja</strong> na área de Varredura:
+      </p>
+      <div class="vowel-grid">${buttons}</div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" data-close>Cancelar</button>
+    </div>
+  `);
+  box.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', closeModal));
+  box.querySelectorAll('[data-vowel]').forEach((b) => {
+    b.addEventListener('click', () => {
+      const v = b.getAttribute('data-vowel');
+      closeModal();
+      onChoose(v);
+    });
+  });
+}
+
+export function showDecodeModal(rack, onSubmit) {
+  const box = openModal(`
+    <div class="modal-header">
+      <h3>🔓 Decodificar — ${rack.label}</h3>
+      <button class="icon-btn" data-close>✕</button>
+    </div>
+    <form class="modal-body" id="decode-form">
+      <p class="muted" style="margin:0;">
+        Palavra de <strong>${rack.length} letras</strong>${rack.theme ? ` · Tema: <strong>${rack.theme}</strong>` : ''}.
+        <br/>Acerto: <strong>recupera 1</strong> · Erro: <strong>perde 2</strong>.
+      </p>
+      <div class="form-group" style="margin:0;">
+        <label for="decode-input">Palavra Secreta (sem acentos / Ç → C)</label>
+        <input id="decode-input" class="code-input" style="letter-spacing:0.14em; font-size:1.25rem;" type="text" maxlength="${rack.length + 2}" placeholder="${'_'.repeat(rack.length)}" autocomplete="off" required />
+      </div>
+      <div class="modal-footer" style="margin-top:4px;">
+        <button type="button" class="btn btn-ghost" data-close>Cancelar</button>
+        <button type="submit" class="btn btn-amber">Arriscar Decodificação</button>
+      </div>
+    </form>
+  `);
+  const input = box.querySelector('#decode-input');
+  setTimeout(() => input.focus(), 50);
+  box.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', closeModal));
+  box.querySelector('#decode-form').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const val = input.value.trim();
+    if (!val) return;
+    closeModal();
+    onSubmit(val);
+  });
+}
+
+export function showSpecialistActivateModal(spec, game, viewerId, onActivate) {
+  if (spec.id === 'oficial') {
+    const box = openModal(`
+      <div class="modal-header">
+        <h3>🛡 Ativar Oficial de Segurança</h3>
+        <button class="icon-btn" data-close>✕</button>
+      </div>
+      <div class="modal-body">
+        <p style="margin:0;">Recuar o Marcador de Sinal de <strong>${game.signal}</strong> para <strong>${Math.min(game.signalCeiling, game.signal + 1)}</strong>?</p>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" data-close>Cancelar</button>
+        <button class="btn btn-primary" id="btn-confirm-spec">Confirmar Recuo</button>
+      </div>
+    `);
+    box.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', closeModal));
+    box.querySelector('#btn-confirm-spec').addEventListener('click', () => {
+      closeModal();
+      onActivate({});
+    });
+    return;
+  }
+
+  if (spec.id === 'decifradora') {
+    const btns = Array.from({ length: 10 }, (_, i) => {
+      const eligible = game.racks.some(
+        (r) => r.ownerId !== viewerId && !r.decoded && i < r.length && r.slots[i].type === 'empty'
+      );
+      return `<button class="choice-btn" data-pos="${i}" ${eligible ? '' : 'disabled'}>${i + 1}</button>`;
+    }).join('');
+
+    const box = openModal(`
+      <div class="modal-header">
+        <h3>🧬 Decifradora de Padrões</h3>
+        <button class="icon-btn" data-close>✕</button>
+      </div>
+      <div class="modal-body">
+        <p class="muted" style="margin:0;">Escolha 1 posição numerada. Todos os outros suportes com essa posição vazia recebem <strong>VOGAL</strong> ou <strong>CONSOANTE</strong>.</p>
+        <div class="pos-grid">${btns}</div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" data-close>Cancelar</button>
+      </div>
+    `);
+    box.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', closeModal));
+    box.querySelectorAll('[data-pos]').forEach((b) => {
+      b.addEventListener('click', () => {
+        const pos = Number(b.getAttribute('data-pos'));
+        closeModal();
+        onActivate({ position: pos });
+      });
+    });
+    return;
+  }
+
+  if (spec.id === 'detectora' || spec.id === 'espia') {
+    const targets = game.racks.filter((r) => r.ownerId !== viewerId && !r.decoded);
+    const label = spec.id === 'detectora'
+      ? 'Descobre quantas vogais há na palavra e o dono marca uma posição vazia de vogal.'
+      : 'O dono escolhe e revela uma letra ainda não revelada da própria palavra.';
+    const btns = targets
+      .map((r) => `<button class="btn btn-secondary btn-block" data-rack="${r.id}">${r.label} (${r.length} letras)</button>`)
+      .join('');
+
+    const box = openModal(`
+      <div class="modal-header">
+        <h3>${spec.id === 'detectora' ? '📡 Detectora' : '🕵 Espiã'}</h3>
+        <button class="icon-btn" data-close>✕</button>
+      </div>
+      <div class="modal-body">
+        <p class="muted" style="margin:0;">${label}</p>
+        ${btns || '<p class="muted">Nenhum alvo disponível.</p>'}
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" data-close>Cancelar</button>
+      </div>
+    `);
+    box.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', closeModal));
+    box.querySelectorAll('[data-rack]').forEach((b) => {
+      b.addEventListener('click', () => {
+        const rackId = b.getAttribute('data-rack');
+        closeModal();
+        onActivate({ targetRackId: rackId });
+      });
+    });
+    return;
+  }
+
+  if (spec.id === 'linguista') {
+    const box = openModal(`
+      <div class="modal-header">
+        <h3>📚 Linguista</h3>
+        <button class="icon-btn" data-close>✕</button>
+      </div>
+      <div class="modal-body">
+        <p style="margin:0;">Os agentes poderão avaliar subjetivamente suas dicas e você baterá o martelo sobre qual tema revelar.</p>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" data-close>Cancelar</button>
+        <button class="btn btn-primary" id="btn-confirm-spec">Ativar Linguista</button>
+      </div>
+    `);
+    box.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', closeModal));
+    box.querySelector('#btn-confirm-spec').addEventListener('click', () => {
+      closeModal();
+      onActivate({});
+    });
+  }
+}
+
+export function showPendingActionModal(game, viewerId, { onRateHint, onChooseHint, onDetectoraPick, onEspiaPick }) {
+  const pending = game.pendingAction;
+  if (!pending) return;
+
+  const playerById = Object.fromEntries(game.players.map((p) => [p.id, p]));
+  const rackById = Object.fromEntries(game.racks.map((r) => [r.id, r]));
+
+  if (pending.type === 'choose_hint') {
+    const isDecider = viewerId === pending.deciderId;
+    const deciderName = playerById[pending.deciderId]?.name || 'Agente';
+    const title = pending.source === 'linguista'
+      ? '📚 Escolha de Dica — Linguista'
+      : `💡 Lâmpada Disparada (Espaço ${pending.signalSpace})`;
+
+    const ratingLabels = {
+      muito_boa: '🔥 Muito boa',
+      mais_ou_menos: '🤔 Mais ou menos',
+      ajuda_pouco: '💤 Ajuda pouco'
+    };
+
+    const cardsHtml = pending.eligibleRackIds
+      .map((rackId) => {
+        const rack = rackById[rackId];
+        if (!rack) return '';
+        const isOwner = rack.ownerId === viewerId;
+        const rating = pending.ratings[rackId];
+        return `
+          <div class="hint-option-card">
+            <div class="hint-option-top">
+              <strong>${rack.label} (${rack.length} letras)</strong>
+              <span class="pill pill-sm">${rating ? ratingLabels[rating] : 'Sem avaliação'}</span>
+            </div>
+            ${isOwner ? `
+              <div class="muted" style="font-size:0.78rem;">Seu tema: <strong>${rack.theme}</strong> — avalie subjetivamente:</div>
+              <div class="rating-btns">
+                <button class="btn btn-xs ${rating === 'muito_boa' ? 'btn-primary' : 'btn-ghost'}" data-rate="${rackId}|muito_boa">Muito boa</button>
+                <button class="btn btn-xs ${rating === 'mais_ou_menos' ? 'btn-amber' : 'btn-ghost'}" data-rate="${rackId}|mais_ou_menos">Mais ou menos</button>
+                <button class="btn btn-xs ${rating === 'ajuda_pouco' ? 'btn-danger' : 'btn-ghost'}" data-rate="${rackId}|ajuda_pouco">Ajuda pouco</button>
+              </div>
+            ` : ''}
+            ${isDecider ? `<button class="btn btn-primary btn-sm" data-choose="${rackId}">Revelar dica de ${rack.label}</button>` : ''}
+          </div>
+        `;
+      })
+      .join('');
+
+    const box = openModal(`
+      <div class="modal-header">
+        <h3>${title}</h3>
+      </div>
+      <div class="modal-body">
+        <p class="muted" style="margin:0;">
+          Avaliem suas dicas sem revelar o conteúdo. ${isDecider ? '<strong>Você</strong> bate o martelo e escolhe qual tema revelar!' : `Aguardando <strong>${deciderName}</strong> bater o martelo.`}
+        </p>
+        ${cardsHtml}
+      </div>
+    `, { dismissible: false });
+
+    box.querySelectorAll('[data-rate]').forEach((b) => {
+      b.addEventListener('click', () => {
+        const [rackId, rating] = b.getAttribute('data-rate').split('|');
+        onRateHint(rackId, rating);
+      });
+    });
+    box.querySelectorAll('[data-choose]').forEach((b) => {
+      b.addEventListener('click', () => {
+        onChooseHint(b.getAttribute('data-choose'));
+      });
+    });
+    return;
+  }
+
+  if (pending.type === 'detectora_pick' && pending.responderId === viewerId) {
+    const rack = rackById[pending.targetRackId];
+    const btns = pending.validPositions
+      .map((pos) => `<button class="choice-btn" data-pos="${pos}">${pos + 1}<br><span style="font-size:0.7rem;opacity:0.7;">${rack.secretWord[pos]}</span></button>`)
+      .join('');
+    const box = openModal(`
+      <div class="modal-header">
+        <h3>📡 Detectora — Marque 1 Vogal</h3>
+      </div>
+      <div class="modal-body">
+        <p style="margin:0;">Escolha uma posição vazia de <strong>${rack.label}</strong> que contenha uma vogal para marcar com <strong>VOGAL</strong>:</p>
+        <div class="pos-grid">${btns}</div>
+      </div>
+    `, { dismissible: false });
+    box.querySelectorAll('[data-pos]').forEach((b) => {
+      b.addEventListener('click', () => onDetectoraPick(Number(b.getAttribute('data-pos'))));
+    });
+    return;
+  }
+
+  if (pending.type === 'espia_pick' && pending.responderId === viewerId) {
+    const rack = rackById[pending.targetRackId];
+    const btns = pending.options
+      .map((l) => `<button class="choice-btn" data-letter="${l}">${l}</button>`)
+      .join('');
+    const box = openModal(`
+      <div class="modal-header">
+        <h3>🕵 Espiã — Revele 1 Letra Oculta</h3>
+      </div>
+      <div class="modal-body">
+        <p style="margin:0;">Escolha uma letra ainda não revelada de <strong>${rack.label}</strong> (${rack.secretWord}) para informar à equipe:</p>
+        <div class="letter-grid">${btns}</div>
+      </div>
+    `, { dismissible: false });
+    box.querySelectorAll('[data-letter]').forEach((b) => {
+      b.addEventListener('click', () => onEspiaPick(b.getAttribute('data-letter')));
+    });
+  }
+}
+
+export function showEndgameModal(game, { isHost, isLocal, onRestart, onReturnLobby, onHome }) {
+  const won = game.phase === 'won';
+  const wordsHtml = game.racks
+    .map(
+      (r) => `
+      <div class="endgame-word-card">
+        <div class="muted" style="font-size:0.74rem;">${r.label}</div>
+        <div class="mono" style="font-size:1.1rem; font-weight:800; color:${won ? '#4ade80' : '#fca5a5'}; margin:4px 0;">${r.secretWord || '—'}</div>
+        <div style="font-size:0.75rem; color:#fde68a;">${r.theme || ''}</div>
+      </div>`
+    )
+    .join('');
+
+  const box = openModal(`
+    <div class="endgame-banner">
+      <div class="brand-badge" style="color:${won ? '#4ade80' : '#f87171'}; border-color:${won ? 'rgba(74,222,128,0.5)' : 'rgba(248,113,113,0.5)'};">
+        ${won ? 'TRANSMISSÃO INTERCEPTADA' : 'SINAL PERDIDO'}
+      </div>
+      <h2 style="color:${won ? '#4ade80' : '#f87171'};">${won ? '🏆 Vitória da Equipe!' : '📡 Missão Falhou'}</h2>
+      <p class="muted" style="margin:0 0 12px;">
+        ${won ? `Todas as palavras foram decifradas em ${game.turnNumber} turnos (Sinal restante: ${game.signal}/${game.signalCeiling}).` : `O sinal colapsou no turno ${game.turnNumber}. Veja as palavras secretas da missão:`}
+      </p>
+    </div>
+    <div class="endgame-words">${wordsHtml}</div>
+    <div class="modal-footer" style="justify-content:center; margin-top:18px;">
+      ${isHost || isLocal ? `<button class="btn btn-primary" id="btn-end-restart">🔄 Nova Partida (Revanche)</button>` : ''}
+      ${!isLocal && isHost ? `<button class="btn btn-secondary" id="btn-end-lobby">Configurar Lobby</button>` : ''}
+      <button class="btn btn-ghost" id="btn-end-home">Voltar ao Início</button>
+    </div>
+  `, { wide: true, dismissible: true });
+
+  box.querySelector('#btn-end-restart')?.addEventListener('click', () => {
+    closeModal();
+    onRestart();
+  });
+  box.querySelector('#btn-end-lobby')?.addEventListener('click', () => {
+    closeModal();
+    onReturnLobby();
+  });
+  box.querySelector('#btn-end-home')?.addEventListener('click', () => {
+    closeModal();
+    onHome();
+  });
+}

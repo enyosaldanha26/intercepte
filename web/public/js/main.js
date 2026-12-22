@@ -135,8 +135,7 @@ function setLocalViewer(playerId, { forceShield = false } = {}) {
 
 // --- Initialize Metadata & Events ---
 async function init() {
-  const res = await fetch('/api/meta');
-  meta = await res.json();
+  meta = window.INTERCEPTE_META || (await (await fetch('api/meta')).json());
 
   setupHomeUI();
   setupLobbyUI();
@@ -908,7 +907,7 @@ function renderHand(me, game, isMyTurn) {
     if (isSelected) btn.classList.add('selected');
 
     btn.disabled = !isMyTurn;
-    const imgSrc = card.isWildVowel ? '/assets/cards/WILD.png' : `/assets/cards/${card.letter}.png`;
+    const imgSrc = card.isWildVowel ? 'assets/cards/WILD.png' : `assets/cards/${card.letter}.png`;
     btn.innerHTML = `<img src="${imgSrc}" alt="${card.isWildVowel ? 'Coringa Vogal' : card.letter}" />`;
 
     btn.addEventListener('click', () => {
