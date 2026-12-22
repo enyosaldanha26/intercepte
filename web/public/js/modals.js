@@ -328,63 +328,75 @@ export function showPendingActionModal(game, viewerId, { onRateHint, onChooseHin
     const isDecider = viewerId === pending.deciderId;
     const deciderName = playerById[pending.deciderId]?.name || 'Agente';
     const title = pending.source === 'linguista'
-      ? '📚 Escolha de Dica — Linguista'
+      ? '📚 Linguista — Dicas'
       : `💡 Lâmpada Disparada (Espaço ${pending.signalSpace})`;
-
     const ratingLabels = {
       muito_boa: '🔥 Muito boa',
       mais_ou_menos: '🤔 Mais ou menos',
       ajuda_pouco: '💤 Ajuda pouco'
     };
+    const racks = pending.eligibleRackIds.map((id) => rackById[id]).filter(Boolean);
 
-    const cardsHtml = pending.eligibleRackIds
-      .map((rackId) => {
-        const rack = rackById[rackId];
-        if (!rack) return '';
-        const isOwner = rack.ownerId === viewerId;
-        const rating = pending.ratings[rackId];
+    // 1º passo: cada jogador avalia a própria dica
+    const mine = racks.find((r) => r.ownerId === viewerId && !pending.ratings[r.id]);
+    if (mine) {
+      const box = openModal(`
+        <div class="modal-header"><h3>${title}</h3></div>
+        <div class="modal-body vote-body">
+          <p class="muted" style="margin:0;">${playerById[viewerId]?.name || 'Agente'}, quanto a sua dica ajuda a equipe?</p>
+          <div class="vote-label">Sua palavra</div>
+          <div class="vote-word">${[...mine.secretWord].map((l) => `<b>${l}</b>`).join('')}</div>
+          <div class="vote-label">Sua dica</div>
+          <div class="vote-hint">${mine.theme}</div>
+          <div class="vote-btns">
+            <button class="btn btn-primary" data-rate="muito_boa">${ratingLabels.muito_boa}</button>
+            <button class="btn btn-amber" data-rate="mais_ou_menos">${ratingLabels.mais_ou_menos}</button>
+            <button class="btn btn-danger" data-rate="ajuda_pouco">${ratingLabels.ajuda_pouco}</button>
+          </div>
+          <p class="muted" style="margin:0;font-size:0.8rem;">Só o seu voto aparece para os colegas. Não revele a palavra nem a dica.</p>
+        </div>
+      `, { dismissible: false });
+      box.querySelectorAll('[data-rate]').forEach((btn) => {
+        btn.addEventListener('click', () => onRateHint(mine.id, btn.getAttribute('data-rate')));
+      });
+      return;
+    }
+
+    // 2º passo: os votos de todos; quem decide escolhe qual dica revelar
+    const missing = racks.filter((r) => !pending.ratings[r.id]).length;
+    const cardsHtml = racks
+      .map((rack) => {
+        const rating = pending.ratings[rack.id];
         return `
           <div class="hint-option-card">
             <div class="hint-option-top">
               <strong>${rack.label} (${rack.length} letras)</strong>
-              <span class="pill pill-sm">${rating ? ratingLabels[rating] : 'Sem avaliação'}</span>
+              <span class="pill pill-sm">${rating ? ratingLabels[rating] : '⏳ Aguardando voto'}</span>
             </div>
-            ${isOwner ? `
-              <div class="muted" style="font-size:0.78rem;">Seu tema: <strong>${rack.theme}</strong> — avalie subjetivamente:</div>
-              <div class="rating-btns">
-                <button class="btn btn-xs ${rating === 'muito_boa' ? 'btn-primary' : 'btn-ghost'}" data-rate="${rackId}|muito_boa">Muito boa</button>
-                <button class="btn btn-xs ${rating === 'mais_ou_menos' ? 'btn-amber' : 'btn-ghost'}" data-rate="${rackId}|mais_ou_menos">Mais ou menos</button>
-                <button class="btn btn-xs ${rating === 'ajuda_pouco' ? 'btn-danger' : 'btn-ghost'}" data-rate="${rackId}|ajuda_pouco">Ajuda pouco</button>
-              </div>
-            ` : ''}
-            ${isDecider ? `<button class="btn btn-primary btn-sm" data-choose="${rackId}">Revelar dica de ${rack.label}</button>` : ''}
+            ${isDecider ? `<button class="btn btn-primary btn-sm" data-choose="${rack.id}" ${missing ? 'disabled' : ''}>Revelar dica de ${rack.label}</button>` : ''}
           </div>
         `;
       })
       .join('');
 
     const box = openModal(`
-      <div class="modal-header">
-        <h3>${title}</h3>
-      </div>
+      <div class="modal-header"><h3>${title}</h3></div>
       <div class="modal-body">
         <p class="muted" style="margin:0;">
-          Avaliem suas dicas sem revelar o conteúdo. ${isDecider ? '<strong>Você</strong> bate o martelo e escolhe qual dica revelar!' : `Aguardando <strong>${deciderName}</strong> bater o martelo.`}
+          ${missing ? `Faltam ${missing} voto(s).` : 'Todos votaram.'}
+          ${isDecider ? '<strong>Você</strong> escolhe qual dica revelar.' : `<strong>${deciderName}</strong> escolhe qual dica revelar.`}
         </p>
         ${cardsHtml}
+        ${isDecider && missing ? '<button class="btn btn-ghost btn-xs" data-skip>Escolher sem esperar os votos</button>' : ''}
       </div>
     `, { dismissible: false });
 
-    box.querySelectorAll('[data-rate]').forEach((b) => {
-      b.addEventListener('click', () => {
-        const [rackId, rating] = b.getAttribute('data-rate').split('|');
-        onRateHint(rackId, rating);
-      });
+    box.querySelector('[data-skip]')?.addEventListener('click', (e) => {
+      box.querySelectorAll('[data-choose]').forEach((btn) => { btn.disabled = false; });
+      e.currentTarget.remove();
     });
-    box.querySelectorAll('[data-choose]').forEach((b) => {
-      b.addEventListener('click', () => {
-        onChooseHint(b.getAttribute('data-choose'));
-      });
+    box.querySelectorAll('[data-choose]').forEach((btn) => {
+      btn.addEventListener('click', () => onChooseHint(btn.getAttribute('data-choose')));
     });
     return;
   }

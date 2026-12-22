@@ -1882,3 +1882,12 @@ body.signal-lost { overflow: hidden; }
 /* Ampliar / Sintonizar este: grandes e centralizados */
 .rack-card .rack-actions { margin-top: 4px; }
 .rack-card .rack-actions .zoom-open, .rack-card .rack-actions .tune-this { padding: 10px 34px; font-size: 1.1rem; font-weight: 800; border-radius: 10px; }
+
+/* Janela de votação da dica */
+.vote-body { display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; }
+.vote-label { margin-top: 6px; font-size: 0.8rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: #94b8a6; }
+.vote-word { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; }
+.vote-word b { width: 34px; padding: 6px 0; border-radius: 6px; background: #f8fafc; color: #0f172a; font: 800 1.4rem var(--font-mono); }
+.vote-hint { padding: 8px 26px; border: 2px solid #fbbf24; border-radius: 10px; background: #3a2a05; color: #fde68a; font: 800 1.8rem var(--font-display); }
+.vote-btns { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 10px; }
+.vote-btns .btn { padding: 11px 18px; font-size: 1rem; }

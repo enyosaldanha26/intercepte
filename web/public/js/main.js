@@ -1000,6 +1000,16 @@ function renderGame(snap) {
 
   if (game.pendingAction) {
     const p = game.pendingAction;
+    if (isLocal && p.type === 'choose_hint' && !uiState.pendingMinimized) {
+      const unrated = p.eligibleRackIds.filter((id) => !p.ratings[id]).map((id) => game.racks.find((r) => r.id === id)?.ownerId);
+      const next = unrated.includes(viewerId) ? viewerId : unrated[0] || p.deciderId;
+      if (next !== viewerId) {
+        closeModal();
+        lastPendingKey = null;
+        setTimeout(() => setLocalViewer(next), 0);
+        return;
+      }
+    }
     const isRelevant =
       (p.type === 'choose_hint' && (p.deciderId === viewerId || p.eligibleRackIds.some((id) => game.racks.find((r) => r.id === id)?.ownerId === viewerId))) ||
       (p.type === 'detectora_pick' && p.responderId === viewerId) ||
@@ -1013,7 +1023,11 @@ function renderGame(snap) {
     } else if (isRelevant && key !== lastPendingKey) {
       lastPendingKey = key;
       showPendingActionModal(game, viewerId, {
-        onRateHint: (rackId, rating) => emitAction('action:resolve_pending', { subAction: 'rate_hint', rackId, rating }),
+        onRateHint: (rackId, rating) => {
+          lastPendingKey = null;
+          closeModal();
+          emitAction('action:resolve_pending', { subAction: 'rate_hint', rackId, rating });
+        },
         onChooseHint: (rackId) => emitAction('action:resolve_pending', { subAction: 'choose_hint', rackId }),
         onDetectoraPick: (position) => emitAction('action:resolve_pending', { position }),
         onEspiaPick: (letter) => emitAction('action:resolve_pending', { letter })
