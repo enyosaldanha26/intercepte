@@ -146,7 +146,7 @@ export function renderBoard(container, game, meta, uiState, callbacks) {
   for (const space of game.lampSpaces) {
     if (LAMP_X[space] == null) continue;
     const lamp = document.createElement('div');
-    lamp.className = 'board-token token-lamp';
+    lamp.className = 'board-token token-lamp' + (game.blinking?.includes(space) ? ' lit' : '');
     lamp.style.left = `${LAMP_X[space]}%`;
     lamp.title = `Marcador de Dica no espaço ${space}`;
     lamp.innerHTML = lampTokenSvg();

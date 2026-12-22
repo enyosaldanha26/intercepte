@@ -33,6 +33,10 @@ let holdingModals = false;
 let holdTimer = null;
 let ghosts = []; // cartas sem cubo que ainda aparecem no tabuleiro
 let flying = 0; // cartas a caminho do descarte
+let shownLamps = []; // lâmpadas do desenho anterior
+let litLamps = []; // lâmpadas alcançadas, ainda na tela até piscarem
+let lampsBlinking = false;
+let heldHint = null; // letreiro da dica que espera a lâmpada
 
 const uiState = {
   actionMode: null, // 'varredura' | 'sintonizar' | 'decodificar'
@@ -103,6 +107,7 @@ function leaveRoom(done) {
     saveSession(null);
     rawSnapshot = null;
     shownSignal = null;
+    shownLamps = [];
     resetSequence();
     uiState.pendingMinimized = false;
     pendingChip().classList.add('hidden');
@@ -119,6 +124,9 @@ function resetSequence() {
   flying = 0;
   heldSignal = null;
   holdingModals = false;
+  litLamps = [];
+  lampsBlinking = false;
+  heldHint = null;
   document.querySelectorAll('.flying-card').forEach((el) => el.remove());
 }
 
@@ -131,8 +139,9 @@ function failDetail(ev) {
   }[ev.action] || '';
 }
 
-function startSequence(fail, discards) {
+function startSequence(fail, discards, lamps) {
   resetSequence();
+  litLamps = lamps;
   heldSignal = shownSignal;
   ghosts = discards;
   holdingModals = true;
@@ -150,14 +159,27 @@ function startSequence(fail, discards) {
       heldSignal = null;
       document.querySelectorAll('.flying-card').forEach((el) => el.remove()); // aba em segundo plano não encerra a animação
       renderAll();
-      holdTimer = setTimeout(() => {
-        holdingModals = false;
-        renderAll();
-      }, 1900);
+      // com lâmpada: espera o marcador chegar, ela balança por 1s e só então abre a janela
+      holdTimer = setTimeout(litLamps.length ? blinkLamps : finish, litLamps.length ? 1700 : 1900);
     }, delay);
   };
+  const blinkLamps = () => {
+    lampsBlinking = true;
+    playSfx('lamp');
+    renderAll();
+    holdTimer = setTimeout(finish, 1000);
+  };
+  const finish = () => {
+    const hint = heldHint;
+    litLamps = [];
+    lampsBlinking = false;
+    heldHint = null;
+    holdingModals = false;
+    renderAll();
+    if (hint) showHint(hint);
+  };
 
-  if (!ghosts.length) showFail();
+  if (!ghosts.length) (fail ? showFail : leave)();
   else holdTimer = setTimeout(fail ? showFail : leave, 1000);
 }
 
@@ -579,6 +601,12 @@ socket.on('disconnect', () => {
   showToast('Conexão perdida — tentando reconectar...', 'warn');
 });
 
+function showHint(hint) {
+  const label = getActiveSnapshot()?.game?.racks.find((r) => r.id === hint.rackId)?.label || '';
+  showHintBanner(label, hint.theme);
+  playSfx('lamp');
+}
+
 function handleEventsAudio(events) {
   if (!events || events.length === 0) return;
   const sig = JSON.stringify(events);
@@ -587,13 +615,14 @@ function handleEventsAudio(events) {
 
   const fail = events.find((ev) => ev.type === 'action_failed');
   const discards = events.filter((ev) => ev.type === 'card_discarded');
-  if ((fail || discards.length) && shownSignal != null) startSequence(fail, discards);
+  const nextLamps = getActiveSnapshot()?.game?.lampSpaces || [];
+  const reached = fail || events.some((ev) => ev.type === 'lamp_triggered') ? shownLamps.filter((s) => !nextLamps.includes(s)) : [];
+  if ((fail || discards.length || reached.length) && shownSignal != null) startSequence(fail, discards, reached);
 
   const hint = events.find((ev) => ev.type === 'hint_revealed');
   if (hint && shownSignal != null) {
-    const label = getActiveSnapshot()?.game?.racks.find((r) => r.id === hint.rackId)?.label || '';
-    showHintBanner(label, hint.theme);
-    playSfx('lamp');
+    if (litLamps.length) heldHint = hint;
+    else showHint(hint);
   }
 
   for (const ev of events) {
@@ -602,7 +631,7 @@ function handleEventsAudio(events) {
     else if (ev.type === 'emergency_opened') {
       playSfx('emergency');
       showToast('🚨 Canal de Emergência ABERTO! Deduções liberadas!', 'warn');
-    } else if (ev.type === 'lamp_triggered') playSfx('lamp');
+    } else if (ev.type === 'lamp_triggered' && !litLamps.length) playSfx('lamp');
     else if (ev.type === 'decode_success' || ev.type === 'tune_success') playSfx('success');
     if (ev.type === 'decode_success') {
       const rack = getActiveSnapshot()?.game?.racks.find((r) => r.id === ev.rackId);
@@ -830,7 +859,10 @@ function renderGame(snap) {
     const ghost = !slot && ghosts.find((g) => g.slotIndex === i);
     return ghost ? { letter: ghost.letter, isWildVowel: ghost.isWildVowel, cubes: {} } : slot;
   });
-  renderBoard($('board-overlays'), { ...game, scanSlots, signal: shownSignal }, meta, uiState, {
+  shownLamps = game.lampSpaces;
+  const lampSpaces = [...new Set([...game.lampSpaces, ...litLamps])];
+  const blinking = lampsBlinking ? litLamps : [];
+  renderBoard($('board-overlays'), { ...game, scanSlots, lampSpaces, blinking, signal: shownSignal }, meta, uiState, {
     onPickScanSlot: handlePickScanSlot
   });
 

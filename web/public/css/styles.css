@@ -1794,3 +1794,15 @@ button.zoom-card { cursor: pointer; }
 .zoom-wild { position: absolute; top: 4px; right: 4px; padding: 0 8px; border-radius: 6px; background: #f59e0b; color: #1c1503; font-weight: 800; }
 .zoom-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
 .zoom-actions .btn { padding: 10px 22px; font-size: 1rem; }
+
+/* Lâmpada alcançada pelo marcador: balança e brilha antes de sair */
+.token-lamp.lit { z-index: 14; animation: lamp-lit 1s ease-in-out both; }
+@keyframes lamp-lit {
+  0% { transform: translate(-50%, -50%) scale(1) rotate(0); filter: drop-shadow(0 0 4px #facc15); }
+  15% { transform: translate(-50%, -60%) scale(1.7) rotate(-16deg); filter: drop-shadow(0 0 18px #fde047) brightness(1.25); }
+  30% { transform: translate(-50%, -60%) scale(1.7) rotate(16deg); filter: drop-shadow(0 0 26px #fde047) brightness(1.35); }
+  45% { transform: translate(-50%, -60%) scale(1.7) rotate(-13deg); filter: drop-shadow(0 0 18px #fde047) brightness(1.25); }
+  60% { transform: translate(-50%, -60%) scale(1.7) rotate(13deg); filter: drop-shadow(0 0 26px #fde047) brightness(1.35); }
+  75% { transform: translate(-50%, -60%) scale(1.7) rotate(-7deg); filter: drop-shadow(0 0 18px #fde047) brightness(1.25); }
+  100% { transform: translate(-50%, -60%) scale(1.5) rotate(0); filter: drop-shadow(0 0 22px #fde047) brightness(1.3); }
+}
