@@ -165,6 +165,19 @@ export function showDecodeModal(rack, onSubmit) {
   });
 }
 
+// Letreiro da dica revelada
+export function showHintBanner(label, theme) {
+  document.querySelector('.success-banner')?.remove();
+  const el = document.createElement('div');
+  el.className = 'success-banner hint';
+  el.setAttribute('role', 'status');
+  el.innerHTML = '<div class="success-strip"><div class="success-sub"></div><div class="success-title"></div></div>';
+  el.querySelector('.success-sub').textContent = `💡 Dica de ${label}`;
+  el.querySelector('.success-title').textContent = theme;
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 3800);
+}
+
 // Letreiro vermelho de falha
 export function showFailBanner(detail) {
   document.querySelector('.success-banner')?.remove();

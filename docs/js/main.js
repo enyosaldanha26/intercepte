@@ -1,5 +1,5 @@
 import { renderBoard } from './board.js';
-import { renderOpponents, renderMyRacks } from './racks.js';
+import { renderOpponents, renderMyRacks, renderZoom } from './racks.js';
 import {
   closeModal,
   showHelpModal,
@@ -8,6 +8,7 @@ import {
   showDecodeModal,
   showSuccessBanner,
   showFailBanner,
+  showHintBanner,
   showSpecialistActivateModal,
   showPendingActionModal,
   showEndgameModal
@@ -40,7 +41,7 @@ const uiState = {
   tecnicoSelected: [], // [{ cardId, chosenVowel? }]
   tuneState: null, // { targetRackId, letter, positions: [], useValidador: false }
   hiddenSecrets: {},
-  focusRackId: null, // jogador em destaque no tabuleiro
+  zoomRackId: null, // colega ampliado na tela
   pendingMinimized: false
 };
 
@@ -76,19 +77,24 @@ function addMinimizeButton() {
   box.prepend(btn);
 }
 
-// Destaca só as cartas e cubos do jogador clicado
-function applyFocus() {
-  const id = uiState.focusRackId;
-  document.querySelectorAll('#board-overlays .scan-slot').forEach((el) => {
-    const has = (el.dataset.racks || '').split(' ').includes(id);
-    el.classList.toggle('dimmed', !!id && !has);
-  });
-  document.querySelectorAll('#board-overlays .cube-badge').forEach((el) => {
-    el.classList.toggle('dimmed', !!id && el.dataset.rack !== id);
-  });
-  document.querySelectorAll('.rack-card[data-rack]').forEach((el) => {
-    el.classList.toggle('focused', el.dataset.rack === id);
-  });
+function zoomRoot() {
+  let root = document.getElementById('zoom-root');
+  if (!root) {
+    root = document.createElement('div');
+    root.id = 'zoom-root';
+    root.className = 'zoom-root hidden';
+    root.addEventListener('click', (e) => {
+      if (e.target === root) closeZoom();
+    });
+    document.body.appendChild(root);
+  }
+  return root;
+}
+
+function closeZoom() {
+  uiState.zoomRackId = null;
+  uiState.tuneState = null;
+  renderAll();
 }
 
 function leaveRoom(done) {
@@ -98,7 +104,6 @@ function leaveRoom(done) {
     rawSnapshot = null;
     shownSignal = null;
     resetSequence();
-    uiState.focusRackId = null;
     uiState.pendingMinimized = false;
     pendingChip().classList.add('hidden');
     clearInteractiveModes();
@@ -257,9 +262,11 @@ function clearInteractiveModes() {
   uiState.tecnicoMode = false;
   uiState.tecnicoSelected = [];
   uiState.tuneState = null;
+  uiState.zoomRackId = null;
 }
 
 function switchScreen(screenId) {
+  if (screenId !== 'screen-game') zoomRoot().classList.add('hidden');
   ['screen-home', 'screen-lobby', 'screen-game'].forEach((id) => {
     $(id).classList.toggle('hidden', id !== screenId);
   });
@@ -481,10 +488,10 @@ function setupLobbyUI() {
 }
 
 function setupGameUI() {
-  document.addEventListener('click', (e) => {
-    uiState.focusRackId = e.target.closest('.rack-card[data-rack]')?.dataset.rack || null;
-    applyFocus();
-  }, true);
+  document.addEventListener('keydown', (e) => {
+    const modalOpen = !$('modal-root').classList.contains('hidden');
+    if (e.key === 'Escape' && uiState.zoomRackId && !modalOpen) closeZoom();
+  });
 
   $('hud-room-code').addEventListener('click', () => {
     if (rawSnapshot) copyInviteLink(rawSnapshot.code);
@@ -581,6 +588,13 @@ function handleEventsAudio(events) {
   const fail = events.find((ev) => ev.type === 'action_failed');
   const discards = events.filter((ev) => ev.type === 'card_discarded');
   if ((fail || discards.length) && shownSignal != null) startSequence(fail, discards);
+
+  const hint = events.find((ev) => ev.type === 'hint_revealed');
+  if (hint && shownSignal != null) {
+    const label = getActiveSnapshot()?.game?.racks.find((r) => r.id === hint.rackId)?.label || '';
+    showHintBanner(label, hint.theme);
+    playSfx('lamp');
+  }
 
   for (const ev of events) {
     if (ev.type === 'victory') playSfx('victory');
@@ -791,7 +805,10 @@ function renderGame(snap) {
     phaseBanner.classList.add('hidden');
   }
 
-  if (!isMyTurn) uiState.actionMode = null;
+  if (!isMyTurn) {
+    uiState.actionMode = null;
+    uiState.tuneState = null;
+  }
   renderActionBar(game, me, viewerId, isMyTurn);
 
   // Board metadata bar
@@ -827,12 +844,19 @@ function renderGame(snap) {
     && (uiState.actionMode === 'sintonizar' || uiState.actionMode === 'decodificar')
     ? 'Escolha o terminal de um colega'
     : '';
-  renderOpponents($('opponents-grid'), game, viewerId, meta, uiState, {
+  const rackCallbacks = {
+    onZoom: (rackId) => {
+      uiState.tuneState = null;
+      uiState.zoomRackId = rackId;
+      renderAll();
+    },
+    onCloseZoom: closeZoom,
     onZoomSpecialist: (specId) => showSpecialistZoomModal(getSpecById(specId)),
     onStartTune: (rackId, firstLetter) => {
       clearInteractiveModes();
       uiState.actionMode = 'sintonizar';
       uiState.tuneState = { targetRackId: rackId, letter: firstLetter, positions: [], useValidador: false };
+      uiState.zoomRackId = rackId;
       renderAll();
     },
     onSelectTuneLetter: (letter) => {
@@ -860,10 +884,6 @@ function renderGame(snap) {
       uiState.tuneState.positions = [];
       renderAll();
     },
-    onCancelTune: () => {
-      uiState.tuneState = null;
-      renderAll();
-    },
     onConfirmTune: async () => {
       const ts = uiState.tuneState;
       if (!ts) return;
@@ -873,18 +893,19 @@ function renderGame(snap) {
         positions: ts.positions,
         useValidador: ts.useValidador
       });
-      if (res?.ok) {
-        uiState.tuneState = null;
-      }
+      if (res?.ok) closeZoom();
     },
     onOpenDecode: (rackId) => {
       const rack = game.racks.find((r) => r.id === rackId);
       if (!rack) return;
       showDecodeModal(rack, (guess) => {
+        uiState.zoomRackId = null;
         emitAction('action:decodificar', { targetRackId: rackId, guess });
       });
     }
-  });
+  };
+  renderOpponents($('opponents-grid'), game, viewerId, meta, uiState, rackCallbacks);
+  renderZoom(zoomRoot(), game, viewerId, meta, uiState, rackCallbacks);
 
   // Render Dock Header
   $('dock-turn-badge').classList.toggle('active', isMyTurn);
@@ -916,7 +937,6 @@ function renderGame(snap) {
   renderChat(snap.chat, game.emergencyChannelOpen);
 
   // Handle Pending Action Modal (only when relevant to viewer)
-  applyFocus();
   pendingChip().classList.add('hidden');
   if (!game.pendingAction) uiState.pendingMinimized = false;
   if (holdingModals) return; // decisões e fim de jogo esperam o letreiro e o marcador

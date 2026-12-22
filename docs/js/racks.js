@@ -61,6 +61,112 @@ export function renderRackSlots(rack, { showGhostWord = false, clickablePosition
   return holder;
 }
 
+function button(className, text, onClick) {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = className;
+  b.textContent = text;
+  b.addEventListener('click', onClick);
+  return b;
+}
+
+// Cartas da Varredura que têm cubos deste suporte
+function lettersWithCubes(game, rackId) {
+  return game.scanSlots
+    .filter((s) => s && s.cubes?.[rackId] > 0)
+    .map((s) => ({ letter: s.letter, count: s.cubes[rackId], isWildVowel: s.isWildVowel }));
+}
+
+// Tela ampliada de um colega: suporte grande, só as letras com cubos dele e o Sintonizar
+export function renderZoom(root, game, viewerId, meta, uiState, callbacks) {
+  const rack = game.racks.find((r) => r.id === uiState.zoomRackId);
+  root.innerHTML = '';
+  root.classList.toggle('hidden', !rack);
+  if (!rack) return;
+
+  const color = meta.playerColors.find((c) => c.id === rack.colorId) || meta.playerColors[0];
+  const me = game.players.find((p) => p.id === viewerId);
+  const myTurn = game.phase === 'playing' && !game.pendingAction && game.activePlayerId === viewerId;
+  const tune = myTurn && !rack.decoded && uiState.tuneState?.targetRackId === rack.id ? uiState.tuneState : null;
+  const letters = lettersWithCubes(game, rack.id);
+
+  const box = document.createElement('div');
+  box.className = 'zoom-box';
+  box.style.setProperty('--player', color.hex);
+
+  const head = document.createElement('div');
+  head.className = 'zoom-head';
+  head.appendChild(button('btn zoom-back', '← Voltar', () => callbacks.onCloseZoom()));
+  const title = document.createElement('h3');
+  title.textContent = `${rack.label} · ${rack.length} letras`;
+  head.appendChild(title);
+  if (rack.theme) {
+    const theme = document.createElement('span');
+    theme.className = 'info-badge theme';
+    theme.textContent = `💡 Tema: ${rack.theme}`;
+    head.appendChild(theme);
+  }
+  if (rack.vowelCountRevealed !== null) head.insertAdjacentHTML('beforeend', `<span class="info-badge vowels">Vogais: ${rack.vowelCountRevealed}</span>`);
+  if (rack.espiaLetters?.length) head.insertAdjacentHTML('beforeend', `<span class="info-badge espia">Espiã: ${rack.espiaLetters.join(', ')}</span>`);
+  if (rack.decoded) head.insertAdjacentHTML('beforeend', `<span class="info-badge decoded">✔ DECIFRADA: ${rack.secretWord}</span>`);
+  box.appendChild(head);
+
+  const step = document.createElement('p');
+  step.className = 'zoom-step';
+  step.textContent = !tune
+    ? 'Letras da Varredura com cubos deste jogador:'
+    : !tune.letter ? '1. Escolha a letra' : tune.positions.length ? '3. Confirme' : '2. Toque na posição da letra no suporte';
+
+  const cardsRow = document.createElement('div');
+  cardsRow.className = 'zoom-cards';
+  for (const item of letters) {
+    const el = document.createElement(tune ? 'button' : 'div');
+    el.className = 'zoom-card' + (tune?.letter === item.letter ? ' active' : '');
+    el.innerHTML = `<img src="assets/cards/${item.isWildVowel ? 'WILD' : item.letter}.png?v=sonar" alt="${item.letter}" />
+      ${item.isWildVowel ? `<span class="zoom-wild">${item.letter}</span>` : ''}
+      <span class="zoom-cube" style="background:${color.hex};color:${color.text}">${item.count}</span>`;
+    if (tune) el.addEventListener('click', () => callbacks.onSelectTuneLetter(item.letter));
+    cardsRow.appendChild(el);
+  }
+  if (!letters.length) cardsRow.innerHTML = '<span class="muted">Nenhuma carta na Varredura tem cubos deste jogador.</span>';
+
+  const free = [];
+  if (tune?.letter) {
+    for (let i = 0; i < rack.length; i++) if (rack.slots[i].type !== 'letter') free.push(i);
+  }
+  const holder = renderRackSlots(rack, {
+    clickablePositions: tune?.letter ? free : null,
+    selectedPositions: tune?.positions || [],
+    onSlotClick: (pos) => callbacks.onToggleTunePosition(rack.id, pos)
+  });
+  box.append(holder, step, cardsRow);
+
+  const actions = document.createElement('div');
+  actions.className = 'zoom-actions';
+  if (tune) {
+    if (me?.specialistId === 'validador' && !me.specialistUsed) {
+      actions.appendChild(button(tune.useValidador ? 'btn btn-amber' : 'btn btn-ghost',
+        tune.useValidador ? '✔ Validador ligado (2 posições)' : 'Ligar Validador (2 posições)', () => callbacks.onToggleValidador()));
+    }
+    const required = tune.useValidador ? 2 : 1;
+    const where = tune.positions.map((p) => p + 1).join(' e ');
+    const confirm = button('btn btn-primary zoom-confirm',
+      tune.letter && where ? `Confirmar "${tune.letter}" na posição ${where}` : 'Confirmar', () => callbacks.onConfirmTune());
+    confirm.disabled = !tune.letter || tune.positions.length !== required;
+    actions.appendChild(confirm);
+    actions.appendChild(button('btn btn-ghost', 'Desistir', () => callbacks.onCloseZoom()));
+  } else if (myTurn && !rack.decoded) {
+    if (letters.length) {
+      actions.appendChild(button('btn btn-primary', '🎯 Sintonizar', () =>
+        callbacks.onStartTune(rack.id, letters.length === 1 ? letters[0].letter : null)));
+    }
+    actions.appendChild(button('btn btn-amber', '🔓 Decodificar', () => callbacks.onOpenDecode(rack.id)));
+  }
+  if (actions.childElementCount) box.appendChild(actions);
+
+  root.appendChild(box);
+}
+
 export function renderOpponents(container, game, viewerId, meta, uiState, callbacks) {
   container.innerHTML = '';
   const colorById = Object.fromEntries(meta.playerColors.map((c) => [c.id, c]));
@@ -132,95 +238,22 @@ export function renderOpponents(container, game, viewerId, meta, uiState, callba
     }
     card.appendChild(badges);
 
-    // Determine tune picker active for this rack
-    const isTuningThis = uiState.tuneState && uiState.tuneState.targetRackId === rack.id;
-    let clickablePositions = null;
-    let selectedPositions = [];
-    if (isTuningThis && uiState.tuneState.letter) {
-      clickablePositions = [];
-      for (let i = 0; i < rack.length; i++) {
-        if (rack.slots[i].type !== 'letter') clickablePositions.push(i);
-      }
-      selectedPositions = uiState.tuneState.positions || [];
+    card.appendChild(renderRackSlots(rack, {}));
+
+    const actions = document.createElement('div');
+    actions.className = 'rack-actions';
+    actions.appendChild(button('btn btn-ghost btn-xs zoom-open', '🔍 Ampliar', () => callbacks.onZoom(rack.id)));
+    if (isMyTurn && !rack.decoded && uiState.actionMode === 'sintonizar') {
+      const letters = lettersWithCubes(game, rack.id);
+      const tune = button('btn btn-primary btn-xs', letters.length ? '🎯 Sintonizar este' : '🎯 Sem cubos', () =>
+        callbacks.onStartTune(rack.id, letters.length === 1 ? letters[0].letter : null));
+      tune.disabled = letters.length === 0;
+      actions.appendChild(tune);
     }
-
-    const holder = renderRackSlots(rack, {
-      showGhostWord: false,
-      clickablePositions,
-      selectedPositions,
-      onSlotClick: (pos) => callbacks.onToggleTunePosition(rack.id, pos)
-    });
-    card.appendChild(holder);
-
-    // Action buttons if it's my turn and rack is not decoded
-    if (isMyTurn && !rack.decoded && (uiState.actionMode === 'sintonizar' || uiState.actionMode === 'decodificar')) {
-      const availableLetters = game.scanSlots
-        .filter((s) => s && s.cubes && s.cubes[rack.id] > 0)
-        .map((s) => ({ letter: s.letter, count: s.cubes[rack.id] }));
-
-      if (isTuningThis) {
-        const picker = document.createElement('div');
-        picker.className = 'tune-picker';
-
-        const letterRow = document.createElement('div');
-        letterRow.className = 'tune-letters';
-        letterRow.innerHTML = `<span class="muted" style="font-size:0.75rem;">Letra:</span>`;
-        for (const item of availableLetters) {
-          const b = document.createElement('button');
-          b.className = 'tune-letter-btn' + (uiState.tuneState.letter === item.letter ? ' active' : '');
-          b.textContent = `${item.letter} (${item.count})`;
-          b.addEventListener('click', () => callbacks.onSelectTuneLetter(item.letter));
-          letterRow.appendChild(b);
-        }
-        picker.appendChild(letterRow);
-
-        const controls = document.createElement('div');
-        controls.className = 'rack-actions';
-
-        if (me && me.specialistId === 'validador' && !me.specialistUsed) {
-          const vBtn = document.createElement('button');
-          vBtn.className = uiState.tuneState.useValidador ? 'btn btn-amber btn-xs' : 'btn btn-ghost btn-xs';
-          vBtn.textContent = uiState.tuneState.useValidador ? '✔ Validador ON (2 pos.)' : 'Ativar Validador (2 pos.)';
-          vBtn.addEventListener('click', () => callbacks.onToggleValidador());
-          controls.appendChild(vBtn);
-        }
-
-        const required = uiState.tuneState.useValidador ? 2 : 1;
-        const confirmBtn = document.createElement('button');
-        confirmBtn.className = 'btn btn-primary btn-xs';
-        confirmBtn.disabled = !uiState.tuneState.letter || (uiState.tuneState.positions || []).length !== required;
-        const posLabel = (uiState.tuneState.positions || []).map((p) => p + 1).join(' e ');
-        confirmBtn.textContent = posLabel ? `Confirmar pos. ${posLabel}` : `Escolha ${required} posição(ões)`;
-        confirmBtn.addEventListener('click', () => callbacks.onConfirmTune());
-
-        const cancelBtn = document.createElement('button');
-        cancelBtn.className = 'btn btn-ghost btn-xs';
-        cancelBtn.textContent = 'Cancelar';
-        cancelBtn.addEventListener('click', () => callbacks.onCancelTune());
-
-        controls.append(confirmBtn, cancelBtn);
-        picker.appendChild(controls);
-        card.appendChild(picker);
-      } else {
-        const actions = document.createElement('div');
-        actions.className = 'rack-actions';
-
-        const tuneBtn = document.createElement('button');
-        tuneBtn.className = 'btn btn-secondary btn-xs';
-        tuneBtn.disabled = availableLetters.length === 0;
-        tuneBtn.textContent = availableLetters.length === 0 ? '🎯 Sem cubos para sintonizar' : '🎯 Sintonizar este';
-        tuneBtn.title = availableLetters.length === 0 ? 'Sem cubos deste suporte na Varredura' : 'Indicar posição de uma letra';
-        tuneBtn.addEventListener('click', () => callbacks.onStartTune(rack.id, availableLetters[0]?.letter || null));
-
-        const decodeBtn = document.createElement('button');
-        decodeBtn.className = 'btn btn-amber btn-xs';
-        decodeBtn.textContent = '🔓 Decodificar este';
-        decodeBtn.addEventListener('click', () => callbacks.onOpenDecode(rack.id));
-
-        actions.append(uiState.actionMode === 'sintonizar' ? tuneBtn : decodeBtn);
-        card.appendChild(actions);
-      }
+    if (isMyTurn && !rack.decoded && uiState.actionMode === 'decodificar') {
+      actions.appendChild(button('btn btn-amber btn-xs', '🔓 Decodificar este', () => callbacks.onOpenDecode(rack.id)));
     }
+    card.appendChild(actions);
 
     container.appendChild(card);
   }
