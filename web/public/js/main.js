@@ -16,7 +16,6 @@ import {
   showEndgameModal
 } from './modals.js';
 import { isMuted, toggleMute, playSfx } from './sound.js';
-import { attachSpecPopover, closeSpecPopover } from './spec-popover.js';
 import { playTuneAnimation, playSignalLost, cancelEffects } from './effects.js';
 
 const STORAGE_KEY = 'intercepte_session_v2';
@@ -119,7 +118,6 @@ function closeZoom() {
 }
 
 function leaveRoom(done) {
-  closeSpecPopover();
   leftCode = rawSnapshot?.code || null;
   socket.emit('room:leave', {}, () => {
     saveSession(null);
@@ -1334,28 +1332,8 @@ function renderSpecialistPanel(me, game, viewerId) {
     ${spec.permanent ? '<span class="spec-overlay-tag perm">Permanente</span>' : ''}
     ${me.specialistUsed ? '<span class="spec-overlay-tag used">Usado</span>' : ''}
   `;
-  const activate = () => showSpecialistActivateModal(spec, getActiveSnapshot().game, viewerId, (payload) => {
-    emitAction('action:specialist', payload);
-  });
-  attachSpecPopover(thumb, () => {
-    const info = { spec, used: me.specialistUsed };
-    const playing = game.phase === 'playing' && !game.pendingAction;
-    const myTurn = playing && game.activePlayerId === viewerId;
-    if (spec.permanent) info.note = 'Poder permanente: já está valendo.';
-    else if (me.specialistUsed) return info;
-    else if (spec.timing === 'free') {
-      const atCeiling = spec.id === 'oficial' && game.signal >= game.signalCeiling;
-      info.action = { label: `Ativar ${spec.name.split(' ')[0]}`, disabled: !playing || atCeiling, run: activate };
-      if (atCeiling) info.note = 'O Sinal já está no teto.';
-    } else if (spec.id === 'tecnico') {
-      const can = myTurn && (me.hand?.length || 0) >= 2;
-      info.action = { label: 'Usar Técnico (2 cartas)', disabled: !can, run: () => $('btn-tecnico-mode').click() };
-      if (!can) info.note = 'Disponível no seu turno, com 2 cartas na mão.';
-    } else if (spec.id === 'validador') {
-      info.note = 'Ative dentro da tela de Sintonizar, no seu turno.';
-    }
-    return info;
-  });
+  thumb.title = 'Clique para ampliar a carta';
+  thumb.addEventListener('click', () => showSpecialistZoomModal(spec));
   panel.appendChild(thumb);
 
   if (spec.timing === 'free' && !me.specialistUsed && game.phase === 'playing' && !game.pendingAction) {
