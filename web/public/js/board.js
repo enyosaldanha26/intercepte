@@ -103,7 +103,7 @@ export function renderBoard(container, game, meta, uiState, callbacks) {
 
       const img = document.createElement('img');
       img.className = 'scan-card-img';
-      img.src = slot.isWildVowel ? 'assets/cards/WILD.png' : `assets/cards/${slot.letter}.png`;
+      img.src = slot.isWildVowel ? 'assets/cards/WILD.png?v=sonar' : `assets/cards/${slot.letter}.png?v=sonar`;
       img.alt = slot.isWildVowel ? `Coringa de Vogal (${slot.letter})` : `Carta ${slot.letter}`;
       wrap.appendChild(img);
 

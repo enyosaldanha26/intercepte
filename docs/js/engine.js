@@ -599,7 +599,7 @@ function discardSpentCards(state, events) {
     state.discardPile.push({ id: slot.cardId, letter: slot.isWildVowel ? null : slot.letter, isWildVowel: slot.isWildVowel });
     state.scanSlots[slotIndex] = null;
     addLog(state, 'info', `Carta "${slot.letter}" sem cubos foi para o descarte.`);
-    events.push({ type: 'card_discarded', slotIndex, letter: slot.letter });
+    events.push({ type: 'card_discarded', slotIndex, letter: slot.letter, isWildVowel: slot.isWildVowel });
   });
 }
 

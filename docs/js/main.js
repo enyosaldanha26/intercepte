@@ -30,6 +30,8 @@ let shownSignal = null; // posição do marcador que está na tela
 let heldSignal = null; // marcador parado enquanto o letreiro de falha passa
 let holdingModals = false;
 let holdTimer = null;
+let ghosts = []; // cartas sem cubo que ainda aparecem no tabuleiro
+let flying = 0; // cartas a caminho do descarte
 
 const uiState = {
   actionMode: null, // 'varredura' | 'sintonizar' | 'decodificar'
@@ -95,6 +97,7 @@ function leaveRoom(done) {
     saveSession(null);
     rawSnapshot = null;
     shownSignal = null;
+    resetSequence();
     uiState.focusRackId = null;
     uiState.pendingMinimized = false;
     pendingChip().classList.add('hidden');
@@ -105,25 +108,83 @@ function leaveRoom(done) {
   });
 }
 
-function onFailure(ev) {
+function resetSequence() {
+  clearTimeout(holdTimer);
+  ghosts = [];
+  flying = 0;
+  heldSignal = null;
+  holdingModals = false;
+  document.querySelectorAll('.flying-card').forEach((el) => el.remove());
+}
+
+function failDetail(ev) {
   const label = getActiveSnapshot()?.game?.racks.find((r) => r.id === ev.rackId)?.label || '';
-  const detail = {
+  return {
     varredura: 'Varredura sem nenhum cubo',
     sintonizar: `Sintonizar errou em ${label}`,
     decodificar: `Palavra errada para ${label}`
   }[ev.action] || '';
-  clearTimeout(holdTimer);
+}
+
+function startSequence(fail, discards) {
+  resetSequence();
   heldSignal = shownSignal;
+  ghosts = discards;
   holdingModals = true;
-  showFailBanner(detail);
-  holdTimer = setTimeout(() => {
-    heldSignal = null; // letreiro saiu: agora o marcador anda
-    renderAll();
+
+  const showFail = () => {
+    playSfx('fail');
+    showFailBanner(failDetail(fail));
+    holdTimer = setTimeout(leave, 2250);
+  };
+  // carta sai do tabuleiro (se houver) e só então o marcador anda
+  const leave = () => {
+    const delay = flyToDiscard();
     holdTimer = setTimeout(() => {
-      holdingModals = false;
+      flying = 0;
+      heldSignal = null;
+      document.querySelectorAll('.flying-card').forEach((el) => el.remove()); // aba em segundo plano não encerra a animação
       renderAll();
-    }, 1900);
-  }, 2250);
+      holdTimer = setTimeout(() => {
+        holdingModals = false;
+        renderAll();
+      }, 1900);
+    }, delay);
+  };
+
+  if (!ghosts.length) showFail();
+  else holdTimer = setTimeout(fail ? showFail : leave, 1000);
+}
+
+function flyToDiscard() {
+  if (!ghosts.length) return 0;
+  const slots = document.querySelectorAll('#board-overlays .scan-slot');
+  const list = $('discard-list').getBoundingClientRect();
+  const thumbs = $('discard-list').querySelectorAll('img').length;
+  ghosts.forEach((g, i) => {
+    const img = slots[g.slotIndex]?.querySelector('.scan-card-img');
+    if (!img) return;
+    const from = img.getBoundingClientRect();
+    const el = img.cloneNode();
+    el.className = 'flying-card';
+    Object.assign(el.style, { left: `${from.left}px`, top: `${from.top}px`, width: `${from.width}px`, height: `${from.height}px` });
+    document.body.appendChild(el);
+    const dx = list.left + (thumbs + i) * 36 - from.left;
+    const dy = list.top - from.top;
+    el.animate(
+      [
+        { transform: 'translate(0, 0) scale(1)' },
+        { transform: `translate(${dx / 2}px, ${dy / 2 - 40}px) scale(0.75) rotate(-8deg)`, offset: 0.5 },
+        { transform: `translate(${dx}px, ${dy}px) scale(${32 / from.width})` }
+      ],
+      { duration: 850, easing: 'ease-in-out', fill: 'forwards' }
+    ).onfinish = () => el.remove();
+    el.style.transformOrigin = 'top left';
+  });
+  flying = ghosts.length;
+  ghosts = [];
+  renderAll();
+  return 900;
 }
 
 // --- Helpers ---
@@ -517,6 +578,10 @@ function handleEventsAudio(events) {
   if (sig === lastEventsSig) return;
   lastEventsSig = sig;
 
+  const fail = events.find((ev) => ev.type === 'action_failed');
+  const discards = events.filter((ev) => ev.type === 'card_discarded');
+  if ((fail || discards.length) && shownSignal != null) startSequence(fail, discards);
+
   for (const ev of events) {
     if (ev.type === 'victory') playSfx('victory');
     else if (ev.type === 'defeat') playSfx('defeat');
@@ -524,10 +589,6 @@ function handleEventsAudio(events) {
       playSfx('emergency');
       showToast('🚨 Canal de Emergência ABERTO! Deduções liberadas!', 'warn');
     } else if (ev.type === 'lamp_triggered') playSfx('lamp');
-    else if (ev.type === 'action_failed') {
-      playSfx('fail');
-      onFailure(ev);
-    }
     else if (ev.type === 'decode_success' || ev.type === 'tune_success') playSfx('success');
     if (ev.type === 'decode_success') {
       const rack = getActiveSnapshot()?.game?.racks.find((r) => r.id === ev.rackId);
@@ -748,11 +809,18 @@ function renderGame(snap) {
   }
 
   // Render Board
-  renderBoard($('board-overlays'), { ...game, signal: shownSignal }, meta, uiState, {
+  const scanSlots = game.scanSlots.map((slot, i) => {
+    const ghost = !slot && ghosts.find((g) => g.slotIndex === i);
+    return ghost ? { letter: ghost.letter, isWildVowel: ghost.isWildVowel, cubes: {} } : slot;
+  });
+  renderBoard($('board-overlays'), { ...game, scanSlots, signal: shownSignal }, meta, uiState, {
     onPickScanSlot: handlePickScanSlot
   });
 
-  renderDiscard(game.discardPile || []);
+  const pile = game.discardPile || [];
+  const shownPile = pile.slice(0, pile.length - ghosts.length - flying); // as últimas ainda não chegaram
+  $('meta-discard').textContent = shownPile.length;
+  renderDiscard(shownPile);
 
   // Render Opponents
   $('opponents-hint').textContent = isMyTurn
@@ -904,7 +972,7 @@ function renderDiscard(cards) {
   list.innerHTML = cards.length
     ? cards.map((c) => {
         const name = c.isWildVowel ? 'Coringa de Vogal' : c.letter;
-        return `<img src="assets/cards/${c.isWildVowel ? 'WILD' : c.letter}.png" alt="${name}" title="${name}" />`;
+        return `<img src="assets/cards/${c.isWildVowel ? 'WILD' : c.letter}.png?v=sonar" alt="${name}" title="${name}" />`;
       }).join('')
     : '<span class="muted">vazio</span>';
 }
@@ -1024,7 +1092,7 @@ function renderHand(me, game, isMyTurn) {
     if (isSelected) btn.classList.add('selected');
 
     btn.disabled = !isMyTurn;
-    const imgSrc = card.isWildVowel ? 'assets/cards/WILD.png' : `assets/cards/${card.letter}.png`;
+    const imgSrc = card.isWildVowel ? 'assets/cards/WILD.png?v=sonar' : `assets/cards/${card.letter}.png?v=sonar`;
     btn.innerHTML = `<img src="${imgSrc}" alt="${card.isWildVowel ? 'Coringa Vogal' : card.letter}" />`;
 
     btn.addEventListener('click', () => {
