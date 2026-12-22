@@ -165,6 +165,15 @@ export function renderZoom(root, game, viewerId, meta, uiState, callbacks) {
   }
   if (actions.childElementCount) box.appendChild(actions);
 
+  // de quem é a vez, para acompanhar a partida sem fechar a tela ampliada
+  const index = game.players.findIndex((p) => p.id === game.activePlayerId);
+  if (game.phase === 'playing' && index >= 0) {
+    const turn = document.createElement('div');
+    turn.className = 'zoom-turn' + (game.activePlayerId === viewerId ? ' mine' : '');
+    turn.style.setProperty('--turn', (meta.playerColors[index] || meta.playerColors[0]).hex);
+    turn.textContent = game.activePlayerId === viewerId ? '⚡ É a sua vez!' : `Vez de ${game.players[index].name}`;
+    root.appendChild(turn);
+  }
   root.appendChild(box);
 }
 
