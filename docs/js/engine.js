@@ -516,8 +516,8 @@ function openNextPendingHint(state, events) {
     };
     const msg =
       next.source === 'linguista'
-        ? `Linguista ativado! Os agentes podem avaliar suas dicas e ${getPlayer(state, next.deciderId)?.name || 'o agente'} escolhe qual tema revelar.`
-        : `Lâmpada do espaço ${next.signalSpace} disparada! Avaliem suas dicas e ${getPlayer(state, next.deciderId)?.name || 'o agente ativo'} decide qual tema revelar.`;
+        ? `Linguista ativado! Os agentes podem avaliar suas dicas e ${getPlayer(state, next.deciderId)?.name || 'o agente'} escolhe qual dica revelar.`
+        : `Lâmpada do espaço ${next.signalSpace} disparada! Avaliem suas dicas e ${getPlayer(state, next.deciderId)?.name || 'o agente ativo'} decide qual dica revelar.`;
     addLog(state, 'hint', msg, { signalSpace: next.signalSpace || null, source: next.source });
     events.push({ type: 'lamp_triggered', signalSpace: next.signalSpace || null, source: next.source });
   }

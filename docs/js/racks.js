@@ -103,7 +103,7 @@ export function renderZoom(root, game, viewerId, meta, uiState, callbacks) {
   if (rack.theme) {
     const theme = document.createElement('span');
     theme.className = 'info-badge theme';
-    theme.textContent = `💡 Tema: ${rack.theme}`;
+    theme.textContent = `💡 Dica: ${rack.theme}`;
     head.appendChild(theme);
   }
   if (rack.vowelCountRevealed !== null) head.insertAdjacentHTML('beforeend', `<span class="info-badge vowels">Vogais: ${rack.vowelCountRevealed}</span>`);
@@ -228,7 +228,7 @@ export function renderOpponents(container, game, viewerId, meta, uiState, callba
       badges.innerHTML += `<span class="info-badge decoded">✔ DECIFRADA: ${rack.secretWord}</span>`;
     }
     if (rack.theme) {
-      badges.innerHTML += `<span class="info-badge theme">💡 Tema: ${rack.theme}</span>`;
+      badges.innerHTML += `<span class="info-badge theme">💡 Dica: ${rack.theme}</span>`;
     }
     if (rack.vowelCountRevealed !== null) {
       badges.innerHTML += `<span class="info-badge vowels">Vogais: ${rack.vowelCountRevealed}</span>`;
@@ -299,7 +299,7 @@ export function renderMyRacks(container, game, viewerId, meta, uiState, callback
       secretBox.className = `secret-word-box band-${game.colorBand}`;
       secretBox.innerHTML = `
         <div>
-          <div class="secret-theme-tag">Dica / Tema: ${rack.theme} ${rack.hintRevealed ? '(REVELADA)' : '(OCULTA)'}</div>
+          <div class="secret-theme-tag">Dica: ${rack.theme} ${rack.hintRevealed ? '(REVELADA)' : '(OCULTA)'}</div>
           <div class="secret-word-text">${Array.from(rack.secretWord, (letter, i) =>
             `<span class="secret-letter"><b>${letter}</b><small>${i + 1}</small></span>`).join('')}</div>
         </div>

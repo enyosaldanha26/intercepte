@@ -115,7 +115,7 @@ export function showDecodeModal(rack, onSubmit) {
     </div>
     <form class="modal-body" id="decode-form">
       <p class="muted" style="margin:0;">
-        Palavra de <strong>${rack.length} letras</strong>${rack.theme ? ` · Tema: <strong>${rack.theme}</strong>` : ''}.
+        Palavra de <strong>${rack.length} letras</strong>${rack.theme ? ` · Dica: <strong>${rack.theme}</strong>` : ''}.
         <br/>Acerto: <strong>recupera 1</strong> · Erro: <strong>perde 2</strong>.
       </p>
       <label class="decode-word">
@@ -302,7 +302,7 @@ export function showSpecialistActivateModal(spec, game, viewerId, onActivate) {
         <button class="icon-btn" data-close>✕</button>
       </div>
       <div class="modal-body">
-        <p style="margin:0;">Os agentes poderão avaliar subjetivamente suas dicas e você baterá o martelo sobre qual tema revelar.</p>
+        <p style="margin:0;">Os agentes poderão avaliar subjetivamente suas dicas e você baterá o martelo sobre qual dica revelar.</p>
       </div>
       <div class="modal-footer">
         <button class="btn btn-ghost" data-close>Cancelar</button>
@@ -369,7 +369,7 @@ export function showPendingActionModal(game, viewerId, { onRateHint, onChooseHin
       </div>
       <div class="modal-body">
         <p class="muted" style="margin:0;">
-          Avaliem suas dicas sem revelar o conteúdo. ${isDecider ? '<strong>Você</strong> bate o martelo e escolhe qual tema revelar!' : `Aguardando <strong>${deciderName}</strong> bater o martelo.`}
+          Avaliem suas dicas sem revelar o conteúdo. ${isDecider ? '<strong>Você</strong> bate o martelo e escolhe qual dica revelar!' : `Aguardando <strong>${deciderName}</strong> bater o martelo.`}
         </p>
         ${cardsHtml}
       </div>
