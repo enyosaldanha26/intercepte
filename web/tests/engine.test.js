@@ -233,6 +233,31 @@ test('Técnico plays 2 cards and only fails if neither gets a cube', () => {
   assert.strictEqual(state.signal, 8); // no penalty because R had 1 cube!
 });
 
+test('Falha usando o poder do Especialista não avança o sinal', () => {
+  const state = createGameState({
+    players: [
+      { id: 'P1', name: 'A', specialistId: 'tecnico' },
+      { id: 'P2', name: 'B', specialistId: 'oficial' }
+    ],
+    specialistMode: 'manual',
+    difficulty: 'facil',
+    rng: makeDeterministicRng(21)
+  });
+  for (const r of state.racks) {
+    r.secretWord = 'AREIA'; r.length = 5;
+    r.slots = Array.from({ length: 10 }, (_, i) => i < 5 ? { type: 'empty' } : i === 5 ? { type: 'delimiter' } : { type: 'unused' });
+  }
+  finishSetup(state);
+  state.players[0].hand = [
+    { id: 'cZ', letter: 'Z', isWildVowel: false },
+    { id: 'cX', letter: 'X', isWildVowel: false }
+  ];
+  const res = actionVarredura(state, 'P1', { useTecnico: true, plays: [{ cardId: 'cZ', slotIndex: 0 }, { cardId: 'cX', slotIndex: 1 }] });
+  assert.strictEqual(res.ok, true, res.error);
+  assert.strictEqual(state.signal, 8);
+  assert.strictEqual(res.events.find((e) => e.type === 'action_failed').protected, true);
+});
+
 test('Sintonizar, Validador, Decodificar, Victory & Signal Ceiling', () => {
   const state = createGameState({
     players: [

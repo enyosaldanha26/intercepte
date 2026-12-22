@@ -243,10 +243,11 @@ export function renderOpponents(container, game, viewerId, meta, uiState, callba
 
     const actions = document.createElement('div');
     actions.className = 'rack-actions';
-    actions.appendChild(button('btn btn-ghost btn-xs zoom-open', '🔍 Ampliar', () => callbacks.onZoom(rack.id)));
-    if (isMyTurn && !rack.decoded && uiState.actionMode === 'sintonizar') {
+    const tuning = isMyTurn && !rack.decoded && uiState.actionMode === 'sintonizar';
+    if (!tuning) actions.appendChild(button('btn btn-ghost btn-xs zoom-open', '🔍 Ampliar', () => callbacks.onZoom(rack.id)));
+    if (tuning) {
       const letters = lettersWithCubes(game, rack.id);
-      const tune = button('btn btn-primary btn-xs', letters.length ? '🎯 Sintonizar este' : '🎯 Sem cubos', () =>
+      const tune = button('btn btn-primary btn-xs tune-this', letters.length ? '🎯 Sintonizar este' : '🎯 Sem cubos', () =>
         callbacks.onStartTune(rack.id, letters.length === 1 ? letters[0].letter : null));
       tune.disabled = letters.length === 0;
       actions.appendChild(tune);

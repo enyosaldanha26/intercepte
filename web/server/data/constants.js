@@ -44,7 +44,7 @@ const SPECIALISTS = [
     permanent: false,
     timing: 'turn_varredura',
     image: 'assets/specialists/tecnico.png',
-    description: 'Ao realizar uma ação de Varredura, jogue duas cartas no tabuleiro em vez de uma. Só falha se nenhuma das duas receber cubos.'
+    description: 'Ao realizar uma ação de Varredura, jogue duas cartas no tabuleiro em vez de uma. Se nenhuma das duas receber cubos, o sinal não avança.'
   },
   {
     id: 'validador',
@@ -52,7 +52,7 @@ const SPECIALISTS = [
     permanent: false,
     timing: 'turn_sintonizar',
     image: 'assets/specialists/validador.png',
-    description: 'Ao realizar uma ação de Sintonizar, indique duas posições para a mesma letra. Só falha se errar ambas.'
+    description: 'Ao realizar uma ação de Sintonizar, indique duas posições para a mesma letra. Mesmo que erre ambas, o sinal não avança.'
   },
   {
     id: 'detectora',

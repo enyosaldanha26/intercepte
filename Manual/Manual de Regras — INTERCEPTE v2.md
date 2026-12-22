@@ -143,6 +143,7 @@ Sempre que o Marcador de Sinal **parar ou ultrapassar** um espaço que contenha 
 ### Especialistas (Ação Livre)
 Cada jogador possui 1 Carta de Especialista:
 - **Uso Único (Ação Livre):** Pode ser acionada em qualquer momento da rodada (ou junto da ação principal indicada na carta), sem consumir sua ação do turno. Após usar, **vire a carta para baixo**.
+- **Imune a falhas:** se uma ação feita com o poder do Especialista falhar, o Marcador de Sinal **não avança**. *(O custo fixo do Coringa de Vogal continua valendo.)*
 - **Permanente:** Cartas com o selo **"Permanente"** (como o *Estrategista*) permanecem ativas e viradas para cima durante toda a partida.
 
 ---
@@ -189,8 +190,8 @@ Com o tema **"PRAIA"**, a base `A R _ _ _ ■` e **1 cubo azul restante** na car
 | Especialista | Tipo | Habilidade e Esclarecimentos |
 | :--- | :---: | :--- |
 | **Estrategista** | *Permanente* | Seu limite de **cartas na mão** aumenta em **+1**. Ao repor a mão no final do seu turno, compre até atingir seu novo limite. |
-| **Técnico** | *Uso Único* | Ao realizar uma ação de **Varredura**, jogue **duas cartas** no tabuleiro em vez de uma. *(Todos marcam ambas com cubos normalmente; se pelo menos 1 cubo for colocado em qualquer uma das duas, a ação tem sucesso. Só falha — avançando 1 espaço — se nenhuma das duas receber cubos.)* |
-| **Validador** | *Uso Único* | Ao realizar uma ação de **Sintonizar**, indique **duas posições** para a mesma letra. *(Se acertar pelo menos 1 das duas posições, a ação tem sucesso e a letra é encaixada nas posições corretas, retirando os respectivos cubos da Varredura. Só falha — avançando 1 espaço — se errar ambas.)* |
+| **Técnico** | *Uso Único* | Ao realizar uma ação de **Varredura**, jogue **duas cartas** no tabuleiro em vez de uma. *(Todos marcam ambas com cubos normalmente; se pelo menos 1 cubo for colocado em qualquer uma das duas, a ação tem sucesso. Se nenhuma das duas receber cubos, a ação falha, mas o Sinal **não avança**.)* |
+| **Validador** | *Uso Único* | Ao realizar uma ação de **Sintonizar**, indique **duas posições** para a mesma letra. *(Se acertar pelo menos 1 das duas posições, a ação tem sucesso e a letra é encaixada nas posições corretas, retirando os respectivos cubos da Varredura. Se errar ambas, a ação falha, mas o Sinal **não avança**.)* |
 | **Detectora** | *Uso Único* | Escolha um outro jogador, descubra quantas **vogais** há na palavra dele e ele marca com a mini carta **`VOGAL`** uma posição vazia do suporte dele que seja uma vogal. |
 | **Decifradora de Padrões** | *Uso Único* | Escolha **1 posição numerada**. Todos os outros jogadores com essa posição vazia encaixam nela a mini carta **`VOGAL`** ou **`CONSOANTE`** correspondente. |
 | **Espiã** | *Uso Único* | Escolha um outro jogador e ele deve **revelar (falando)** uma **letra ainda não revelada** da própria palavra. |

@@ -658,9 +658,9 @@ function actionVarredura(state, playerId, { plays, useTecnico = false }) {
 
   if (state.phase !== 'lost') {
     if (totalCubesPlaced === 0) {
-      addLog(state, 'warning', `Varredura FALHOU (${playedLetters.join(' + ')})! Nenhum cubo foi colocado — Sinal avança 1 espaço.`);
-      events.push({ type: 'action_failed', action: 'varredura' });
-      advanceSignal(state, 1, active.id, events);
+      addLog(state, 'warning', `Varredura FALHOU (${playedLetters.join(' + ')})! Nenhum cubo foi colocado — ${useTecnico ? 'protegida pelo Técnico, o Sinal não avança.' : 'Sinal avança 1 espaço.'}`);
+      events.push({ type: 'action_failed', action: 'varredura', protected: useTecnico });
+      if (!useTecnico) advanceSignal(state, 1, active.id, events);
     }
     finishActionFlow(state, events);
   }
@@ -750,11 +750,11 @@ function actionSintonizar(state, playerId, { targetRackId, letter, positions, us
     addLog(
       state,
       'warning',
-      `Sintonizar FALHOU! ${active.name} tentou "${upperLetter}" na pos. ${posStr} de ${targetRack.label} — Sinal avança 1 espaço.`,
+      `Sintonizar FALHOU! ${active.name} tentou "${upperLetter}" na pos. ${posStr} de ${targetRack.label} — ${useValidador ? 'protegido pelo Validador, o Sinal não avança.' : 'Sinal avança 1 espaço.'}`,
       { rackId: targetRack.id, letter: upperLetter, misses }
     );
-    events.push({ type: 'action_failed', action: 'sintonizar', rackId: targetRack.id, letter: upperLetter, misses });
-    advanceSignal(state, 1, active.id, events);
+    events.push({ type: 'action_failed', action: 'sintonizar', rackId: targetRack.id, letter: upperLetter, misses, protected: !!useValidador });
+    if (!useValidador) advanceSignal(state, 1, active.id, events);
   }
 
   if (state.phase !== 'lost') {

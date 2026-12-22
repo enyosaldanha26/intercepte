@@ -48,7 +48,7 @@ const SPECIALISTS = [
     permanent: false,
     timing: 'turn_varredura',
     image: 'assets/specialists/tecnico.png',
-    description: 'Ao realizar uma ação de Varredura, jogue duas cartas no tabuleiro em vez de uma. Só falha se nenhuma das duas receber cubos.'
+    description: 'Ao realizar uma ação de Varredura, jogue duas cartas no tabuleiro em vez de uma. Se nenhuma das duas receber cubos, o sinal não avança.'
   },
   {
     id: 'validador',
@@ -56,7 +56,7 @@ const SPECIALISTS = [
     permanent: false,
     timing: 'turn_sintonizar',
     image: 'assets/specialists/validador.png',
-    description: 'Ao realizar uma ação de Sintonizar, indique duas posições para a mesma letra. Só falha se errar ambas.'
+    description: 'Ao realizar uma ação de Sintonizar, indique duas posições para a mesma letra. Mesmo que erre ambas, o sinal não avança.'
   },
   {
     id: 'detectora',
@@ -841,9 +841,9 @@ function actionVarredura(state, playerId, { plays, useTecnico = false }) {
 
   if (state.phase !== 'lost') {
     if (totalCubesPlaced === 0) {
-      addLog(state, 'warning', `Varredura FALHOU (${playedLetters.join(' + ')})! Nenhum cubo foi colocado — Sinal avança 1 espaço.`);
-      events.push({ type: 'action_failed', action: 'varredura' });
-      advanceSignal(state, 1, active.id, events);
+      addLog(state, 'warning', `Varredura FALHOU (${playedLetters.join(' + ')})! Nenhum cubo foi colocado — ${useTecnico ? 'protegida pelo Técnico, o Sinal não avança.' : 'Sinal avança 1 espaço.'}`);
+      events.push({ type: 'action_failed', action: 'varredura', protected: useTecnico });
+      if (!useTecnico) advanceSignal(state, 1, active.id, events);
     }
     finishActionFlow(state, events);
   }
@@ -933,11 +933,11 @@ function actionSintonizar(state, playerId, { targetRackId, letter, positions, us
     addLog(
       state,
       'warning',
-      `Sintonizar FALHOU! ${active.name} tentou "${upperLetter}" na pos. ${posStr} de ${targetRack.label} — Sinal avança 1 espaço.`,
+      `Sintonizar FALHOU! ${active.name} tentou "${upperLetter}" na pos. ${posStr} de ${targetRack.label} — ${useValidador ? 'protegido pelo Validador, o Sinal não avança.' : 'Sinal avança 1 espaço.'}`,
       { rackId: targetRack.id, letter: upperLetter, misses }
     );
-    events.push({ type: 'action_failed', action: 'sintonizar', rackId: targetRack.id, letter: upperLetter, misses });
-    advanceSignal(state, 1, active.id, events);
+    events.push({ type: 'action_failed', action: 'sintonizar', rackId: targetRack.id, letter: upperLetter, misses, protected: !!useValidador });
+    if (!useValidador) advanceSignal(state, 1, active.id, events);
   }
 
   if (state.phase !== 'lost') {
@@ -1948,5 +1948,5 @@ module.exports = createHandlers;
     return cache[name].exports;
   }
   window.requireGame = load;
-  window.INTERCEPTE_META = {"specialists":[{"id":"estrategista","name":"Estrategista","permanent":true,"timing":"passive","image":"assets/specialists/estrategista.png","description":"Seu limite de cartas na mão aumenta em +1. Ao repor a mão no final do seu turno, compre até atingir seu novo limite."},{"id":"tecnico","name":"Técnico","permanent":false,"timing":"turn_varredura","image":"assets/specialists/tecnico.png","description":"Ao realizar uma ação de Varredura, jogue duas cartas no tabuleiro em vez de uma. Só falha se nenhuma das duas receber cubos."},{"id":"validador","name":"Validador","permanent":false,"timing":"turn_sintonizar","image":"assets/specialists/validador.png","description":"Ao realizar uma ação de Sintonizar, indique duas posições para a mesma letra. Só falha se errar ambas."},{"id":"detectora","name":"Detectora","permanent":false,"timing":"free","image":"assets/specialists/detectora.png","description":"Escolha outro jogador, descubra quantas vogais há na palavra dele e ele marca com a mini carta VOGAL uma posição vazia que seja vogal."},{"id":"decifradora","name":"Decifradora de Padrões","permanent":false,"timing":"free","image":"assets/specialists/decifradora.png","description":"Escolha 1 posição numerada. Todos os outros jogadores com essa posição vazia encaixam nela a mini carta VOGAL ou CONSOANTE correspondente."},{"id":"espia","name":"Espiã","permanent":false,"timing":"free","image":"assets/specialists/espia.png","description":"Escolha outro jogador e ele deve revelar (falando) uma letra ainda não revelada da própria palavra."},{"id":"linguista","name":"Linguista","permanent":false,"timing":"free","image":"assets/specialists/linguista.png","description":"Escolha outro jogador e revele a dica (tema) da palavra dele. Aplica-se avaliação subjetiva; o Linguista bate o martelo em caso de impasse."},{"id":"oficial","name":"Oficial de Segurança","permanent":false,"timing":"free","image":"assets/specialists/oficial.png","description":"Recue 1 espaço na Trilha de Sinal (respeitando o teto da dificuldade escolhida)."}],"playerColors":[{"id":"azul","name":"Azul","hex":"#2563eb","light":"#60a5fa","dark":"#1e3a8a","text":"#ffffff"},{"id":"amarelo","name":"Amarelo","hex":"#eab308","light":"#fde047","dark":"#854d0e","text":"#111827"},{"id":"vermelho","name":"Vermelho","hex":"#dc2626","light":"#f87171","dark":"#7f1d1d","text":"#ffffff"},{"id":"verde","name":"Verde","hex":"#16a34a","light":"#4ade80","dark":"#14532d","text":"#ffffff"},{"id":"roxo","name":"Roxo","hex":"#9333ea","light":"#c084fc","dark":"#581c87","text":"#ffffff"},{"id":"laranja","name":"Laranja","hex":"#ea580c","light":"#fb923c","dark":"#7c2d12","text":"#ffffff"}],"colorBands":{"azul":{"id":"azul","name":"Azul","hex":"#2563eb","bg":"#dbeafe","border":"#1d4ed8","text":"#1e3a8a"},"amarela":{"id":"amarela","name":"Amarela","hex":"#eab308","bg":"#fef9c3","border":"#ca8a04","text":"#713f12"},"rosa":{"id":"rosa","name":"Rosa","hex":"#ec4899","bg":"#fce7f3","border":"#db2777","text":"#831843"}},"difficulties":{"facil":{"id":"facil","name":"Fácil","start":8},"medio":{"id":"medio","name":"Médio","start":6},"dificil":{"id":"dificil","name":"Difícil","start":4}},"vowels":["A","E","I","O","U"]};
+  window.INTERCEPTE_META = {"specialists":[{"id":"estrategista","name":"Estrategista","permanent":true,"timing":"passive","image":"assets/specialists/estrategista.png","description":"Seu limite de cartas na mão aumenta em +1. Ao repor a mão no final do seu turno, compre até atingir seu novo limite."},{"id":"tecnico","name":"Técnico","permanent":false,"timing":"turn_varredura","image":"assets/specialists/tecnico.png","description":"Ao realizar uma ação de Varredura, jogue duas cartas no tabuleiro em vez de uma. Se nenhuma das duas receber cubos, o sinal não avança."},{"id":"validador","name":"Validador","permanent":false,"timing":"turn_sintonizar","image":"assets/specialists/validador.png","description":"Ao realizar uma ação de Sintonizar, indique duas posições para a mesma letra. Mesmo que erre ambas, o sinal não avança."},{"id":"detectora","name":"Detectora","permanent":false,"timing":"free","image":"assets/specialists/detectora.png","description":"Escolha outro jogador, descubra quantas vogais há na palavra dele e ele marca com a mini carta VOGAL uma posição vazia que seja vogal."},{"id":"decifradora","name":"Decifradora de Padrões","permanent":false,"timing":"free","image":"assets/specialists/decifradora.png","description":"Escolha 1 posição numerada. Todos os outros jogadores com essa posição vazia encaixam nela a mini carta VOGAL ou CONSOANTE correspondente."},{"id":"espia","name":"Espiã","permanent":false,"timing":"free","image":"assets/specialists/espia.png","description":"Escolha outro jogador e ele deve revelar (falando) uma letra ainda não revelada da própria palavra."},{"id":"linguista","name":"Linguista","permanent":false,"timing":"free","image":"assets/specialists/linguista.png","description":"Escolha outro jogador e revele a dica (tema) da palavra dele. Aplica-se avaliação subjetiva; o Linguista bate o martelo em caso de impasse."},{"id":"oficial","name":"Oficial de Segurança","permanent":false,"timing":"free","image":"assets/specialists/oficial.png","description":"Recue 1 espaço na Trilha de Sinal (respeitando o teto da dificuldade escolhida)."}],"playerColors":[{"id":"azul","name":"Azul","hex":"#2563eb","light":"#60a5fa","dark":"#1e3a8a","text":"#ffffff"},{"id":"amarelo","name":"Amarelo","hex":"#eab308","light":"#fde047","dark":"#854d0e","text":"#111827"},{"id":"vermelho","name":"Vermelho","hex":"#dc2626","light":"#f87171","dark":"#7f1d1d","text":"#ffffff"},{"id":"verde","name":"Verde","hex":"#16a34a","light":"#4ade80","dark":"#14532d","text":"#ffffff"},{"id":"roxo","name":"Roxo","hex":"#9333ea","light":"#c084fc","dark":"#581c87","text":"#ffffff"},{"id":"laranja","name":"Laranja","hex":"#ea580c","light":"#fb923c","dark":"#7c2d12","text":"#ffffff"}],"colorBands":{"azul":{"id":"azul","name":"Azul","hex":"#2563eb","bg":"#dbeafe","border":"#1d4ed8","text":"#1e3a8a"},"amarela":{"id":"amarela","name":"Amarela","hex":"#eab308","bg":"#fef9c3","border":"#ca8a04","text":"#713f12"},"rosa":{"id":"rosa","name":"Rosa","hex":"#ec4899","bg":"#fce7f3","border":"#db2777","text":"#831843"}},"difficulties":{"facil":{"id":"facil","name":"Fácil","start":8},"medio":{"id":"medio","name":"Médio","start":6},"dificil":{"id":"dificil","name":"Difícil","start":4}},"vowels":["A","E","I","O","U"]};
 })();

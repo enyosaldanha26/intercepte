@@ -144,7 +144,7 @@ function failDetail(ev) {
     varredura: 'Varredura sem nenhum cubo',
     sintonizar: `Sintonizar errou em ${label}`,
     decodificar: `Palavra errada para ${label}`
-  }[ev.action] || '';
+  }[ev.action] + (ev.protected ? ' — especialista: o sinal não avança' : '');
 }
 
 function startSequence(fail, discards, lamps, tune) {
@@ -947,7 +947,10 @@ function renderGame(snap) {
         positions: ts.positions,
         useValidador: ts.useValidador
       });
-      if (res?.ok) closeZoom();
+      if (res?.ok) {
+        uiState.actionMode = null;
+        closeZoom();
+      }
     },
     onOpenDecode: (rackId) => {
       const rack = game.racks.find((r) => r.id === rackId);
@@ -1093,8 +1096,9 @@ function renderActionBar(game, me, viewerId, isMyTurn) {
     b.disabled = !a.enabled;
     b.title = a.enabled ? a.hint : a.off;
     b.addEventListener('click', () => {
+      const again = uiState.actionMode === a.id; // segundo clique desiste da ação
       clearInteractiveModes();
-      uiState.actionMode = a.id;
+      uiState.actionMode = again ? null : a.id;
       playSfx('click');
       renderAll();
       focusArea(a.area);

@@ -1879,3 +1879,6 @@ body.signal-lost { overflow: hidden; }
 .rack-holder, .zoom-box .rack-holder, .tune-box .rack-holder { grid-template-columns: repeat(var(--len, 10), minmax(0, var(--tile, 38px))); width: fit-content; max-width: 100%; margin-inline: auto; }
 #my-racks-container .rack-holder { --tile: 44px; }
 .zoom-box .rack-holder, .tune-box .rack-holder { --tile: 76px; }
+/* Ampliar / Sintonizar este: grandes e centralizados */
+.rack-card .rack-actions { margin-top: 4px; }
+.rack-card .rack-actions .zoom-open, .rack-card .rack-actions .tune-this { padding: 10px 34px; font-size: 1.1rem; font-weight: 800; border-radius: 10px; }
