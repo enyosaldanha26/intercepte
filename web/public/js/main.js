@@ -14,6 +14,7 @@ import {
   showEndgameModal
 } from './modals.js';
 import { isMuted, toggleMute, playSfx } from './sound.js';
+import { attachSpecPopover, closeSpecPopover } from './spec-popover.js';
 import { playTuneAnimation, playSignalLost, cancelEffects } from './effects.js';
 
 const STORAGE_KEY = 'intercepte_session_v2';
@@ -38,6 +39,7 @@ let shownLamps = []; // lâmpadas do desenho anterior
 let litLamps = []; // lâmpadas alcançadas, ainda na tela até piscarem
 let lampsBlinking = false;
 let heldHint = null; // letreiro da dica que espera a lâmpada
+const incoming = new Set(); // cartas cujos cubos ainda estão a caminho
 
 const uiState = {
   actionMode: null, // 'varredura' | 'sintonizar' | 'decodificar'
@@ -109,6 +111,7 @@ function closeZoom() {
 }
 
 function leaveRoom(done) {
+  closeSpecPopover();
   leftCode = rawSnapshot?.code || null;
   socket.emit('room:leave', {}, () => {
     saveSession(null);
@@ -234,6 +237,50 @@ function flyToDiscard() {
   ghosts = [];
   renderAll();
   return 900;
+}
+
+function flyCubes(slotIndexes) {
+  const game = getActiveSnapshot()?.game;
+  const slots = document.querySelectorAll('#board-overlays .scan-slot');
+  let last = 0;
+  let order = 0;
+  for (const index of slotIndexes) {
+    const target = slots[index]?.getBoundingClientRect();
+    for (const [rackId, count] of Object.entries(game?.scanSlots[index]?.cubes || {})) {
+      const source = document.querySelector(`.rack-card[data-rack="${rackId}"] .rack-holder`);
+      const rack = game.racks.find((r) => r.id === rackId);
+      const color = meta.playerColors.find((c) => c.id === rack?.colorId);
+      if (!target || !source || !color) continue;
+      const from = source.getBoundingClientRect();
+      for (let n = 0; n < count; n++) {
+        const cube = document.createElement('span');
+        cube.className = 'flying-cube';
+        cube.style.background = color.hex;
+        const x = from.left + from.width / 2 - 14 + (n - (count - 1) / 2) * 32;
+        const y = from.top + from.height / 2 - 14;
+        const tx = target.left + target.width / 2 - 14;
+        const ty = target.top + target.height * 0.78 - 14;
+        cube.style.left = `${x}px`;
+        cube.style.top = `${y}px`;
+        document.body.appendChild(cube);
+        const delay = order++ * 110;
+        cube.animate(
+          [
+            { transform: 'translate(0, 0) scale(0.3)' },
+            { transform: `translate(${(tx - x) / 2}px, ${(ty - y) / 2 - 90}px) scale(1.35) rotate(180deg)`, offset: 0.55 },
+            { transform: `translate(${tx - x}px, ${ty - y}px) scale(0.85) rotate(360deg)` }
+          ],
+          { duration: 1000, delay, easing: 'ease-in-out', fill: 'both' }
+        );
+        setTimeout(() => cube.remove(), delay + 1000);
+        last = Math.max(last, delay + 1000);
+      }
+    }
+  }
+  setTimeout(() => {
+    slotIndexes.forEach((i) => incoming.delete(i));
+    renderAll();
+  }, last);
 }
 
 // --- Helpers ---
@@ -642,6 +689,12 @@ function handleEventsAudio(events) {
   const tune = events.find((ev) => ev.type === 'tune_success' || (ev.type === 'action_failed' && ev.action === 'sintonizar'));
   if ((tune || fail || discards.length || reached.length) && shownSignal != null) startSequence(fail, discards, reached, tune);
 
+  const scans = events.filter((ev) => ev.type === 'scan_played' && ev.cubesOnCard > 0);
+  if (scans.length && shownSignal != null) {
+    scans.forEach((ev) => incoming.add(ev.slotIndex));
+    setTimeout(() => flyCubes(scans.map((ev) => ev.slotIndex)), 60);
+  }
+
   const hint = events.find((ev) => ev.type === 'hint_revealed');
   if (hint && shownSignal != null) {
     if (litLamps.length) heldHint = hint;
@@ -879,7 +932,8 @@ function renderGame(snap) {
   // Render Board
   const scanSlots = game.scanSlots.map((slot, i) => {
     const ghost = !slot && ghosts.find((g) => g.slotIndex === i);
-    return ghost ? { letter: ghost.letter, isWildVowel: ghost.isWildVowel, cubes: {} } : slot;
+    if (ghost) return { letter: ghost.letter, isWildVowel: ghost.isWildVowel, cubes: {} };
+    return slot && incoming.has(i) ? { ...slot, cubes: {} } : slot;
   });
   shownLamps = game.lampSpaces;
   const lampSpaces = [...new Set([...game.lampSpaces, ...litLamps])];
@@ -1144,13 +1198,33 @@ function renderSpecialistPanel(me, game, viewerId) {
 
   const thumb = document.createElement('div');
   thumb.className = 'spec-card-thumb' + (me.specialistUsed ? ' used' : '');
-  thumb.title = 'Clique para ampliar a carta';
   thumb.innerHTML = `
     <img src="${spec.image}" alt="${spec.name}" />
     ${spec.permanent ? '<span class="spec-overlay-tag perm">Permanente</span>' : ''}
     ${me.specialistUsed ? '<span class="spec-overlay-tag used">Usado</span>' : ''}
   `;
-  thumb.addEventListener('click', () => showSpecialistZoomModal(spec));
+  const activate = () => showSpecialistActivateModal(spec, getActiveSnapshot().game, viewerId, (payload) => {
+    emitAction('action:specialist', payload);
+  });
+  attachSpecPopover(thumb, () => {
+    const info = { spec, used: me.specialistUsed };
+    const playing = game.phase === 'playing' && !game.pendingAction;
+    const myTurn = playing && game.activePlayerId === viewerId;
+    if (spec.permanent) info.note = 'Poder permanente: já está valendo.';
+    else if (me.specialistUsed) return info;
+    else if (spec.timing === 'free') {
+      const atCeiling = spec.id === 'oficial' && game.signal >= game.signalCeiling;
+      info.action = { label: `Ativar ${spec.name.split(' ')[0]}`, disabled: !playing || atCeiling, run: activate };
+      if (atCeiling) info.note = 'O Sinal já está no teto.';
+    } else if (spec.id === 'tecnico') {
+      const can = myTurn && (me.hand?.length || 0) >= 2;
+      info.action = { label: 'Usar Técnico (2 cartas)', disabled: !can, run: () => $('btn-tecnico-mode').click() };
+      if (!can) info.note = 'Disponível no seu turno, com 2 cartas na mão.';
+    } else if (spec.id === 'validador') {
+      info.note = 'Ative dentro da tela de Sintonizar, no seu turno.';
+    }
+    return info;
+  });
   panel.appendChild(thumb);
 
   if (spec.timing === 'free' && !me.specialistUsed && game.phase === 'playing' && !game.pendingAction) {
