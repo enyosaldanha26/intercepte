@@ -1753,3 +1753,7 @@ button, input, select {
 }
 .pending-chip.hidden { display: none; }
 @keyframes chip-glow { 0%, 100% { box-shadow: 0 0 6px rgba(245, 158, 11, 0.4); } 50% { box-shadow: 0 0 22px rgba(245, 158, 11, 0.95); } }
+
+/* Cubos dentro da bandeja da carta (parte de baixo) */
+.scan-cubes-overlay { inset: 63% 2% 2.5% 2%; align-content: center; gap: 2.5cqw; }
+.scan-cubes-overlay .cube-badge { width: 26cqw; height: 26cqw; }
