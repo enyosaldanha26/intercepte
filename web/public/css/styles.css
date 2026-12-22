@@ -1806,3 +1806,11 @@ button.zoom-card { cursor: pointer; }
   75% { transform: translate(-50%, -60%) scale(1.7) rotate(-7deg); filter: drop-shadow(0 0 18px #fde047) brightness(1.25); }
   100% { transform: translate(-50%, -60%) scale(1.5) rotate(0); filter: drop-shadow(0 0 22px #fde047) brightness(1.3); }
 }
+
+/* Voltar à direita; coringa com a letra do mesmo tamanho das outras */
+.zoom-back { order: 9; margin-left: auto; }
+.zoom-card.wild img { outline: 3px solid var(--amber); outline-offset: -3px; }
+.zoom-wild { top: 4px; right: auto; left: 50%; transform: translateX(-50%); font-size: 0.68rem; letter-spacing: 0.06em; white-space: nowrap; }
+/* Ampliar maior e centralizado */
+.rack-card .rack-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.rack-card .rack-actions .zoom-open { padding: 7px 26px; font-size: 0.95rem; font-weight: 700; }

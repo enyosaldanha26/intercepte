@@ -121,9 +121,9 @@ export function renderZoom(root, game, viewerId, meta, uiState, callbacks) {
   cardsRow.className = 'zoom-cards';
   for (const item of letters) {
     const el = document.createElement(tune ? 'button' : 'div');
-    el.className = 'zoom-card' + (tune?.letter === item.letter ? ' active' : '');
-    el.innerHTML = `<img src="assets/cards/${item.isWildVowel ? 'WILD' : item.letter}.png?v=sonar" alt="${item.letter}" />
-      ${item.isWildVowel ? `<span class="zoom-wild">${item.letter}</span>` : ''}
+    el.className = 'zoom-card' + (item.isWildVowel ? ' wild' : '') + (tune?.letter === item.letter ? ' active' : '');
+    el.innerHTML = `<img src="assets/cards/${item.letter}.png?v=sonar" alt="${item.letter}" />
+      ${item.isWildVowel ? '<span class="zoom-wild">CORINGA</span>' : ''}
       <span class="zoom-cube" style="background:${color.hex};color:${color.text}">${item.count}</span>`;
     if (tune) el.addEventListener('click', () => callbacks.onSelectTuneLetter(item.letter));
     cardsRow.appendChild(el);
