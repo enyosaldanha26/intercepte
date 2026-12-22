@@ -1,5 +1,5 @@
 import { renderBoard } from './board.js';
-import { renderOpponents, renderMyRacks, renderZoom } from './racks.js';
+import { renderOpponents, renderMyRacks, renderZoom, renderRackSlots } from './racks.js';
 import {
   closeModal,
   showHelpModal,
@@ -14,6 +14,7 @@ import {
   showEndgameModal
 } from './modals.js';
 import { isMuted, toggleMute, playSfx } from './sound.js';
+import { playTuneAnimation, playSignalLost, cancelEffects } from './effects.js';
 
 const STORAGE_KEY = 'intercepte_session_v2';
 
@@ -95,6 +96,12 @@ function zoomRoot() {
   return root;
 }
 
+function closeZoomSilently() {
+  uiState.zoomRackId = null;
+  uiState.tuneState = null;
+  zoomRoot().classList.add('hidden');
+}
+
 function closeZoom() {
   uiState.zoomRackId = null;
   uiState.tuneState = null;
@@ -127,6 +134,7 @@ function resetSequence() {
   litLamps = [];
   lampsBlinking = false;
   heldHint = null;
+  cancelEffects();
   document.querySelectorAll('.flying-card').forEach((el) => el.remove());
 }
 
@@ -139,7 +147,7 @@ function failDetail(ev) {
   }[ev.action] || '';
 }
 
-function startSequence(fail, discards, lamps) {
+function startSequence(fail, discards, lamps, tune) {
   resetSequence();
   litLamps = lamps;
   heldSignal = shownSignal;
@@ -179,8 +187,22 @@ function startSequence(fail, discards, lamps) {
     if (hint) showHint(hint);
   };
 
-  if (!ghosts.length) (fail ? showFail : leave)();
-  else holdTimer = setTimeout(fail ? showFail : leave, 1000);
+  const next = () => {
+    if (fail) showFail();
+    else if (ghosts.length || litLamps.length) leave();
+    else finish();
+  };
+  if (tune) {
+    // todos veem a letra indo até a posição antes de qualquer consequência
+    holdTimer = setTimeout(() => {
+      renderAll();
+      const rack = getActiveSnapshot()?.game?.racks.find((r) => r.id === tune.rackId);
+      if (!rack) return next();
+      const duration = playTuneAnimation(rack, tune, renderRackSlots, playSfx);
+      holdTimer = setTimeout(next, duration);
+    }, 0);
+  } else if (!ghosts.length) next();
+  else holdTimer = setTimeout(next, 1000);
 }
 
 function flyToDiscard() {
@@ -617,7 +639,8 @@ function handleEventsAudio(events) {
   const discards = events.filter((ev) => ev.type === 'card_discarded');
   const nextLamps = getActiveSnapshot()?.game?.lampSpaces || [];
   const reached = fail || events.some((ev) => ev.type === 'lamp_triggered') ? shownLamps.filter((s) => !nextLamps.includes(s)) : [];
-  if ((fail || discards.length || reached.length) && shownSignal != null) startSequence(fail, discards, reached);
+  const tune = events.find((ev) => ev.type === 'tune_success' || (ev.type === 'action_failed' && ev.action === 'sintonizar'));
+  if ((tune || fail || discards.length || reached.length) && shownSignal != null) startSequence(fail, discards, reached, tune);
 
   const hint = events.find((ev) => ev.type === 'hint_revealed');
   if (hint && shownSignal != null) {
@@ -627,12 +650,11 @@ function handleEventsAudio(events) {
 
   for (const ev of events) {
     if (ev.type === 'victory') playSfx('victory');
-    else if (ev.type === 'defeat') playSfx('defeat');
     else if (ev.type === 'emergency_opened') {
       playSfx('emergency');
       showToast('🚨 Canal de Emergência ABERTO! Deduções liberadas!', 'warn');
     } else if (ev.type === 'lamp_triggered' && !litLamps.length) playSfx('lamp');
-    else if (ev.type === 'decode_success' || ev.type === 'tune_success') playSfx('success');
+    else if (ev.type === 'decode_success') playSfx('success');
     if (ev.type === 'decode_success') {
       const rack = getActiveSnapshot()?.game?.racks.find((r) => r.id === ev.rackId);
       showSuccessBanner(ev.word, rack?.label || '');
@@ -1008,13 +1030,21 @@ function renderGame(snap) {
     const endKey = `${game.phase}-${game.endedAt}`;
     if (endKey !== lastEndedKey) {
       lastEndedKey = endKey;
-      showEndgameModal(game, {
+      const openEndgame = () => showEndgameModal(game, {
         isHost,
         isLocal,
         onRestart: () => socket.emit('game:restart', {}, (r) => !r?.ok && showToast(r?.error, 'error')),
         onReturnLobby: () => socket.emit('game:return_lobby'),
         onHome: () => leaveRoom()
       });
+      if (game.phase === 'won') openEndgame();
+      else {
+        playSfx('defeat');
+        closeZoomSilently();
+        playSignalLost(() => {
+          if (getActiveSnapshot()?.game?.endedAt === game.endedAt) openEndgame();
+        });
+      }
     }
   }
 }

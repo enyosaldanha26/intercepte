@@ -1814,3 +1814,63 @@ button.zoom-card { cursor: pointer; }
 /* Ampliar maior e centralizado */
 .rack-card .rack-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
 .rack-card .rack-actions .zoom-open { padding: 7px 26px; font-size: 0.95rem; font-weight: 700; }
+/* Animação do Sintonizar */
+.tune-overlay { position: fixed; inset: 0; z-index: 70; display: flex; align-items: flex-start; justify-content: center; padding-top: 12vh; background: rgba(2, 6, 5, 0.86); }
+.tune-box { width: min(900px, 94%); display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 18px; border: 3px solid var(--amber); border-radius: 16px; background: #0d1a14; }
+.tune-title { font-size: clamp(1rem, 2vw, 1.4rem); font-weight: 800; text-align: center; }
+.tune-box .rack-holder { width: 100%; max-width: 760px; gap: 6px; }
+.tune-box .rack-slot-num { font-size: 0.95rem; }
+.tune-card { position: fixed; z-index: 72; transform-origin: top left; border-radius: 10px; pointer-events: none; box-shadow: 0 12px 34px rgba(0, 0, 0, 0.7); }
+.tune-box .rack-slot-tile { position: relative; }
+.tune-box .rack-slot-tile.tune-hit { outline: 4px solid #22c55e; box-shadow: 0 0 26px #22c55e; animation: tune-pop 0.45s ease-out; }
+.tune-box .rack-slot-tile.tune-miss { outline: 4px solid #ef4444; box-shadow: 0 0 26px #ef4444; background: #3f0d0d; animation: tune-shake 0.5s ease-in-out; }
+.tune-letter { font: 800 1.8rem var(--font-mono); color: #fecaca; opacity: 0.55; }
+.tune-miss .tune-mark { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #ef4444; font-size: 3.4rem; font-weight: 900; }
+.tune-hit .tune-mark { position: absolute; top: -16px; right: -10px; width: 28px; height: 28px; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: #22c55e; color: #052e16; font-weight: 900; }
+.tune-result { min-height: 1.4em; font: 900 clamp(1.8rem, 4vw, 3rem) var(--font-display); letter-spacing: 0.1em; }
+.tune-result.ok { color: #4ade80; animation: tune-pop 0.45s ease-out; }
+.tune-result.bad { color: #f87171; }
+@keyframes tune-pop { 0% { transform: scale(0.6); } 70% { transform: scale(1.18); } 100% { transform: scale(1); } }
+@keyframes tune-shake { 0%, 100% { transform: translateX(0); } 20%, 60% { transform: translateX(-9px); } 40%, 80% { transform: translateX(9px); } }
+
+/* Sinal perdido */
+body.signal-lost #screen-game { animation: signal-break 4.2s steps(24) forwards; }
+@keyframes signal-break {
+  0% { transform: none; filter: none; }
+  12% { transform: translateX(-14px) skewX(3deg); filter: hue-rotate(60deg) contrast(1.6); }
+  18% { transform: translateX(10px); filter: none; }
+  30% { transform: translateX(22px) skewX(-6deg) scaleY(1.02); filter: hue-rotate(-90deg) saturate(3); }
+  42% { transform: translate(-8px, 6px); filter: blur(2px) grayscale(0.6); }
+  55% { transform: translateX(-34px) skewX(10deg) scaleY(0.96); filter: blur(1px) contrast(2); }
+  70% { transform: translate(26px, -10px) skewX(-14deg); filter: blur(4px) grayscale(1); opacity: 0.75; }
+  85% { transform: scale(1.06, 0.7) skewX(20deg); filter: blur(7px) grayscale(1) brightness(1.6); opacity: 0.5; }
+  100% { transform: scale(1.2, 0.02); filter: blur(10px) brightness(3); opacity: 0; }
+}
+.lost-overlay { position: fixed; inset: 0; z-index: 110; overflow: hidden; display: flex; align-items: center; justify-content: center; animation: lost-dim 4.2s ease-in forwards; }
+.lost-overlay canvas { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; opacity: 0; animation: lost-noise 4.2s ease-in forwards; }
+.lost-bars { position: absolute; inset: 0; }
+.lost-bars i { position: absolute; left: -10%; width: 120%; background: rgba(134, 239, 172, 0.28); mix-blend-mode: screen; animation: lost-bar 0.6s steps(4) infinite; }
+.lost-text { position: relative; padding: 0 16px; font: 900 clamp(2.6rem, 9vw, 7rem) var(--font-display); letter-spacing: 0.12em; text-align: center; color: #fff; opacity: 0; text-shadow: 0 0 24px #ef4444, 0 0 4px #000; animation: lost-text-in 0.25s steps(2) 1.1s forwards, lost-glitch 0.5s steps(3) 1.35s infinite; }
+.lost-text::before, .lost-text::after { content: attr(data-text); position: absolute; inset: 0; padding: 0 16px; mix-blend-mode: screen; }
+.lost-text::before { color: #ef4444; transform: translateX(-6px); clip-path: inset(0 0 55% 0); }
+.lost-text::after { color: #22d3ee; transform: translateX(6px); clip-path: inset(55% 0 0 0); }
+.lost-overlay.collapse { background: #000; animation: none; }
+.lost-overlay.collapse canvas, .lost-overlay.collapse .lost-bars { display: none; }
+.lost-overlay.collapse::after { content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 4px; background: #fff; box-shadow: 0 0 30px #fff; animation: lost-line 0.8s ease-in forwards; }
+.lost-overlay.collapse .lost-text { animation: lost-text-in 0.1s forwards, lost-fade 1s ease-in forwards; }
+@keyframes lost-dim { 0% { background: rgba(0, 0, 0, 0); } 100% { background: rgba(0, 0, 0, 0.92); } }
+@keyframes lost-noise { 0% { opacity: 0; } 20% { opacity: 0.18; } 30% { opacity: 0.05; } 70% { opacity: 0.45; } 100% { opacity: 0.6; } }
+@keyframes lost-bar { 0% { transform: translateX(-4%); } 50% { transform: translateX(5%); } 100% { transform: translateX(-2%); } }
+@keyframes lost-text-in { to { opacity: 1; } }
+@keyframes lost-glitch { 0% { transform: translate(0, 0); } 33% { transform: translate(-4px, 2px) skewX(6deg); } 66% { transform: translate(5px, -2px); } 100% { transform: translate(0, 0); } }
+@keyframes lost-line { 0% { transform: scaleX(1); opacity: 1; } 70% { transform: scaleX(0.02); opacity: 1; } 100% { transform: scaleX(0); opacity: 0; } }
+@keyframes lost-fade { to { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  body.signal-lost #screen-game, .lost-text, .lost-bars i { animation-duration: 0.01s; animation-iteration-count: 1; }
+  .lost-text { opacity: 1; }
+}
+
+/* Cubos 20% menores e separados */
+.scan-cubes-overlay { gap: 6cqw; }
+.scan-cubes-overlay .cube-badge { width: 21cqw; height: 21cqw; min-width: 0; padding: 0; font-size: 13cqw; border-width: 1.5px; }
+body.signal-lost { overflow: hidden; }
