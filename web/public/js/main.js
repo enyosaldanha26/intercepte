@@ -40,6 +40,7 @@ let shownLamps = []; // lâmpadas do desenho anterior
 let litLamps = []; // lâmpadas alcançadas, ainda na tela até piscarem
 let lampsBlinking = false;
 let heldHint = null; // letreiro da dica que espera a lâmpada
+let heldCube = null; // cubo de um Sintonizar certo, ainda desenhado na carta
 let heldEmergency = false; // letreiro da zona vermelha que espera o marcador chegar
 const incoming = new Set(); // cartas cujos cubos ainda estão a caminho
 
@@ -140,6 +141,8 @@ function resetSequence() {
   lampsBlinking = false;
   heldHint = null;
   heldEmergency = false;
+  heldCube = null;
+  document.querySelectorAll('.leaving-cube').forEach((el) => el.remove());
   cancelEffects();
   document.querySelectorAll('.flying-card').forEach((el) => el.remove());
 }
@@ -201,7 +204,15 @@ function startSequence(fail, discards, lamps, tune) {
     if (hint) showHint(hint);
   };
 
+  if (tune?.type === 'tune_success') {
+    heldCube = { letter: tune.letter, rackId: tune.rackId, count: tune.hits.length };
+    closeZoomSilently(); // todos precisam ver o tabuleiro
+  }
   const next = () => {
+    if (heldCube) {
+      holdTimer = setTimeout(next, liftCube());
+      return;
+    }
     if (fail) showFail();
     else if (ghosts.length || litLamps.length || heldEmergency) leave();
     else finish();
@@ -248,6 +259,53 @@ function flyToDiscard() {
   ghosts = [];
   renderAll();
   return 900;
+}
+
+// O cubo acertado salta da carta, cresce e volta para o dono. Devolve a duração em ms.
+function liftCube() {
+  const { letter, rackId, count } = heldCube;
+  const game = getActiveSnapshot()?.game;
+  const rack = game?.racks.find((r) => r.id === rackId);
+  const color = meta.playerColors.find((c) => c.id === rack?.colorId);
+  document.querySelector('.board-wrapper')?.scrollIntoView({ block: 'nearest' });
+  renderAll();
+  const badge = [...document.querySelectorAll('#board-overlays .scan-slot')]
+    .filter((s) => s.querySelector(`.scan-card-img[alt$="${letter}"], .scan-card-img[alt*="(${letter})"]`))
+    .map((s) => s.querySelector(`.cube-badge[data-rack="${rackId}"]`))
+    .find(Boolean);
+  const from = badge?.getBoundingClientRect();
+  const card = badge?.closest('.scan-slot').getBoundingClientRect();
+  heldCube = null;
+  renderAll(); // a carta já fica sem o cubo
+  if (!from || !color) return 0;
+
+  const home = document.querySelector(`.rack-card[data-rack="${rackId}"] .rack-holder`)?.getBoundingClientRect();
+  const size = 40;
+  const x = from.left + from.width / 2 - size / 2;
+  const y = from.top + from.height / 2 - size / 2;
+  const up = card.top + card.height * 0.3 - y;
+  const tx = home ? home.left + home.width / 2 - size / 2 - x : 0;
+  const ty = home ? home.top + home.height / 2 - size / 2 - y : -200;
+
+  const cube = document.createElement('span');
+  cube.className = 'flying-cube leaving-cube';
+  cube.textContent = `−${count}`;
+  Object.assign(cube.style, { left: `${x}px`, top: `${y}px`, width: `${size}px`, height: `${size}px`, background: color.hex, color: color.text });
+  cube.style.setProperty('--cube', color.hex);
+  document.body.appendChild(cube);
+  cube.animate(
+    [
+      { transform: 'translate(0, 0) scale(0.8)' },
+      { transform: `translate(0, ${up}px) scale(2.6) rotate(-12deg)`, offset: 0.22 },
+      { transform: `translate(0, ${up}px) scale(2.6) rotate(12deg)`, offset: 0.4 },
+      { transform: `translate(0, ${up}px) scale(2.6) rotate(0deg)`, offset: 0.55 },
+      { transform: `translate(${tx}px, ${ty}px) scale(0.7) rotate(360deg)`, opacity: 0.9 }
+    ],
+    { duration: 2200, easing: 'ease-in-out', fill: 'forwards' }
+  );
+  playSfx('scan');
+  setTimeout(() => cube.remove(), 2200);
+  return 2300;
 }
 
 function flyCubes(slotIndexes) {
@@ -956,8 +1014,12 @@ function renderGame(snap) {
   // Render Board
   const scanSlots = game.scanSlots.map((slot, i) => {
     const ghost = !slot && ghosts.find((g) => g.slotIndex === i);
-    if (ghost) return { letter: ghost.letter, isWildVowel: ghost.isWildVowel, cubes: {} };
-    return slot && incoming.has(i) ? { ...slot, cubes: {} } : slot;
+    const shown = ghost ? { letter: ghost.letter, isWildVowel: ghost.isWildVowel, cubes: {} } : slot;
+    if (shown && heldCube?.letter === shown.letter) {
+      const cubes = { ...shown.cubes, [heldCube.rackId]: (shown.cubes[heldCube.rackId] || 0) + heldCube.count };
+      return { ...shown, cubes };
+    }
+    return shown && incoming.has(i) ? { ...shown, cubes: {} } : shown;
   });
   shownLamps = game.lampSpaces;
   const lampSpaces = [...new Set([...game.lampSpaces, ...litLamps])];
