@@ -11,7 +11,8 @@ export function renderRackSlots(rack, { showGhostWord = false, clickablePosition
   const holder = document.createElement('div');
   holder.className = 'rack-holder';
 
-  for (let i = 0; i < 10; i++) {
+  holder.style.setProperty('--len', rack.length); // só as casas da palavra
+  for (let i = 0; i < rack.length; i++) {
     const slot = rack.slots[i];
     const col = document.createElement('div');
     col.className = 'rack-slot';

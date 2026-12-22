@@ -1874,3 +1874,8 @@ body.signal-lost #screen-game { animation: signal-break 4.2s steps(24) forwards;
 .scan-cubes-overlay { gap: 6cqw; }
 .scan-cubes-overlay .cube-badge { width: 21cqw; height: 21cqw; min-width: 0; padding: 0; font-size: 13cqw; border-width: 1.5px; }
 body.signal-lost { overflow: hidden; }
+
+/* Suporte do tamanho exato da palavra, com casas maiores */
+.rack-holder, .zoom-box .rack-holder, .tune-box .rack-holder { grid-template-columns: repeat(var(--len, 10), minmax(0, var(--tile, 38px))); width: fit-content; max-width: 100%; margin-inline: auto; }
+#my-racks-container .rack-holder { --tile: 44px; }
+.zoom-box .rack-holder, .tune-box .rack-holder { --tile: 76px; }
