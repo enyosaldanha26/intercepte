@@ -1015,6 +1015,8 @@ function renderGame(snap) {
   }
   renderActionBar(game, me, viewerId, isMyTurn);
 
+  document.querySelector('.table-area').classList.toggle('two-players', game.players.length === 2);
+
   // Board metadata bar
   shownSignal = heldSignal ?? game.signal;
   $('meta-signal').textContent = `${shownSignal} / ${game.signalCeiling}`;
