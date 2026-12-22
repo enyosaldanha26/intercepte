@@ -1923,3 +1923,18 @@ body.signal-lost { overflow: hidden; }
 
 /* Cubo saindo da carta após um Sintonizar certo */
 .leaving-cube { display: flex; align-items: center; justify-content: center; z-index: 75; font: 800 1.1rem var(--font-mono); box-shadow: 0 0 22px var(--cube), 0 0 8px #fff; }
+
+/* Sintonizar pela letra */
+.scan-slot.tune-pick { cursor: pointer; pointer-events: auto; border-radius: 8px; outline: 3px dashed var(--amber); outline-offset: 2px; }
+.scan-slot.tune-pick:hover { filter: brightness(1.2); }
+.scan-slot.tune-pick.picked { outline: 4px solid var(--amber); box-shadow: 0 0 22px var(--amber); }
+.scan-slot.tune-pick.faded { opacity: 0.5; }
+.rack-card.blurred { filter: blur(2.5px) grayscale(1); opacity: 0.35; }
+.rack-card.pickable { cursor: pointer; }
+.rack-card.pickable:hover { filter: brightness(1.2); }
+
+/* Letra que já se sabe que não é daquela casa */
+.rack-slot-tile { container-type: inline-size; }
+.slot-miss { position: absolute; left: 0; right: 0; bottom: 2px; display: flex; flex-wrap: wrap; justify-content: center; gap: 2px; pointer-events: none; }
+.slot-miss i { position: relative; min-width: 38cqw; padding: 0 2px; border-radius: 3px; background: #7f1d1d; color: #fff; font: 800 34cqw/1.25 var(--font-mono); font-style: normal; text-align: center; }
+.slot-miss i::after { content: '✕'; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #fca5a5; font-size: 1.35em; opacity: 0.75; }

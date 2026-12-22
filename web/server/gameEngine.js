@@ -732,6 +732,11 @@ function actionSintonizar(state, playerId, { targetRackId, letter, positions, us
       }
     } else {
       misses.push(pos);
+      // informação pública: esta letra não está nesta casa
+      targetRack.misses = targetRack.misses || [];
+      if (!targetRack.misses.some((m) => m.pos === pos && m.letter === upperLetter)) {
+        targetRack.misses.push({ pos, letter: upperLetter });
+      }
     }
   }
 
@@ -1145,6 +1150,7 @@ function getClientState(state, viewerId) {
         hintRevealed: r.hintRevealed,
         vowelCountRevealed: r.vowelCountRevealed,
         espiaLetters: r.espiaLetters.slice(),
+        misses: (r.misses || []).slice(),
         decoded: r.decoded,
         secretWord: canSeeWord ? r.secretWord : null,
         theme: canSeeTheme ? r.theme : null

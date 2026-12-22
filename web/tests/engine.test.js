@@ -233,6 +233,30 @@ test('Técnico plays 2 cards and only fails if neither gets a cube', () => {
   assert.strictEqual(state.signal, 8); // no penalty because R had 1 cube!
 });
 
+test('Sintonizar errado deixa a marca na casa, visível para todos', () => {
+  const state = createGameState({
+    players: [
+      { id: 'P1', name: 'A', specialistId: 'oficial' },
+      { id: 'P2', name: 'B', specialistId: 'linguista' }
+    ],
+    specialistMode: 'manual',
+    difficulty: 'facil',
+    rng: makeDeterministicRng(21)
+  });
+  for (const r of state.racks) {
+    r.secretWord = 'AREIA'; r.length = 5;
+    r.slots = Array.from({ length: 10 }, (_, i) => i < 5 ? { type: 'empty' } : i === 5 ? { type: 'delimiter' } : { type: 'unused' });
+  }
+  finishSetup(state);
+  state.players[0].hand = [{ id: 'cR', letter: 'R', isWildVowel: false }];
+  assert.strictEqual(actionVarredura(state, 'P1', { plays: [{ cardId: 'cR', slotIndex: 0 }] }).ok, true);
+  const target = state.racks.find((r) => r.ownerId === 'P1');
+  state.players[1].hand = [];
+  const res = require('../server/gameEngine').actionSintonizar(state, 'P2', { targetRackId: target.id, letter: 'R', positions: [3] });
+  assert.strictEqual(res.ok, true, res.error);
+  assert.deepStrictEqual(target.misses, [{ pos: 3, letter: 'R' }]);
+});
+
 test('Falha usando o poder do Especialista não avança o sinal', () => {
   const state = createGameState({
     players: [

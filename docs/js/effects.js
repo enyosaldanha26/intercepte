@@ -31,7 +31,7 @@ export function playTuneAnimation(rack, ev, renderRackSlots, playSfx) {
   const title = add('tune-title', box);
   title.textContent = `🎯 Sintonizar em ${rack.label}: letra ${ev.letter} na posição ${positions.map((p) => p + 1).join(' e ')}`;
   // suporte como estava antes da jogada
-  const before = { ...rack, slots: rack.slots.map((s, i) => (hits.includes(i) ? { type: 'hidden' } : s)) };
+  const before = { ...rack, misses: (rack.misses || []).filter((m) => !(m.letter === ev.letter && misses.includes(m.pos))), slots: rack.slots.map((s, i) => (hits.includes(i) ? { type: 'hidden' } : s)) };
   const holder = renderRackSlots(before, { selectedPositions: positions });
   box.appendChild(holder);
   const result = add('tune-result', box);

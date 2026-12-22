@@ -62,7 +62,7 @@ function megaphoneBlockSvg() {
   </svg>`;
 }
 
-export function renderBoard(container, game, meta, uiState, callbacks) {
+export function renderBoard(container, game, meta, uiState, callbacks, tunerId = null) {
   // o marcador de Sinal é mantido entre os desenhos para poder deslizar
   container.querySelectorAll(':scope > :not(.token-signal)').forEach((el) => el.remove());
   const colorById = Object.fromEntries(meta.playerColors.map((c) => [c.id, c]));
@@ -95,6 +95,17 @@ export function renderBoard(container, game, meta, uiState, callbacks) {
       if (slot !== null) el.classList.add('replace');
       el.title = slot === null ? `Colocar carta no slot ${i + 1}` : `Substituir/descartar "${slot.letter}"`;
       el.addEventListener('click', () => callbacks.onPickScanSlot(i));
+    }
+
+    // no Sintonizar, a letra com cubos de algum colega pode ser tocada
+    const canTune = tunerId && uiState.actionMode === 'sintonizar' && slot
+      && game.racks.some((r) => r.ownerId !== tunerId && !r.decoded && slot.cubes?.[r.id] > 0);
+    if (canTune) {
+      el.classList.add('tune-pick');
+      if (uiState.tuneLetter === slot.letter) el.classList.add('picked');
+      else if (uiState.tuneLetter) el.classList.add('faded');
+      el.title = `Sintonizar a letra ${slot.letter}`;
+      el.addEventListener('click', () => callbacks.onPickTuneLetter(slot.letter));
     }
 
     if (slot) {

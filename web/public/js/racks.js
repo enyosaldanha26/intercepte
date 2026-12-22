@@ -50,6 +50,15 @@ export function renderRackSlots(rack, { showGhostWord = false, clickablePosition
       tile.classList.add('selected');
     }
 
+    const wrong = slot.type === 'letter' ? [] : (rack.misses || []).filter((m) => m.pos === i);
+    if (wrong.length) {
+      const marks = document.createElement('span');
+      marks.className = 'slot-miss';
+      marks.title = `Aqui não é ${wrong.map((m) => m.letter).join(', ')}`;
+      marks.innerHTML = wrong.map((m) => `<i>${m.letter}</i>`).join('');
+      tile.appendChild(marks);
+    }
+
     const num = document.createElement('span');
     num.className = 'rack-slot-num';
     num.textContent = i + 1;
@@ -254,12 +263,22 @@ export function renderOpponents(container, game, viewerId, meta, uiState, callba
     actions.className = 'rack-actions';
     const tuning = isMyTurn && !rack.decoded && uiState.actionMode === 'sintonizar';
     if (!tuning) actions.appendChild(button('btn btn-ghost btn-xs zoom-open', '🔍 Ampliar', () => callbacks.onZoom(rack.id)));
+    const picked = uiState.actionMode === 'sintonizar' && isMyTurn ? uiState.tuneLetter : null;
+    const letters = lettersWithCubes(game, rack.id);
+    const chosen = letters.some((l) => l.letter === picked) ? picked : letters.length === 1 ? letters[0].letter : null;
+    if (picked && (rack.decoded || !letters.some((l) => l.letter === picked))) card.classList.add('blurred');
     if (tuning) {
-      const letters = lettersWithCubes(game, rack.id);
       const tune = button('btn btn-primary btn-xs tune-this', letters.length ? '🎯 Sintonizar este' : '🎯 Sem cubos', () =>
-        callbacks.onStartTune(rack.id, letters.length === 1 ? letters[0].letter : null));
-      tune.disabled = letters.length === 0;
+        callbacks.onStartTune(rack.id, chosen));
+      tune.disabled = letters.length === 0 || card.classList.contains('blurred');
       actions.appendChild(tune);
+      if (picked && !tune.disabled) {
+        // com a letra escolhida, a área inteira do colega vale como botão
+        card.classList.add('pickable');
+        card.addEventListener('click', (e) => {
+          if (!e.target.closest('button, .rack-spec-chip')) callbacks.onStartTune(rack.id, chosen);
+        });
+      }
     }
     if (isMyTurn && !rack.decoded && uiState.actionMode === 'decodificar') {
       actions.appendChild(button('btn btn-amber btn-xs', '🔓 Decodificar este', () => callbacks.onOpenDecode(rack.id)));

@@ -52,6 +52,7 @@ const uiState = {
   tuneState: null, // { targetRackId, letter, positions: [], useValidador: false }
   hiddenSecrets: {},
   zoomRackId: null, // colega ampliado na tela
+  tuneLetter: null, // letra escolhida no tabuleiro para o Sintonizar
   pendingMinimized: false
 };
 
@@ -108,6 +109,8 @@ function closeZoomSilently() {
 }
 
 function closeZoom() {
+  uiState.actionMode = null;
+  uiState.tuneLetter = null;
   uiState.zoomRackId = null;
   uiState.tuneState = null;
   renderAll();
@@ -423,6 +426,7 @@ function clearInteractiveModes() {
   uiState.tecnicoSelected = [];
   uiState.tuneState = null;
   uiState.zoomRackId = null;
+  uiState.tuneLetter = null;
 }
 
 function switchScreen(screenId) {
@@ -1026,8 +1030,13 @@ function renderGame(snap) {
   const blinking = lampsBlinking ? litLamps : [];
   const emergencyChannelOpen = game.emergencyChannelOpen && !heldEmergency;
   renderBoard($('board-overlays'), { ...game, scanSlots, lampSpaces, blinking, emergencyChannelOpen, signal: shownSignal }, meta, uiState, {
-    onPickScanSlot: handlePickScanSlot
-  });
+    onPickScanSlot: handlePickScanSlot,
+    onPickTuneLetter: (letter) => {
+      uiState.tuneLetter = uiState.tuneLetter === letter ? null : letter; // segundo toque desmarca
+      playSfx('click');
+      renderAll();
+    }
+  }, isMyTurn ? viewerId : null);
 
   const pile = game.discardPile || [];
   const shownPile = pile.slice(0, pile.length - ghosts.length - flying); // as últimas ainda não chegaram
@@ -1233,8 +1242,8 @@ function renderActionBar(game, me, viewerId, isMyTurn) {
   const actions = [
     { id: 'varredura', label: '🔍 Varredura', enabled: (me?.hand?.length || 0) > 0, off: 'Sem cartas na mão', area: '.hand-panel',
       hint: 'Escolha uma carta da sua mão e depois um espaço no tabuleiro.' },
-    { id: 'sintonizar', label: '🎯 Sintonizar', enabled: canTune, off: 'Nenhum colega tem cubos na Varredura', area: '.opponents-section',
-      hint: 'Escolha o colega, a letra e a posição.' },
+    { id: 'sintonizar', label: '🎯 Sintonizar', enabled: canTune, off: 'Nenhum colega tem cubos na Varredura', area: '.board-wrapper',
+      hint: 'Toque numa letra do tabuleiro ou escolha direto um colega.' },
     { id: 'decodificar', label: '🔓 Decodificar', enabled: targets.length > 0, off: 'Não há palavra para decodificar', area: '.opponents-section',
       hint: 'Escolha o colega e arrisque a palavra inteira.' }
   ];
