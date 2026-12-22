@@ -1938,3 +1938,28 @@ body.signal-lost { overflow: hidden; }
 .slot-miss { position: absolute; left: 0; right: 0; bottom: 2px; display: flex; flex-wrap: wrap; justify-content: center; gap: 2px; pointer-events: none; }
 .slot-miss i { position: relative; min-width: 38cqw; padding: 0 2px; border-radius: 3px; background: #7f1d1d; color: #fff; font: 800 34cqw/1.25 var(--font-mono); font-style: normal; text-align: center; }
 .slot-miss i::after { content: '✕'; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #fca5a5; font-size: 1.35em; opacity: 0.75; }
+
+/* Decodificar: janela grande, também para quem assiste */
+.modal-box.decode-box { max-width: 980px; width: min(980px, 94vw); }
+.decode-box .decode-cells { gap: 8px; margin: 14px 0; }
+.decode-box .decode-cell { max-width: 80px; }
+.decode-box .decode-cell b { font-size: clamp(1.4rem, 4vw, 3rem); min-height: 1.6em; }
+.decode-box .decode-cell small { font-size: 0.95rem; }
+.decode-how { margin: 10px 0 0; text-align: center; font-size: 1.25rem; font-weight: 800; color: var(--amber-soft); }
+.decode-public { text-align: center; margin: 6px 0 0; }
+#decode-watch { position: fixed; inset: 0; z-index: 62; display: flex; align-items: center; justify-content: center; background: rgba(2, 8, 6, 0.7); }
+#decode-watch .modal-box { padding: 22px; text-align: center; }
+#decode-watch .decode-cell b { display: block; width: 100%; border-bottom: 3px solid var(--text-muted); font-family: var(--font-mono); }
+#decode-watch .decode-cell.fixed b { border-bottom-color: var(--green); }
+#decode-watch .decode-cell.typed b { color: var(--amber-soft); border-bottom-color: var(--amber); }
+
+/* Marcador voltando na trilha após um acerto */
+.token-signal.returning { animation: signal-back 2.2s ease-in-out; }
+@keyframes signal-back {
+  0%, 100% { scale: 1; filter: none; }
+  20%, 75% { scale: 1.8; filter: drop-shadow(0 0 10px #4ade80) drop-shadow(0 0 22px #22c55e); }
+}
+
+/* Palavra já decifrada: área clara e sem clique */
+#opponents-grid .rack-card.is-decoded { position: relative; pointer-events: none; }
+#opponents-grid .rack-card.is-decoded::after { content: ''; position: absolute; inset: 0; border-radius: inherit; background: rgba(226, 232, 240, 0.42); }

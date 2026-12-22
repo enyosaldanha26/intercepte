@@ -257,6 +257,28 @@ test('Sintonizar errado deixa a marca na casa, visível para todos', () => {
   assert.deepStrictEqual(target.misses, [{ pos: 3, letter: 'R' }]);
 });
 
+test('Rascunho do Decodificar aparece para todos e some ao arriscar', () => {
+  const { setDecodePreview, actionDecodificar, getClientState } = require('../server/gameEngine');
+  const state = createGameState({
+    players: [
+      { id: 'P1', name: 'A', specialistId: 'oficial' },
+      { id: 'P2', name: 'B', specialistId: 'linguista' }
+    ],
+    specialistMode: 'manual',
+    difficulty: 'facil',
+    rng: makeDeterministicRng(5)
+  });
+  finishSetup(state);
+  const me = state.players[state.activePlayerIndex].id;
+  const other = state.players.find((p) => p.id !== me).id;
+  const target = state.racks.find((r) => r.ownerId === other);
+  assert.strictEqual(setDecodePreview(state, other, { targetRackId: target.id, letters: 'A' }).ok, false);
+  assert.strictEqual(setDecodePreview(state, me, { targetRackId: target.id, letters: 'AB' }).ok, true);
+  assert.strictEqual(getClientState(state, other).decodePreview.letters, 'AB');
+  assert.strictEqual(actionDecodificar(state, me, { targetRackId: target.id, guess: target.secretWord }).ok, true);
+  assert.strictEqual(getClientState(state, other).decodePreview, null);
+});
+
 test('Falha usando o poder do Especialista não avança o sinal', () => {
   const state = createGameState({
     players: [

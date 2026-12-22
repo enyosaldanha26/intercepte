@@ -262,7 +262,8 @@ export function renderOpponents(container, game, viewerId, meta, uiState, callba
     const actions = document.createElement('div');
     actions.className = 'rack-actions';
     const tuning = isMyTurn && !rack.decoded && uiState.actionMode === 'sintonizar';
-    if (!tuning) actions.appendChild(button('btn btn-ghost btn-xs zoom-open', '🔍 Ampliar', () => callbacks.onZoom(rack.id)));
+    const decoding = isMyTurn && !rack.decoded && uiState.actionMode === 'decodificar';
+    if (!tuning && !decoding && !rack.decoded) actions.appendChild(button('btn btn-ghost btn-xs zoom-open', '🔍 Ampliar', () => callbacks.onZoom(rack.id)));
     const picked = uiState.actionMode === 'sintonizar' && isMyTurn ? uiState.tuneLetter : null;
     const letters = lettersWithCubes(game, rack.id);
     const chosen = letters.some((l) => l.letter === picked) ? picked : letters.length === 1 ? letters[0].letter : null;
@@ -280,8 +281,8 @@ export function renderOpponents(container, game, viewerId, meta, uiState, callba
         });
       }
     }
-    if (isMyTurn && !rack.decoded && uiState.actionMode === 'decodificar') {
-      actions.appendChild(button('btn btn-amber btn-xs', '🔓 Decodificar este', () => callbacks.onOpenDecode(rack.id)));
+    if (decoding) {
+      actions.appendChild(button('btn btn-amber btn-xs tune-this', '🔓 Decodificar este', () => callbacks.onOpenDecode(rack.id)));
     }
     card.appendChild(actions);
 

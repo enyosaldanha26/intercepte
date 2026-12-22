@@ -6,6 +6,7 @@ const {
   actionVarredura,
   actionSintonizar,
   actionDecodificar,
+  setDecodePreview,
   actionPassar,
   activateFreeSpecialist,
   resolvePendingAction,
@@ -409,6 +410,9 @@ class RoomManager {
         break;
       case 'decodificar':
         result = actionDecodificar(room.game, actorId, payload);
+        break;
+      case 'decode_preview':
+        result = setDecodePreview(room.game, actorId, payload);
         break;
       case 'passar':
         result = actionPassar(room.game, actorId);

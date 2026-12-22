@@ -99,7 +99,7 @@ export function showWildVowelModal(boardLetters, onChoose) {
   });
 }
 
-export function showDecodeModal(rack, onSubmit) {
+export function showDecodeModal(rack, onSubmit, { onType, onCancel } = {}) {
   const fixed = Array.from({ length: rack.length }, (_, i) =>
     rack.slots[i].type === 'letter' ? rack.slots[i].letter : null);
   const free = fixed.filter((l) => !l).length;
@@ -118,6 +118,7 @@ export function showDecodeModal(rack, onSubmit) {
         Palavra de <strong>${rack.length} letras</strong>${rack.theme ? ` · Dica: <strong>${rack.theme}</strong>` : ''}.
         <br/>Acerto: <strong>recupera 1</strong> · Erro: <strong>perde 2</strong>.
       </p>
+      <p class="decode-how">✍ Digite apenas as letras que faltam</p>
       <label class="decode-word">
         <input id="decode-input" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Palavra secreta" />
         <span class="decode-cells">${cells}</span>
@@ -126,8 +127,20 @@ export function showDecodeModal(rack, onSubmit) {
         <button type="button" class="btn btn-ghost" data-close>Cancelar</button>
         <button type="submit" class="btn btn-amber" id="decode-send">Arriscar Decodificação</button>
       </div>
+      <p class="muted decode-public">👀 Todos os jogadores estão vendo o que você digita.</p>
     </form>
-  `);
+  `, { wide: true, dismissible: false });
+  box.classList.add('decode-box');
+
+  // fechar sem arriscar tira a janela da tela dos colegas
+  let sent = false;
+  const watcher = new MutationObserver(() => {
+    if (box.isConnected) return;
+    watcher.disconnect();
+    if (!sent) onCancel?.();
+  });
+  watcher.observe(document.getElementById('modal-root'), { childList: true });
+  onType?.('');
 
   // Digita-se só o que falta: as letras reveladas ficam no lugar e são puladas
   const input = box.querySelector('#decode-input');
@@ -151,6 +164,7 @@ export function showDecodeModal(rack, onSubmit) {
     typed = input.value.normalize('NFD').replace(/[^a-zA-Z]/g, '').toUpperCase().slice(0, free);
     input.value = typed;
     paint();
+    onType?.(typed);
   });
   paint();
   setTimeout(() => input.focus(), 50);
@@ -160,9 +174,37 @@ export function showDecodeModal(rack, onSubmit) {
     if (typed.length !== free) return;
     let k = 0;
     const guess = fixed.map((letter) => letter || typed[k++]).join('');
+    sent = true;
     closeModal();
     onSubmit(guess);
   });
+}
+
+// Os colegas acompanham o Decodificar letra por letra
+export function renderDecodeWatch(rack, preview, playerName, onClose) {
+  let el = document.getElementById('decode-watch');
+  if (!rack) return el?.remove();
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'decode-watch';
+    document.body.appendChild(el);
+  }
+  let k = 0;
+  const cells = Array.from({ length: rack.length }, (_, i) => {
+    const slot = rack.slots[i];
+    const fixed = slot.type === 'letter';
+    const letter = fixed ? slot.letter : preview.letters[k++] || '';
+    return `<span class="decode-cell ${fixed ? 'fixed' : letter ? 'typed' : ''}"><b>${letter}</b><small>${i + 1}</small></span>`;
+  }).join('');
+  el.innerHTML = `<div class="modal-box wide decode-box">
+    <h3 class="decode-watch-title"></h3>
+    <p class="decode-how">Acerto: recupera 1 · Erro: perde 2</p>
+    <div class="decode-cells">${cells}</div>
+    <button type="button" class="btn btn-ghost">Fechar</button>
+  </div>`;
+  el.querySelector('h3').textContent =
+    `🔓 ${playerName} está decodificando a palavra de ${rack.label}${rack.theme ? ` · Dica: ${rack.theme}` : ''}`;
+  el.querySelector('button').addEventListener('click', onClose);
 }
 
 // Letreiro da dica revelada

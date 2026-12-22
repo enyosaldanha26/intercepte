@@ -28,6 +28,7 @@ function createHandlers(roomManager, send) {
     'action:varredura': 'varredura',
     'action:sintonizar': 'sintonizar',
     'action:decodificar': 'decodificar',
+    'action:decode_preview': 'decode_preview',
     'action:specialist': 'specialist',
     'action:passar': 'passar',
     'action:resolve_pending': 'resolve_pending'

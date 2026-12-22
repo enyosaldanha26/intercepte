@@ -769,6 +769,26 @@ function actionSintonizar(state, playerId, { targetRackId, letter, positions, us
   return { ok: true, events };
 }
 
+// Rascunho do Decodificar, visível para a mesa enquanto o jogador digita
+function setDecodePreview(state, playerId, { targetRackId, letters }) {
+  if (!targetRackId) {
+    if (state.decodePreview?.playerId === playerId) state.decodePreview = null;
+    return { ok: true, events: [] };
+  }
+  const rack = getRack(state, targetRackId);
+  if (state.phase !== 'playing' || getActivePlayer(state).id !== playerId || !rack || rack.ownerId === playerId || rack.decoded) {
+    return { ok: false, error: 'Não é possível decodificar agora.' };
+  }
+  const free = rack.slots.slice(0, rack.length).filter((s) => s.type !== 'letter').length;
+  state.decodePreview = {
+    playerId,
+    rackId: rack.id,
+    turn: state.turnNumber,
+    letters: String(letters || '').replace(/[^A-Z]/g, '').slice(0, free)
+  };
+  return { ok: true, events: [] };
+}
+
 function actionDecodificar(state, playerId, { targetRackId, guess }) {
   if (state.phase !== 'playing') return { ok: false, error: 'A partida não está em andamento.' };
   if (state.pendingAction) return { ok: false, error: 'Conclua a decisão pendente antes.' };
@@ -783,6 +803,7 @@ function actionDecodificar(state, playerId, { targetRackId, guess }) {
   const normalizedGuess = normalizeWord(guess);
   if (!normalizedGuess) return { ok: false, error: 'Digite uma palavra válida.' };
 
+  state.decodePreview = null;
   const events = [];
   if (normalizedGuess === targetRack.secretWord) {
     targetRack.decoded = true;
@@ -1116,6 +1137,9 @@ function getClientState(state, viewerId) {
     activePlayerId: activePlayer ? activePlayer.id : null,
     activePlayerIndex: state.activePlayerIndex,
     turnNumber: state.turnNumber,
+    decodePreview: state.phase === 'playing' && state.decodePreview
+      && state.decodePreview.turn === state.turnNumber && state.decodePreview.playerId === activePlayer?.id
+      ? { ...state.decodePreview } : null,
     canPass:
       state.phase === 'playing' &&
       !state.pendingAction &&
@@ -1169,6 +1193,7 @@ module.exports = {
   actionVarredura,
   actionSintonizar,
   actionDecodificar,
+  setDecodePreview,
   actionPassar,
   activateFreeSpecialist,
   resolvePendingAction,

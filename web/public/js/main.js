@@ -6,6 +6,7 @@ import {
   showSpecialistZoomModal,
   showWildVowelModal,
   showDecodeModal,
+  renderDecodeWatch,
   showSuccessBanner,
   showFailBanner,
   showHintBanner,
@@ -52,6 +53,7 @@ const uiState = {
   tuneState: null, // { targetRackId, letter, positions: [], useValidador: false }
   hiddenSecrets: {},
   zoomRackId: null, // colega ampliado na tela
+  watchDismissed: null, // Decodificar de colega que este jogador fechou
   tuneLetter: null, // letra escolhida no tabuleiro para o Sintonizar
   pendingMinimized: false
 };
@@ -155,11 +157,11 @@ function failDetail(ev) {
   return {
     varredura: 'Varredura sem nenhum cubo',
     sintonizar: `Sintonizar errou em ${label}`,
-    decodificar: `Palavra errada para ${label}`
+    decodificar: `“${ev.guess}” não é a palavra de ${label}`
   }[ev.action] + (ev.protected ? ' — especialista: o sinal não avança' : '');
 }
 
-function startSequence(fail, discards, lamps, tune) {
+function startSequence(fail, discards, lamps, tune, solved) {
   resetSequence();
   litLamps = lamps;
   heldSignal = shownSignal;
@@ -179,6 +181,10 @@ function startSequence(fail, discards, lamps, tune) {
       heldSignal = null;
       document.querySelectorAll('.flying-card').forEach((el) => el.remove()); // aba em segundo plano não encerra a animação
       renderAll();
+      if (solved?.recovered > 0) {
+        document.querySelector('.token-signal')?.classList.add('returning');
+        playSfx('scan');
+      }
       // espera o marcador chegar; depois letreiro da zona vermelha, lâmpada e janela
       holdTimer = setTimeout(arrived, heldEmergency || litLamps.length ? 1700 : 1900);
     }, delay);
@@ -217,9 +223,15 @@ function startSequence(fail, discards, lamps, tune) {
       return;
     }
     if (fail) showFail();
-    else if (ghosts.length || litLamps.length || heldEmergency) leave();
+    else if (ghosts.length || litLamps.length || heldEmergency || solved) leave();
     else finish();
   };
+  if (solved) {
+    closeZoomSilently();
+    document.querySelector('.board-wrapper')?.scrollIntoView({ block: 'nearest' });
+    holdTimer = setTimeout(next, 3900); // o letreiro "ACERTOU!" passa primeiro
+    return;
+  }
   if (tune) {
     // todos veem a letra indo até a posição antes de qualquer consequência
     holdTimer = setTimeout(() => {
@@ -430,7 +442,10 @@ function clearInteractiveModes() {
 }
 
 function switchScreen(screenId) {
-  if (screenId !== 'screen-game') zoomRoot().classList.add('hidden');
+  if (screenId !== 'screen-game') {
+    zoomRoot().classList.add('hidden');
+    document.getElementById('decode-watch')?.remove();
+  }
   ['screen-home', 'screen-lobby', 'screen-game'].forEach((id) => {
     $(id).classList.toggle('hidden', id !== screenId);
   });
@@ -761,8 +776,9 @@ function handleEventsAudio(events) {
   const reached = fail || events.some((ev) => ev.type === 'lamp_triggered') ? shownLamps.filter((s) => !nextLamps.includes(s)) : [];
   const tune = events.find((ev) => ev.type === 'tune_success' || (ev.type === 'action_failed' && ev.action === 'sintonizar'));
   const emergency = events.some((ev) => ev.type === 'emergency_opened');
-  if ((tune || fail || discards.length || reached.length || emergency) && shownSignal != null) {
-    startSequence(fail, discards, reached, tune);
+  const solved = events.find((ev) => ev.type === 'decode_success');
+  if ((tune || fail || discards.length || reached.length || emergency || solved) && shownSignal != null) {
+    startSequence(fail, discards, reached, tune, solved);
     heldEmergency = emergency;
     if (emergency && !tune && !fail && !discards.length && !reached.length) {
       // nada mais a animar: o marcador anda e o letreiro vem em seguida
@@ -1048,6 +1064,7 @@ function renderGame(snap) {
     && (uiState.actionMode === 'sintonizar' || uiState.actionMode === 'decodificar')
     ? 'Escolha o terminal de um colega'
     : '';
+  if (game.racks.some((r) => r.id === uiState.zoomRackId && r.decoded)) uiState.zoomRackId = null;
   const rackCallbacks = {
     onZoom: (rackId) => {
       uiState.tuneState = null;
@@ -1105,14 +1122,32 @@ function renderGame(snap) {
     onOpenDecode: (rackId) => {
       const rack = game.racks.find((r) => r.id === rackId);
       if (!rack) return;
+      const asPlayerId = isLocal ? viewerId : undefined;
+      const preview = (data) => socket.emit('action:decode_preview', { ...data, asPlayerId }, () => {});
       showDecodeModal(rack, (guess) => {
         uiState.zoomRackId = null;
         emitAction('action:decodificar', { targetRackId: rackId, guess });
+      }, {
+        onType: (letters) => preview({ targetRackId: rackId, letters }),
+        onCancel: () => preview({ targetRackId: null })
       });
     }
   };
   renderOpponents($('opponents-grid'), game, viewerId, meta, uiState, rackCallbacks);
   renderZoom(zoomRoot(), game, viewerId, meta, uiState, rackCallbacks);
+
+  const draft = game.decodePreview;
+  const draftKey = draft && `${draft.playerId}:${draft.rackId}:${draft.turn}`;
+  const watching = draft && draft.playerId !== viewerId && uiState.watchDismissed !== draftKey;
+  renderDecodeWatch(
+    watching ? game.racks.find((r) => r.id === draft.rackId) : null,
+    draft,
+    game.players.find((p) => p.id === draft?.playerId)?.name || 'Um colega',
+    () => {
+      uiState.watchDismissed = draftKey;
+      renderAll();
+    }
+  );
 
   // Render Dock Header
   $('dock-turn-badge').classList.toggle('active', isMyTurn);
