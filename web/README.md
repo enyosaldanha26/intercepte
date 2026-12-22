@@ -46,7 +46,7 @@ npm.cmd test
 ### Render (Blueprint pronto)
 1. Suba o repositório para o GitHub.
 2. No [Render](https://render.com), clique em **New → Blueprint** e aponte para este repositório.
-3. O arquivo `web/render.yaml` já configura `rootDir: web`, `buildCommand: npm install`, `startCommand: npm start` e `/health`.
+3. O arquivo `render.yaml` (na raiz) já configura `rootDir: web`, `buildCommand: npm install`, `startCommand: npm start` e `/health`.
 
 ### Railway
 1. Crie um novo projeto a partir do GitHub e defina **Root Directory** como `web`.
