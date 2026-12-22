@@ -1736,3 +1736,20 @@ button, input, select {
 @media (min-width: 1100px) {
   .table-area { --board-w: clamp(440px, calc((100vh - 500px) * 2.07), 860px); }
 }
+
+/* Cubos: 3 por fileira no pé da carta (cabem os 6 jogadores) */
+.scan-card-wrap { container-type: inline-size; }
+.scan-cubes-overlay { inset: auto 2% 4% 2%; gap: 3cqw; }
+.scan-cubes-overlay .cube-badge { width: 27cqw; height: 27cqw; min-width: 0; padding: 0; border-radius: 4cqw; border-width: 1.5px; font-size: 17cqw; }
+.wild-mini-overlay { top: 31%; width: 44%; }
+
+/* Janela de decisão minimizada */
+.modal-minimize { align-self: flex-end; margin-bottom: 4px; }
+.pending-chip {
+  position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 70;
+  padding: 12px 24px; border: 2px solid var(--amber); border-radius: 999px; cursor: pointer;
+  background: #1c1503; color: #fde68a; font: 700 1rem var(--font-body, inherit);
+  animation: chip-glow 1.4s ease-in-out infinite;
+}
+.pending-chip.hidden { display: none; }
+@keyframes chip-glow { 0%, 100% { box-shadow: 0 0 6px rgba(245, 158, 11, 0.4); } 50% { box-shadow: 0 0 22px rgba(245, 158, 11, 0.95); } }

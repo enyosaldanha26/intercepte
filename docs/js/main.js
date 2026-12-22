@@ -38,8 +38,41 @@ const uiState = {
   tecnicoSelected: [], // [{ cardId, chosenVowel? }]
   tuneState: null, // { targetRackId, letter, positions: [], useValidador: false }
   hiddenSecrets: {},
-  focusRackId: null // jogador em destaque no tabuleiro
+  focusRackId: null, // jogador em destaque no tabuleiro
+  pendingMinimized: false
 };
+
+// Botão flutuante que reabre a janela minimizada
+function pendingChip() {
+  let chip = document.getElementById('pending-chip');
+  if (!chip) {
+    chip = document.createElement('button');
+    chip.id = 'pending-chip';
+    chip.className = 'pending-chip hidden';
+    chip.addEventListener('click', () => {
+      uiState.pendingMinimized = false;
+      lastPendingKey = null;
+      renderAll();
+    });
+    document.body.appendChild(chip);
+  }
+  return chip;
+}
+
+function addMinimizeButton() {
+  const box = document.querySelector('#modal-root .modal-box');
+  if (!box) return;
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'btn btn-ghost btn-xs modal-minimize';
+  btn.textContent = '— Minimizar';
+  btn.addEventListener('click', () => {
+    uiState.pendingMinimized = true;
+    closeModal();
+    renderAll();
+  });
+  box.prepend(btn);
+}
 
 // Destaca só as cartas e cubos do jogador clicado
 function applyFocus() {
@@ -63,6 +96,8 @@ function leaveRoom(done) {
     rawSnapshot = null;
     shownSignal = null;
     uiState.focusRackId = null;
+    uiState.pendingMinimized = false;
+    pendingChip().classList.add('hidden');
     clearInteractiveModes();
     closeModal();
     switchScreen('screen-home');
@@ -814,6 +849,8 @@ function renderGame(snap) {
 
   // Handle Pending Action Modal (only when relevant to viewer)
   applyFocus();
+  pendingChip().classList.add('hidden');
+  if (!game.pendingAction) uiState.pendingMinimized = false;
   if (holdingModals) return; // decisões e fim de jogo esperam o letreiro e o marcador
 
   if (game.pendingAction) {
@@ -823,7 +860,12 @@ function renderGame(snap) {
       (p.type === 'detectora_pick' && p.responderId === viewerId) ||
       (p.type === 'espia_pick' && p.responderId === viewerId);
     const key = JSON.stringify({ viewerId, p });
-    if (isRelevant && key !== lastPendingKey) {
+    if (isRelevant && uiState.pendingMinimized) {
+      lastPendingKey = key;
+      const chip = pendingChip();
+      chip.textContent = p.type === 'choose_hint' ? '💡 Escolher a dica — clique para abrir' : '⏳ Responder — clique para abrir';
+      chip.classList.remove('hidden');
+    } else if (isRelevant && key !== lastPendingKey) {
       lastPendingKey = key;
       showPendingActionModal(game, viewerId, {
         onRateHint: (rackId, rating) => emitAction('action:resolve_pending', { subAction: 'rate_hint', rackId, rating }),
@@ -831,6 +873,7 @@ function renderGame(snap) {
         onDetectoraPick: (position) => emitAction('action:resolve_pending', { position }),
         onEspiaPick: (letter) => emitAction('action:resolve_pending', { letter })
       });
+      addMinimizeButton();
     } else if (!isRelevant && lastPendingKey) {
       lastPendingKey = null;
       closeModal();
@@ -1104,13 +1147,13 @@ async function handlePickScanSlot(slotIndex) {
 function renderLog(entries) {
   const list = $('game-log-list');
   list.innerHTML = '';
-  for (const e of entries) {
+  for (const e of [...entries].reverse()) {
     const div = document.createElement('div');
     div.className = `log-entry ${e.type}`;
     div.textContent = e.message;
     list.appendChild(div);
   }
-  list.scrollTop = list.scrollHeight;
+  list.scrollTop = 0;
 }
 
 function renderChat(messages, emergencyOpen) {
