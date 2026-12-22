@@ -1990,3 +1990,15 @@ body.signal-lost { overflow: hidden; }
   .table-area.two-players .opponents-section, .table-area.two-players .opponents-grid { width: 100%; max-width: none; margin: 0; justify-self: stretch; }
   .table-area.two-players .rack-card { padding-bottom: 6px; }
 }
+/* Sinal perdido: tela treme menos */
+@keyframes signal-break {
+  0% { transform: none; filter: none; }
+  12% { transform: translateX(-5px) skewX(1deg); filter: hue-rotate(60deg) contrast(1.6); }
+  18% { transform: translateX(4px); filter: none; }
+  30% { transform: translateX(8px) skewX(-2deg); filter: hue-rotate(-90deg) saturate(3); }
+  42% { transform: translate(-3px, 2px); filter: blur(2px) grayscale(0.6); }
+  55% { transform: translateX(-11px) skewX(3deg); filter: blur(1px) contrast(2); }
+  70% { transform: translate(9px, -3px) skewX(-4deg); filter: blur(4px) grayscale(1); opacity: 0.75; }
+  85% { transform: scale(1.02, 0.85) skewX(6deg); filter: blur(7px) grayscale(1) brightness(1.6); opacity: 0.5; }
+  100% { transform: scale(1.08, 0.02); filter: blur(10px) brightness(3); opacity: 0; }
+}
