@@ -43,6 +43,7 @@ function createHandlers(roomManager, send) {
 
   const change = {
     'lobby:settings': (id, p) => roomManager.updateSettings(id, p),
+    'lobby:color': (id, p) => roomManager.selectLobbyColor(id, p.colorId),
     'lobby:specialist': (id, p) => roomManager.selectLobbySpecialist(id, p.specialistId ?? null),
     'game:start': (id) => roomManager.startGame(id),
     'game:restart': (id, p) => roomManager.restartGame(id, p),

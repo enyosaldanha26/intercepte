@@ -292,6 +292,21 @@ test('Tamanho das palavras respeita o número de jogadores', () => {
   }
 });
 
+test('Cada jogador fica com a cor escolhida, sem repetir', () => {
+  const two = createGameState({
+    players: [{ id: 'P1', name: 'A', colorId: 'roxo' }, { id: 'P2', name: 'B', colorId: 'roxo' }],
+    rng: makeDeterministicRng(3)
+  });
+  assert.strictEqual(two.players[0].colorId, 'roxo');
+  assert.notStrictEqual(two.players[1].colorId, 'roxo');
+  assert.strictEqual(new Set(two.racks.map((r) => r.colorId)).size, 4);
+  const three = createGameState({
+    players: ['laranja', 'verde', 'azul'].map((colorId, i) => ({ id: `P${i + 1}`, name: `J${i}`, colorId })),
+    rng: makeDeterministicRng(3)
+  });
+  assert.deepStrictEqual(three.racks.map((r) => r.colorId), ['laranja', 'verde', 'azul']);
+});
+
 test('Falha usando o poder do Especialista não avança o sinal', () => {
   const state = createGameState({
     players: [

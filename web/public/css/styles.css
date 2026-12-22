@@ -2002,3 +2002,9 @@ body.signal-lost { overflow: hidden; }
   85% { transform: scale(1.02, 0.85) skewX(6deg); filter: blur(7px) grayscale(1) brightness(1.6); opacity: 0.5; }
   100% { transform: scale(1.08, 0.02); filter: blur(10px) brightness(3); opacity: 0; }
 }
+/* Escolha de cor */
+.color-picker { display: flex; flex-wrap: wrap; gap: 8px; }
+.local-player-row .color-picker { grid-column: 1 / -1; flex-basis: 100%; }
+.color-dot { width: 26px; height: 26px; padding: 0; border: 2px solid rgba(255, 255, 255, 0.25); border-radius: 7px; cursor: pointer; }
+.color-dot.active { border-color: #fff; box-shadow: 0 0 0 2px #fff, 0 0 12px rgba(255, 255, 255, 0.6); }
+.color-dot:disabled { opacity: 0.18; cursor: not-allowed; }

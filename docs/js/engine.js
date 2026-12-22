@@ -321,6 +321,24 @@ function createGameState({
   // Assign specialists
   const shuffledSpecIds = shuffle(SPECIALISTS.map((s) => s.id), rng);
   const usedSpecIds = new Set();
+  // cor escolhida por cada um; quem não escolheu (ou repetiu) fica com a primeira livre
+  const takenColors = new Set();
+  const colorOf = players.map((p) => {
+    const ok = PLAYER_COLORS.some((c) => c.id === p.colorId) && !takenColors.has(p.colorId);
+    if (ok) takenColors.add(p.colorId);
+    return ok ? p.colorId : null;
+  });
+  const freeColor = () => {
+    const free = PLAYER_COLORS.find((c) => !takenColors.has(c.id));
+    takenColors.add(free.id);
+    return free.id;
+  };
+  colorOf.forEach((c, i) => {
+    if (!c) colorOf[i] = freeColor();
+  });
+  // em 2 jogadores cada um tem um segundo suporte, com outra cor
+  const secondColor = players.length === 2 ? [freeColor(), freeColor()] : [];
+
   const gamePlayers = players.map((p, idx) => {
     let specId = p.specialistId;
     if (specialistMode === 'manual' && specId && getSpecialistById(specId) && !usedSpecIds.has(specId)) {
@@ -334,6 +352,7 @@ function createGameState({
     return {
       id: p.id,
       name: p.name,
+      colorId: colorOf[idx],
       specialistId: specId,
       specialistUsed: false,
       hand: [],
@@ -361,28 +380,28 @@ function createGameState({
       createRackFromCard(c5, {
         rackId: 'R1',
         ownerId: gamePlayers[0].id,
-        colorId: PLAYER_COLORS[0].id,
+        colorId: colorOf[0],
         label: `${gamePlayers[0].name} (5L)`,
         band
       }),
       createRackFromCard(c8, {
         rackId: 'R2',
         ownerId: gamePlayers[0].id,
-        colorId: PLAYER_COLORS[1].id,
+        colorId: secondColor[0],
         label: `${gamePlayers[0].name} (8L)`,
         band
       }),
       createRackFromCard(c6, {
         rackId: 'R3',
         ownerId: gamePlayers[1].id,
-        colorId: PLAYER_COLORS[2].id,
+        colorId: colorOf[1],
         label: `${gamePlayers[1].name} (6L)`,
         band
       }),
       createRackFromCard(c7, {
         rackId: 'R4',
         ownerId: gamePlayers[1].id,
-        colorId: PLAYER_COLORS[3].id,
+        colorId: secondColor[1],
         label: `${gamePlayers[1].name} (7L)`,
         band
       })
@@ -400,7 +419,7 @@ function createGameState({
         createRackFromCard(shuffledWords[idx], {
           rackId: `R${idx + 1}`,
           ownerId: p.id,
-          colorId: PLAYER_COLORS[idx].id,
+          colorId: colorOf[idx],
           label: p.name,
           band
         })
@@ -1338,6 +1357,7 @@ function getClientState(state, viewerId) {
       return {
         id: p.id,
         name: p.name,
+        colorId: p.colorId,
         specialistId: p.specialistId,
         specialistUsed: p.specialistUsed,
         handLimit: p.handLimit,
@@ -1407,7 +1427,7 @@ const {
   resolvePendingAction,
   getClientState
 } = require('./gameEngine');
-const { DIFFICULTIES, COLOR_BANDS, SPECIALISTS } = require('./data/constants');
+const { DIFFICULTIES, COLOR_BANDS, SPECIALISTS, PLAYER_COLORS } = require('./data/constants');
 
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const ROOM_TTL_MS = 1000 * 60 * 60 * 6; // 6 hours
@@ -1458,6 +1478,7 @@ class RoomManager {
       sessionToken,
       socketId,
       connected: true,
+      colorId: PLAYER_COLORS[0].id,
       specialistId: null
     };
 
@@ -1483,7 +1504,7 @@ class RoomManager {
     return { ok: true, room, playerId, sessionToken };
   }
 
-  createLocalRoom(socketId, { playerNames, difficulty = 'medio', colorBand = 'azul', specialistMode = 'aleatorio', specialistIds = [] }) {
+  createLocalRoom(socketId, { playerNames, difficulty = 'medio', colorBand = 'azul', specialistMode = 'aleatorio', specialistIds = [], colorIds = [] }) {
     this.cleanupStaleRooms();
     const names = Array.isArray(playerNames) ? playerNames : [];
     const count = Math.min(6, Math.max(2, names.length || 3));
@@ -1498,6 +1519,7 @@ class RoomManager {
         sessionToken,
         socketId,
         connected: true,
+        colorId: colorIds[i],
         specialistId: specialistIds[i] && SPECIALISTS.some((s) => s.id === specialistIds[i]) ? specialistIds[i] : null
       });
     }
@@ -1523,6 +1545,7 @@ class RoomManager {
       players: room.lobbyPlayers.map((p) => ({
         id: p.id,
         name: p.name,
+        colorId: p.colorId,
         specialistId: p.specialistId,
         connected: true
       })),
@@ -1579,6 +1602,7 @@ class RoomManager {
       sessionToken: newToken,
       socketId,
       connected: true,
+      colorId: PLAYER_COLORS.find((c) => !room.lobbyPlayers.some((p) => p.colorId === c.id)).id,
       specialistId: null
     };
 
@@ -1671,6 +1695,21 @@ class RoomManager {
     return { ok: true, room };
   }
 
+  selectLobbyColor(socketId, colorId) {
+    const ctx = this.getSocketContext(socketId);
+    if (!ctx) return { ok: false, error: 'Você não está em uma sala.' };
+    const { room, playerId } = ctx;
+    if (room.game) return { ok: false, error: 'A partida já começou.' };
+    const me = room.lobbyPlayers.find((p) => p.id === playerId);
+    if (!me || !PLAYER_COLORS.some((c) => c.id === colorId)) return { ok: false, error: 'Cor inválida.' };
+    if (room.lobbyPlayers.some((p) => p.id !== playerId && p.colorId === colorId)) {
+      return { ok: false, error: 'Outro agente já escolheu esta cor.' };
+    }
+    me.colorId = colorId;
+    room.lastActivity = Date.now();
+    return { ok: true, room };
+  }
+
   selectLobbySpecialist(socketId, specialistId) {
     const ctx = this.getSocketContext(socketId);
     if (!ctx) return { ok: false, error: 'Você não está em uma sala.' };
@@ -1709,6 +1748,7 @@ class RoomManager {
       players: room.lobbyPlayers.map((p) => ({
         id: p.id,
         name: p.name,
+        colorId: p.colorId,
         specialistId: p.specialistId,
         connected: p.connected
       })),
@@ -1742,6 +1782,7 @@ class RoomManager {
       players: room.lobbyPlayers.map((p) => ({
         id: p.id,
         name: p.name,
+        colorId: p.colorId,
         specialistId: p.specialistId,
         connected: p.connected
       })),
@@ -1860,6 +1901,7 @@ class RoomManager {
         id: p.id,
         name: p.name,
         connected: p.connected,
+        colorId: p.colorId,
         specialistId: p.specialistId
       })),
       game: room.game ? getClientState(room.game, playerId) : null,
@@ -1917,6 +1959,7 @@ function createHandlers(roomManager, send) {
 
   const change = {
     'lobby:settings': (id, p) => roomManager.updateSettings(id, p),
+    'lobby:color': (id, p) => roomManager.selectLobbyColor(id, p.colorId),
     'lobby:specialist': (id, p) => roomManager.selectLobbySpecialist(id, p.specialistId ?? null),
     'game:start': (id) => roomManager.startGame(id),
     'game:restart': (id, p) => roomManager.restartGame(id, p),

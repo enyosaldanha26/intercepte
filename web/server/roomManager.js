@@ -12,7 +12,7 @@ const {
   resolvePendingAction,
   getClientState
 } = require('./gameEngine');
-const { DIFFICULTIES, COLOR_BANDS, SPECIALISTS } = require('./data/constants');
+const { DIFFICULTIES, COLOR_BANDS, SPECIALISTS, PLAYER_COLORS } = require('./data/constants');
 
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const ROOM_TTL_MS = 1000 * 60 * 60 * 6; // 6 hours
@@ -63,6 +63,7 @@ class RoomManager {
       sessionToken,
       socketId,
       connected: true,
+      colorId: PLAYER_COLORS[0].id,
       specialistId: null
     };
 
@@ -88,7 +89,7 @@ class RoomManager {
     return { ok: true, room, playerId, sessionToken };
   }
 
-  createLocalRoom(socketId, { playerNames, difficulty = 'medio', colorBand = 'azul', specialistMode = 'aleatorio', specialistIds = [] }) {
+  createLocalRoom(socketId, { playerNames, difficulty = 'medio', colorBand = 'azul', specialistMode = 'aleatorio', specialistIds = [], colorIds = [] }) {
     this.cleanupStaleRooms();
     const names = Array.isArray(playerNames) ? playerNames : [];
     const count = Math.min(6, Math.max(2, names.length || 3));
@@ -103,6 +104,7 @@ class RoomManager {
         sessionToken,
         socketId,
         connected: true,
+        colorId: colorIds[i],
         specialistId: specialistIds[i] && SPECIALISTS.some((s) => s.id === specialistIds[i]) ? specialistIds[i] : null
       });
     }
@@ -128,6 +130,7 @@ class RoomManager {
       players: room.lobbyPlayers.map((p) => ({
         id: p.id,
         name: p.name,
+        colorId: p.colorId,
         specialistId: p.specialistId,
         connected: true
       })),
@@ -184,6 +187,7 @@ class RoomManager {
       sessionToken: newToken,
       socketId,
       connected: true,
+      colorId: PLAYER_COLORS.find((c) => !room.lobbyPlayers.some((p) => p.colorId === c.id)).id,
       specialistId: null
     };
 
@@ -276,6 +280,21 @@ class RoomManager {
     return { ok: true, room };
   }
 
+  selectLobbyColor(socketId, colorId) {
+    const ctx = this.getSocketContext(socketId);
+    if (!ctx) return { ok: false, error: 'Você não está em uma sala.' };
+    const { room, playerId } = ctx;
+    if (room.game) return { ok: false, error: 'A partida já começou.' };
+    const me = room.lobbyPlayers.find((p) => p.id === playerId);
+    if (!me || !PLAYER_COLORS.some((c) => c.id === colorId)) return { ok: false, error: 'Cor inválida.' };
+    if (room.lobbyPlayers.some((p) => p.id !== playerId && p.colorId === colorId)) {
+      return { ok: false, error: 'Outro agente já escolheu esta cor.' };
+    }
+    me.colorId = colorId;
+    room.lastActivity = Date.now();
+    return { ok: true, room };
+  }
+
   selectLobbySpecialist(socketId, specialistId) {
     const ctx = this.getSocketContext(socketId);
     if (!ctx) return { ok: false, error: 'Você não está em uma sala.' };
@@ -314,6 +333,7 @@ class RoomManager {
       players: room.lobbyPlayers.map((p) => ({
         id: p.id,
         name: p.name,
+        colorId: p.colorId,
         specialistId: p.specialistId,
         connected: p.connected
       })),
@@ -347,6 +367,7 @@ class RoomManager {
       players: room.lobbyPlayers.map((p) => ({
         id: p.id,
         name: p.name,
+        colorId: p.colorId,
         specialistId: p.specialistId,
         connected: p.connected
       })),
@@ -465,6 +486,7 @@ class RoomManager {
         id: p.id,
         name: p.name,
         connected: p.connected,
+        colorId: p.colorId,
         specialistId: p.specialistId
       })),
       game: room.game ? getClientState(room.game, playerId) : null,

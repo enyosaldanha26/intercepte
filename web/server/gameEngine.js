@@ -138,6 +138,24 @@ function createGameState({
   // Assign specialists
   const shuffledSpecIds = shuffle(SPECIALISTS.map((s) => s.id), rng);
   const usedSpecIds = new Set();
+  // cor escolhida por cada um; quem não escolheu (ou repetiu) fica com a primeira livre
+  const takenColors = new Set();
+  const colorOf = players.map((p) => {
+    const ok = PLAYER_COLORS.some((c) => c.id === p.colorId) && !takenColors.has(p.colorId);
+    if (ok) takenColors.add(p.colorId);
+    return ok ? p.colorId : null;
+  });
+  const freeColor = () => {
+    const free = PLAYER_COLORS.find((c) => !takenColors.has(c.id));
+    takenColors.add(free.id);
+    return free.id;
+  };
+  colorOf.forEach((c, i) => {
+    if (!c) colorOf[i] = freeColor();
+  });
+  // em 2 jogadores cada um tem um segundo suporte, com outra cor
+  const secondColor = players.length === 2 ? [freeColor(), freeColor()] : [];
+
   const gamePlayers = players.map((p, idx) => {
     let specId = p.specialistId;
     if (specialistMode === 'manual' && specId && getSpecialistById(specId) && !usedSpecIds.has(specId)) {
@@ -151,6 +169,7 @@ function createGameState({
     return {
       id: p.id,
       name: p.name,
+      colorId: colorOf[idx],
       specialistId: specId,
       specialistUsed: false,
       hand: [],
@@ -178,28 +197,28 @@ function createGameState({
       createRackFromCard(c5, {
         rackId: 'R1',
         ownerId: gamePlayers[0].id,
-        colorId: PLAYER_COLORS[0].id,
+        colorId: colorOf[0],
         label: `${gamePlayers[0].name} (5L)`,
         band
       }),
       createRackFromCard(c8, {
         rackId: 'R2',
         ownerId: gamePlayers[0].id,
-        colorId: PLAYER_COLORS[1].id,
+        colorId: secondColor[0],
         label: `${gamePlayers[0].name} (8L)`,
         band
       }),
       createRackFromCard(c6, {
         rackId: 'R3',
         ownerId: gamePlayers[1].id,
-        colorId: PLAYER_COLORS[2].id,
+        colorId: colorOf[1],
         label: `${gamePlayers[1].name} (6L)`,
         band
       }),
       createRackFromCard(c7, {
         rackId: 'R4',
         ownerId: gamePlayers[1].id,
-        colorId: PLAYER_COLORS[3].id,
+        colorId: secondColor[1],
         label: `${gamePlayers[1].name} (7L)`,
         band
       })
@@ -217,7 +236,7 @@ function createGameState({
         createRackFromCard(shuffledWords[idx], {
           rackId: `R${idx + 1}`,
           ownerId: p.id,
-          colorId: PLAYER_COLORS[idx].id,
+          colorId: colorOf[idx],
           label: p.name,
           band
         })
@@ -1155,6 +1174,7 @@ function getClientState(state, viewerId) {
       return {
         id: p.id,
         name: p.name,
+        colorId: p.colorId,
         specialistId: p.specialistId,
         specialistUsed: p.specialistUsed,
         handLimit: p.handLimit,

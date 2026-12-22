@@ -568,12 +568,18 @@ function setupHomeUI() {
     const defaultNames = ['Ana', 'Bruno', 'Carla', 'Diego', 'Elena', 'Fábio'];
     const oldValues = Array.from(list.querySelectorAll('input')).map((el) => el.value);
     const oldSpecs = Array.from(list.querySelectorAll('select')).map((el) => el.value);
+    const oldColors = Array.from(list.querySelectorAll('.color-picker')).map((el) => el.dataset.value);
+    const ids = meta.playerColors.map((c) => c.id);
+    const colors = [];
+    for (let i = 0; i < count; i++) {
+      colors.push(oldColors[i] && !colors.includes(oldColors[i]) ? oldColors[i] : ids.find((id) => !colors.includes(id)));
+    }
 
     list.innerHTML = '';
     for (let i = 0; i < count; i++) {
       const row = document.createElement('div');
       row.className = 'local-player-row';
-      const color = meta.playerColors[i];
+      const color = meta.playerColors.find((c) => c.id === colors[i]);
       const nameVal = oldValues[i] || defaultNames[i] || `Agente ${i + 1}`;
       let html = `
         <div style="display:flex;align-items:center;gap:6px;font-size:0.76rem;font-weight:700;color:#94b8a6;">
@@ -589,6 +595,15 @@ function setupHomeUI() {
         html += `<select data-local-spec="${i}">${opts}</select>`;
       }
       row.innerHTML = html;
+      const dot = row.querySelector('.rack-color-cube');
+      row.appendChild(colorPicker(colors[i], [], (id) => {
+        const pickers = Array.from(list.querySelectorAll('.color-picker'));
+        const other = pickers.find((el) => el !== pickers[i] && el.dataset.value === id);
+        if (other) other.dataset.value = pickers[i].dataset.value; // troca as cores entre os dois
+        pickers[i].dataset.value = id;
+        rebuildLocalInputs();
+      }));
+      dot.style.background = color.hex;
       list.appendChild(row);
     }
   }
@@ -612,7 +627,8 @@ function setupHomeUI() {
         difficulty: $('local-diff').value,
         colorBand: $('local-band').value,
         specialistMode,
-        specialistIds
+        specialistIds,
+        colorIds: Array.from(document.querySelectorAll('#local-players-list .color-picker')).map((el) => el.dataset.value)
       },
       (res) => {
         if (!res?.ok) return showToast(res?.error || 'Erro ao iniciar partida local.', 'error');
@@ -624,6 +640,26 @@ function setupHomeUI() {
   });
 
   $('btn-home-help').addEventListener('click', showHelpModal);
+}
+
+// Bolinhas de cor; as já ocupadas ficam apagadas e sem clique
+function colorPicker(selected, taken, onPick) {
+  const box = document.createElement('div');
+  box.className = 'color-picker';
+  box.dataset.value = selected;
+  for (const c of meta.playerColors) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'color-dot' + (c.id === selected ? ' active' : '');
+    b.style.background = c.hex;
+    b.title = c.name;
+    b.setAttribute('aria-label', `Cor ${c.name}`);
+    b.setAttribute('aria-pressed', String(c.id === selected));
+    b.disabled = taken.includes(c.id);
+    b.addEventListener('click', () => onPick(c.id));
+    box.appendChild(b);
+  }
+  return box;
 }
 
 function setupLobbyUI() {
@@ -841,7 +877,7 @@ function renderLobby(snap) {
   const list = $('lobby-players');
   list.innerHTML = '';
   snap.lobbyPlayers.forEach((p, idx) => {
-    const color = meta.playerColors[idx] || meta.playerColors[0];
+    const color = meta.playerColors.find((c) => c.id === p.colorId) || meta.playerColors[idx];
     const spec = p.specialistId ? getSpecById(p.specialistId) : null;
     const li = document.createElement('li');
     li.className = 'lobby-player-item' + (p.connected ? '' : ' offline');
@@ -865,6 +901,14 @@ function renderLobby(snap) {
   $('lobby-diff').disabled = !isHost;
   $('lobby-band').disabled = !isHost;
   $('lobby-spec-mode').disabled = !isHost;
+
+  const mine = snap.lobbyPlayers.find((p) => p.id === snap.youId);
+  const takenColors = snap.lobbyPlayers.filter((p) => p.id !== snap.youId).map((p) => p.colorId);
+  $('lobby-my-color').replaceChildren(colorPicker(mine?.colorId, takenColors, (colorId) => {
+    socket.emit('lobby:color', { colorId }, (res) => {
+      if (!res?.ok && res?.error) showToast(res.error, 'error');
+    });
+  }));
 
   const specPicker = $('lobby-spec-picker');
   if (snap.settings.specialistMode === 'manual') {
@@ -935,7 +979,7 @@ function renderGame(snap) {
     const btns = $('local-switcher-buttons');
     btns.innerHTML = '';
     game.players.forEach((p, idx) => {
-      const color = meta.playerColors[idx] || meta.playerColors[0];
+      const color = meta.playerColors.find((c) => c.id === p.colorId) || meta.playerColors[idx];
       const b = document.createElement('button');
       b.className = 'switch-btn' + (p.id === viewerId ? ' active' : '') + (p.id === game.activePlayerId && game.phase === 'playing' ? ' is-turn' : '');
       b.innerHTML = `<span style="display:inline-block;width:8px;height:8px;border-radius:2px;background:${color.hex};margin-right:5px;"></span>${p.name}`;

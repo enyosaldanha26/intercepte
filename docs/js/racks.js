@@ -178,7 +178,7 @@ export function renderZoom(root, game, viewerId, meta, uiState, callbacks) {
   if (game.phase === 'playing' && index >= 0) {
     const turn = document.createElement('div');
     turn.className = 'zoom-turn' + (game.activePlayerId === viewerId ? ' mine' : '');
-    turn.style.setProperty('--turn', (meta.playerColors[index] || meta.playerColors[0]).hex);
+    turn.style.setProperty('--turn', (meta.playerColors.find((c) => c.id === game.players[index].colorId) || meta.playerColors[0]).hex);
     turn.textContent = game.activePlayerId === viewerId ? '⚡ É a sua vez!' : `Vez de ${game.players[index].name}`;
     root.appendChild(turn);
   }
