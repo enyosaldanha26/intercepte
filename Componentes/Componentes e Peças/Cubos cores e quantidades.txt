@@ -1,0 +1,4 @@
+10 cubos / por jogador
+total: 60 cubos 
+
+Cada 10 cubos dos jogadores são de uma cor (A cor do jogador)

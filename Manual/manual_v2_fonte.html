@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<title>Manual de Regras — INTERCEPTE v2.0</title>
+<style>
+  @page {
+    size: A4;
+    margin: 10mm 13mm 11mm 13mm;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: "Segoe UI", Arial, Helvetica, sans-serif;
+    color: #1f2933;
+    font-size: 8.55pt;
+    line-height: 1.35;
+    margin: 0;
+    padding: 0;
+  }
+  .cover-header {
+    border-bottom: 2.5px solid #163a2a;
+    padding-bottom: 7px;
+    margin-bottom: 9px;
+  }
+  .eyebrow {
+    font-size: 8.5pt;
+    font-weight: 700;
+    letter-spacing: 1.4px;
+    color: #168a44;
+    text-transform: uppercase;
+    margin-bottom: 2px;
+  }
+  h1 {
+    font-size: 22pt;
+    letter-spacing: 0.5px;
+    margin: 0 0 4px 0;
+    color: #111820;
+    line-height: 1.05;
+  }
+  .subtitle-meta {
+    font-size: 9.3pt;
+    color: #4b5563;
+    font-weight: 500;
+  }
+  .badge-v2 {
+    display: inline-block;
+    background: #168a44;
+    color: #fff;
+    font-size: 7.5pt;
+    font-weight: 700;
+    padding: 1px 6px;
+    border-radius: 3px;
+    vertical-align: middle;
+    margin-left: 6px;
+    letter-spacing: 0.5px;
+  }
+  h2 {
+    font-size: 12.2pt;
+    font-weight: 800;
+    color: #111820;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+    border-bottom: 1.5px solid #168a44;
+    padding-bottom: 3px;
+    margin: 9px 0 5px 0;
+    page-break-after: avoid;
+    break-after: avoid;
+  }
+  h3 {
+    font-size: 10pt;
+    font-weight: 700;
+    color: #123c2a;
+    margin: 10px 0 4px 0;
+    page-break-after: avoid;
+    break-after: avoid;
+  }
+  p { margin: 0 0 6px 0; }
+  ul, ol { margin: 4px 0 8px 0; padding-left: 18px; }
+  li { margin-bottom: 2px; }
+  .callout {
+    background: #f2f7f4;
+    border-left: 3.5px solid #168a44;
+    padding: 5.5px 9px;
+    margin: 5px 0 7px 0;
+    border-radius: 0 4px 4px 0;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+  .callout-amber {
+    background: #fbf8ef;
+    border-left: 3.5px solid #c98a1c;
+    padding: 5.5px 9px;
+    margin: 5px 0 7px 0;
+    border-radius: 0 4px 4px 0;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 5px 0 7px 0;
+    font-size: 8.1pt;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+  thead tr {
+    background: #14222c;
+    color: #ffffff;
+  }
+  th {
+    text-align: left;
+    padding: 4.5px 7px;
+    font-weight: 700;
+    border: 1px solid #14222c;
+  }
+  td {
+    padding: 4px 7px;
+    border: 1px solid #d5dbe0;
+    vertical-align: top;
+  }
+  tbody tr:nth-child(even) {
+    background: #f6f8f9;
+  }
+  .center { text-align: center; }
+  .tag-ok {
+    display: inline-block;
+    background: #e1f4e8;
+    color: #136c36;
+    font-weight: 700;
+    font-size: 7.6pt;
+    padding: 1px 6px;
+    border-radius: 3px;
+    text-transform: uppercase;
+  }
+  .tag-no {
+    display: inline-block;
+    background: #fbe4e4;
+    color: #9b1c1c;
+    font-weight: 700;
+    font-size: 7.6pt;
+    padding: 1px 6px;
+    border-radius: 3px;
+    text-transform: uppercase;
+  }
+  .tag-perm {
+    display: inline-block;
+    background: #e5e7eb;
+    color: #7f1d1d;
+    font-weight: 700;
+    font-size: 7.4pt;
+    padding: 1px 5px;
+    border-radius: 3px;
+  }
+  .tag-once {
+    display: inline-block;
+    background: #eef4f0;
+    color: #1e4b32;
+    font-weight: 700;
+    font-size: 7.4pt;
+    padding: 1px 5px;
+    border-radius: 3px;
+  }
+  code {
+    background: #eef1f4;
+    padding: 0.5px 4px;
+    border-radius: 3px;
+    font-family: "Consolas", "Courier New", monospace;
+    font-size: 8.6pt;
+    color: #111827;
+  }
+  .two-col {
+    display: flex;
+    gap: 14px;
+    margin: 2px 0 6px 0;
+  }
+  .two-col > div { flex: 1; }
+  .action-card {
+    border: 1px solid #d5dbe0;
+    border-top: 3px solid #168a44;
+    border-radius: 4px;
+    padding: 7px 10px;
+    margin-bottom: 7px;
+    background: #ffffff;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+  .action-card.decode { border-top-color: #14222c; }
+  .action-card.tune { border-top-color: #c98a1c; }
+  .action-card h3 { margin-top: 0; font-size: 10.2pt; }
+  .turn-box {
+    border: 1px solid #dce2e6;
+    border-radius: 4px;
+    padding: 7px 10px;
+    margin-bottom: 7px;
+    background: #fafcfb;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+  .page-break { page-break-before: always; break-before: page; }
+  .footer-credits {
+    margin-top: 14px;
+    padding-top: 8px;
+    border-top: 1px solid #cfd6dc;
+    font-size: 8.2pt;
+    color: #4b5563;
+    display: flex;
+    justify-content: space-between;
+  }
+  .spec-note {
+    font-size: 8pt;
+    color: #4b5563;
+  }
+  .small-grid td, .small-grid th { padding: 4px 6.5px; font-size: 8pt; }
+  .p1-compact { font-size: 7.95pt; line-height: 1.26; }
+  .p1-compact h2 { font-size: 11pt; margin: 7px 0 3px 0; padding-bottom: 2px; }
+  .p1-compact ol, .p1-compact ul { margin: 2px 0 4px 0; padding-left: 16px; }
+  .p1-compact li { margin-bottom: 1.8px; }
+  .p1-compact p { margin: 0 0 3px 0; }
+  .p1-compact table { margin: 3px 0 5px 0; font-size: 7.6pt; }
+  .p1-compact th, .p1-compact td { padding: 3px 6px; }
+  .p1-compact .callout, .p1-compact .callout-amber { padding: 4px 8px; margin: 4px 0 5px 0; }
+  .p1-compact .cover-header { padding-bottom: 5px; margin-bottom: 6px; }
+  .p1-compact h1 { font-size: 20pt; }
+  .p1-compact .action-card { padding: 6px 9px; margin-bottom: 6px; }
+</style>
+</head>
+<body>
+
+  <!-- PÁGINA 1 -->
+  <div class="p1-compact">
+  <div class="cover-header">
+    <div class="eyebrow">Manual de Regras Oficial</div>
+    <h1>INTERCEPTE <span class="badge-v2">v2.0</span></h1>
+    <div class="subtitle-meta">2 a 6 jogadores &nbsp;|&nbsp; 30–45 minutos &nbsp;|&nbsp; 10+ anos &nbsp;|&nbsp; Cooperativo</div>
+  </div>
+
+  <h2>1. Apresentação e Tema</h2>
+  <p>Em <strong>Intercepte</strong>, vocês são especialistas de uma central de inteligência e espionagem operando em conjunto sob extrema pressão tática para interceptar e decodificar mensagens inimigas. Cada agente captou uma transmissão secreta em seu terminal, mas fortes interferências impedem que a equipe compartilhe seus códigos abertamente.</p>
+  <p>Para cumprir a missão, o grupo precisará gerar pistas refinadas sobre as letras presentes, sintonizar posições específicas nas transmissões captadas pelos colegas e cruzar deduções lógicas antes que o sinal entre em colapso definitivo.</p>
+  <div class="callout">
+    <strong>Objetivo do Jogo:</strong> Intercepte é um jogo inteiramente cooperativo — todos vencem ou perdem juntos. A equipe vence imediatamente ao decifrar com sucesso todas as palavras secretas da mesa antes que o Marcador de Sinal alcance o espaço <strong>“Sinal Perdido”</strong>.
+  </div>
+
+  <h2>2. Componentes</h2>
+  <div class="two-col">
+    <div>
+      <ul>
+        <li><strong>1 Tabuleiro Central</strong> (5+1 slots de Varredura, Trilha de Sinal e marcador de Faixa de Cor)</li>
+        <li><strong>6 Suportes Numerados</strong> (posições de 1 a 10)</li>
+        <li><strong>60 Cubos marcadores</strong> (10 unidades por cor)</li>
+        <li><strong>1 Marcador de Sinal</strong></li>
+        <li><strong>6 Marcadores de Dica</strong> (ícone de lâmpada)</li>
+        <li><strong>1 Marcador de Bloqueio de Comunicação</strong> (megafone riscado)</li>
+        <li><strong>1 Marcador de Faixa de Cor</strong></li>
+      </ul>
+    </div>
+    <div>
+      <ul>
+        <li><strong>210 Cartas Mini de Letras</strong> (incluindo mini cartas dupla-face <code>VOGAL</code> / <code>CONSOANTE</code> e delimitadores <strong>pretos</strong>)</li>
+        <li><strong>136 Cartas de Palavras Secretas</strong> (408 palavras sem acentos/Ç, em 68 temas)</li>
+        <li><strong>26 Cartas do Baralho de Letras</strong> (23 letras sem K, W, Y + <strong>3 Coringas de Vogal</strong> <code>? VOGAL</code>)</li>
+        <li><strong>8 Cartas de Especialistas</strong></li>
+        <li><strong>6 Cartas de Ajuda ao Jogador</strong> (Resumo de Turno)</li>
+        <li><strong>1 Livro de Regras</strong></li>
+      </ul>
+    </div>
+  </div>
+
+  <h2>3. Preparação (Setup)</h2>
+  <ol>
+    <li><strong>Tabuleiro Central e Slots de Varredura:</strong> Posicione o tabuleiro no centro da mesa. Em partidas de <strong>2 a 4 jogadores</strong>, utilizem apenas os <strong>5 primeiros espaços</strong> (o 6º espaço marcado <code>5–6 JOG.</code> fica bloqueado). Em <strong>5 ou 6 jogadores</strong>, todos os <strong>6 espaços</strong> ficam disponíveis.</li>
+    <li><strong>Dificuldade e Trilha de Sinal:</strong> Escolham em consenso o nível de desafio e posicionem o Marcador de Sinal no espaço inicial correspondente: <strong>Fácil (8)</strong>, <strong>Médio (6)</strong> ou <strong>Difícil (4)</strong>.</li>
+    <li><strong>Marcadores de Dica (Lâmpadas):</strong> Posicionem os Marcadores de Dica apenas nos espaços com ícone de lâmpada que ficam <strong>após</strong> a posição inicial do Marcador de Sinal, conforme a tabela abaixo:</li>
+  </ol>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Contagem de Jogadores</th>
+        <th>Espaços com Lâmpada</th>
+        <th class="center">Fácil (início 8)</th>
+        <th class="center">Médio (início 6)</th>
+        <th class="center">Difícil (início 4)</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>2 jog.</strong> <em>(4 palavras)</em> e <strong>4 jog.</strong></td>
+        <td><code>6</code>, <code>4</code> e <code>2</code></td>
+        <td class="center">3 lâmpadas</td>
+        <td class="center">2 lâmpadas</td>
+        <td class="center">1 lâmpada</td>
+      </tr>
+      <tr>
+        <td><strong>3 jogadores</strong></td>
+        <td><code>4</code> e <code>2</code> <em>(no Fácil, <strong>não</strong> coloque no <code>6</code>)</em></td>
+        <td class="center">2 lâmpadas</td>
+        <td class="center">2 lâmpadas</td>
+        <td class="center">1 lâmpada</td>
+      </tr>
+      <tr>
+        <td><strong>5 e 6 jogadores</strong></td>
+        <td><code>6</code>, <code>4</code>, <strong><code>3 (5–6 JOG.)</code></strong> e <code>2</code></td>
+        <td class="center">4 lâmpadas</td>
+        <td class="center">3 lâmpadas</td>
+        <td class="center">2 lâmpadas</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <ol start="4">
+    <li><strong>Bloqueio de Comunicação:</strong> Coloque o marcador de <strong>megafone riscado</strong> no espaço <strong>2</strong>, cobrindo o megafone verde impresso no tabuleiro.</li>
+    <li><strong>Estoque de Mini Cartas:</strong> Disponha as 210 mini cartas (letras, dupla-face <code>VOGAL</code> / <code>CONSOANTE</code> e delimitadores pretos) em pilhas de fácil acesso próximas ao tabuleiro.</li>
+    <li><strong>Materiais dos Jogadores (3 a 6 jog.):</strong> Cada agente recebe <strong>1 Suporte Numerado</strong>, <strong>10 Cubos</strong> da sua cor, <strong>1 Carta de Ajuda</strong> e <strong>1 Carta de Especialista</strong> (aleatória ou escolhida, virada para cima à sua frente).</li>
+    <li><strong>Palavras Secretas e Faixa de Cor:</strong> Embaralhe as Palavras Secretas e entregue 1 carta oculta a cada jogador. Escolham a faixa colorida (<strong>Azul</strong>, <strong>Amarela</strong> ou <strong>Rosa</strong>) e marquem-na no tabuleiro. <em>Para máxima rejogabilidade, esgote primeiro todas as 136 cartas na faixa Azul, depois Amarela e por fim Rosa.</em></li>
+    <li><strong>Tamanho Aberto e Delimitador Preto:</strong> O tamanho das palavras é sempre <strong>público</strong>. Cada jogador encaixa uma mini carta <strong>preta</strong> exclusivamente no espaço <strong>imediatamente após a última letra</strong> da sua palavra (ex.: palavra de 6 letras → espaço <strong>7</strong>). Palavras de 10 letras não precisam de delimitador.</li>
+    <li><strong>Letra Inicial Revelada:</strong> Cada jogador escolhe secretamente <strong>1 letra</strong> da sua palavra secreta e encaixa a mini carta na posição correta do seu suporte. Se a letra se repetir, revele <strong>apenas uma</strong> das posições. <strong>A 1ª posição da palavra nunca pode ser revelada no Setup.</strong></li>
+    <li><strong>Mão Inicial de Letras:</strong> Embaralhe o baralho de 26 cartas (23 letras + 3 Coringas de Vogal) e distribua conforme abaixo. O restante forma a pilha de compras virada para baixo ao lado do tabuleiro.</li>
+  </ol>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Jogadores</th>
+        <th class="center">Limite de Mão Inicial</th>
+        <th>Slots de Varredura Ativos</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>2 jogadores</strong> <em>(Modo 4 Palavras)</em></td>
+        <td class="center"><strong>5 cartas</strong> para cada</td>
+        <td>5 slots (6º bloqueado)</td>
+      </tr>
+      <tr>
+        <td><strong>3 ou 4 jogadores</strong></td>
+        <td class="center"><strong>3 cartas</strong> para cada</td>
+        <td>5 slots (6º bloqueado)</td>
+      </tr>
+      <tr>
+        <td><strong>5 ou 6 jogadores</strong></td>
+        <td class="center"><strong>2 cartas</strong> para cada</td>
+        <td>6 slots (todos abertos)</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <ol start="11">
+    <li><strong>Primeiro Jogador:</strong> Escolham aleatoriamente quem inicia (ou quem enviou uma mensagem de texto mais recentemente).</li>
+  </ol>
+
+  <div class="callout-amber">
+    <strong>Setup Especial para 2 Jogadores (Modo 4 Palavras):</strong> Cada jogador recebe <strong>2 Suportes Numerados</strong>, <strong>2 cores distintas de 10 cubos</strong> (uma por palavra), <strong>1 Carta de Especialista</strong> e <strong>5 cartas na mão</strong>.<br />
+    • <strong>Jogador 1:</strong> pega 1 carta de <strong>5 letras</strong> e 1 carta de <strong>8 letras</strong> (13 letras). &nbsp;&nbsp;
+    • <strong>Jogador 2:</strong> pega 1 carta de <strong>6 letras</strong> e 1 carta de <strong>7 letras</strong> (13 letras).<br />
+    Cada jogador encaixa o delimitador preto e revela 1 letra inicial (nunca a da 1ª posição) em <strong>cada um</strong> dos seus 2 suportes.
+  </div>
+
+    </div>
+  <!-- PÁGINA 2 -->
+  <div class="page-break"></div>
+
+  <h2>4. Como Jogar</h2>
+  <p>A partida progride em turnos alternados no sentido horário. Em seu turno, o agente ativo deve executar <strong>1 entre as 3 ações táticas</strong> e, ao final, recompor sua mão de cartas.</p>
+  <p><strong>Passar a vez:</strong> Somente se o agente ativo não tiver nenhuma jogada possível (nenhuma carta na mão e nenhuma palavra de outro jogador para Sintonizar ou Decodificar), ele passa a vez. Havendo qualquer jogada possível, ela é obrigatória.</p>
+
+  <div class="action-card">
+    <h3>Ação 1: Varredura (Gerar Informação)</h3>
+    <p>Jogue <strong>1 carta da sua mão</strong> em qualquer espaço livre da área de Varredura do tabuleiro. Todos os jogadores com palavras ainda não decifradas (<strong>incluindo você</strong>) examinam suas palavras e colocam sobre a carta jogada a quantidade exata de cubos da sua cor correspondente a quantas vezes aquela letra aparece <strong>entre as letras ainda não reveladas</strong> no seu suporte.</p>
+    <ul>
+      <li><strong>Sucesso:</strong> Se <strong>pelo menos 1 cubo</strong> (de qualquer jogador, inclusive seu) for colocado sobre a carta, a Varredura obteve êxito. O Marcador de Sinal não se move.</li>
+      <li><strong>Falha:</strong> Se <strong>nenhum cubo</strong> for colocado, a ação falha e o Marcador de Sinal avança <strong>1 espaço</strong>.</li>
+      <li><strong>Slots Cheios (5 ou 6 cartas):</strong> Ao jogar uma nova carta quando todos os slots ativos estiverem ocupados, escolha <strong>1 carta da área de Varredura</strong> para descartar e devolva os cubos dela aos donos. <strong>Atenção:</strong> letras descartadas não podem mais ser usadas na ação <em>Sintonizar</em>.</li>
+    </ul>
+    <div class="callout-amber" style="margin:6px 0 2px 0;">
+      <strong>Carta Coringa de Vogal (<code>? VOGAL</code>):</strong> Só pode ser jogada na ação de Varredura.<br />
+      <strong>1.</strong> Ao baixá-la, avance imediatamente <strong>1 espaço</strong> na Trilha de Sinal <em>(custo fixo da carta)</em>.<br />
+      <strong>2.</strong> Escolha qualquer vogal (<code>A, E, I, O, U</code>) ainda <strong>não presente</strong> na área de Varredura e coloque a mini letra correspondente sobre ela — ela passa a valer como essa vogal.<br />
+      <strong>3.</strong> Todos marcam seus cubos normalmente. Se nenhum cubo for colocado, a Varredura também falha, avançando <strong>mais 1 espaço</strong> <em>(totalizando 2 espaços perdidos no turno)</em>.<br />
+      <strong>4. Regra Anti-Carta-Morta:</strong> Se um jogador tiver na mão ou comprar a carta original de uma vogal já ativada por um Coringa, pode revelá-la, descartá-la e comprar uma nova carta na sua vez, <strong>sem gastar sua ação</strong>.
+    </div>
+  </div>
+
+  <div class="action-card tune">
+    <h3>Ação 2: Sintonizar (Localizar Posição)</h3>
+    <p>Aponte formalmente para uma <strong>posição vazia</strong> do suporte de outro jogador e declare qual letra — obrigatoriamente uma carta <strong>presente na área de Varredura que tenha pelo menos 1 cubo da cor daquele jogador</strong> — você deduz que ocupa aquele espaço exato.</p>
+    <ul>
+      <li><strong>Sucesso:</strong> O colega confirma, encaixa a mini carta daquela letra na posição correta do suporte <strong>e remove 1 cubo da sua cor</strong> da carta correspondente na área de Varredura. <em>(Cartas que ficam sem nenhum cubo já foram totalmente resolvidas — ótimas para descartar quando os slots encherem!)</em></li>
+      <li><strong>Falha:</strong> Se a letra não pertencer àquela posição, o Marcador de Sinal avança <strong>1 espaço</strong>.</li>
+    </ul>
+  </div>
+
+  <div class="action-card decode">
+    <h3>Ação 3: Decodificar (Decifrar a Palavra)</h3>
+    <p>Analise as letras, posições e pistas acumuladas na mesa e anuncie em voz alta a <strong>Palavra Secreta completa</strong> de outro agente.</p>
+    <ul>
+      <li><strong>Sucesso:</strong> O colega confirma, revela sua carta, completa todas as posições restantes do suporte e <strong>remove todos os cubos restantes daquela cor</strong> da área de Varredura. Como recompensa, o Marcador de Sinal <strong>recua 1 espaço</strong> na trilha <em>(respeitando o teto da dificuldade)</em>. Jogadores decifrados continuam jogando normalmente para ajudar a equipe, apenas deixando de colocar cubos em novas Varreduras.</li>
+      <li><strong>Falha:</strong> Se a dedução estiver incorreta, o Marcador de Sinal avança <strong>2 espaços</strong>.</li>
+    </ul>
+  </div>
+
+  <h3>Fim do Turno</h3>
+  <p>Concluída a ação principal, compre cartas da pilha de Letras até recompor o limite da sua mão (observando bônus de Especialista, como o <em>Estrategista</em>). Se a pilha se esgotar, continuem jogando apenas com as cartas remanescentes em mãos.</p>
+
+  <div class="page-break"></div>
+  <h2>5. Comunicação em 3 Camadas</h2>
+  <p>O sigilo de <strong>Intercepte</strong> segue três regras claras que evoluem conforme a tensão da partida aumenta:</p>
+
+  <table>
+    <thead>
+      <tr>
+        <th style="width:42%;">Tipo de Comunicação</th>
+        <th style="width:29%;">Antes do Espaço 2<br /><span style="font-weight:400;font-size:7.8pt;">(Sinal Restrito)</span></th>
+        <th style="width:29%;">A partir do Espaço 2<br /><span style="font-weight:400;font-size:7.8pt;">(Megafone Retirado)</span></th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>Sobre a SUA própria palavra ou mão</strong><br /><span class="spec-note">Letras, rimas, sinônimos, gestos, entonação ou reações emocionais</span></td>
+        <td><span class="tag-no">Proibido</span><br /><span class="spec-note">Regra absoluta o jogo todo.</span></td>
+        <td><span class="tag-no">Proibido</span><br /><span class="spec-note">O dono da palavra mantém “cara de pôquer”.</span></td>
+      </tr>
+      <tr>
+        <td><strong>Estratégia e informações abertas</strong><br /><span class="spec-note">Ex.: “Vamos focar no Jogador 3, faltam 3 letras”, “Guarda o Linguista”</span></td>
+        <td><span class="tag-ok">Permitido</span></td>
+        <td><span class="tag-ok">Permitido</span></td>
+      </tr>
+      <tr>
+        <td><strong>Deduções e hipóteses pessoais</strong><br /><span class="spec-note">Ex.: “Acho que o A é a 1ª letra”, “Acho que a palavra dele é AREIA”</span></td>
+        <td><span class="tag-no">Proibido</span><br /><span class="spec-note">Guarde suas hipóteses para si!</span></td>
+        <td><span class="tag-ok">Permitido</span><br /><span class="spec-note">Canal de Emergência liberado!</span></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <ul>
+    <li><strong>Canal de Emergência (Espaço 2):</strong> Quando o Marcador de Sinal <strong>parar ou ultrapassar o espaço 2</strong>, retire o marcador de <strong>megafone riscado</strong>, revelando o <strong>megafone verde</strong> no tabuleiro. A partir daí, a equipe pode debater deduções e palpites livremente <em>(o dono da palavra debatida continua em silêncio)</em>.</li>
+    <li><strong>Exceção das Dicas Temáticas:</strong> Sempre que uma <strong>Lâmpada</strong> for desbloqueada <strong>ou</strong> o <strong>Linguista</strong> for ativado, os jogadores com palavras ativas podem avaliar subjetivamente sua própria dica sem revelar conteúdo (ex.: <em>“minha dica é muito boa”</em>, <em>“mais ou menos”</em> ou <em>“ajuda pouco”</em>) para que o time escolha qual tema abrir. <strong>Em caso de impasse, o jogador ativo</strong> (quem falhou a ação ou ativou o Linguista) <strong>bate o martelo</strong>.</li>
+  </ul>
+
+  <!-- SEÇÃO 6 -->
+
+  <h2>6. Trilha de Sinal, Dicas e Especialistas</h2>
+
+  <h3>Penalidades, Custos e Recuperação</h3>
+  <table>
+    <thead>
+      <tr>
+        <th>Situação</th>
+        <th class="center">Efeito na Trilha de Sinal</th>
+        <th>Observação</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>Varredura</strong> falhada</td>
+        <td class="center"><strong>perde 1 espaço</strong></td>
+        <td>Nenhum cubo colocado por nenhum jogador.</td>
+      </tr>
+      <tr>
+        <td><strong>Sintonizar</strong> falhado</td>
+        <td class="center"><strong>perde 1 espaço</strong></td>
+        <td>A letra indicada não está naquela posição exata.</td>
+      </tr>
+      <tr>
+        <td><strong>Decodificar</strong> falhado</td>
+        <td class="center"><strong>perde 2 espaços</strong></td>
+        <td>Penalidade crítica por palavra incorreta.</td>
+      </tr>
+      <tr>
+        <td><strong>Coringa de Vogal</strong> (<code>? VOGAL</code>)</td>
+        <td class="center"><strong>perde 1 espaço</strong></td>
+        <td>Custo fixo ao baixar (perde mais 1 se 0 cubos colocados).</td>
+      </tr>
+      <tr>
+        <td><strong>Decodificar</strong> com sucesso</td>
+        <td class="center"><strong>recupera 1 espaço</strong></td>
+        <td>Restaura estabilidade (respeita o teto inicial).</td>
+      </tr>
+      <tr>
+        <td><strong>Oficial de Segurança</strong></td>
+        <td class="center"><strong>recupera 1 espaço</strong></td>
+        <td>Habilidade única (respeita o teto inicial).</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <ul>
+    <li><strong>Teto da Trilha de Sinal:</strong> Ao recuar o Marcador de Sinal (por <em>Decodificar</em> ou <em>Oficial de Segurança</em>), ele <strong>nunca pode ultrapassar a posição inicial da dificuldade escolhida</strong> (8 no Fácil, 6 no Médio, 4 no Difícil).</li>
+    <li><strong>Remoção das Lâmpadas (Dicas):</strong> Sempre que o Marcador de Sinal <strong>parar ou ultrapassar</strong> um espaço com Marcador de Dica, <strong>remova-o do tabuleiro</strong> imediatamente e revele o tema da carta de 1 jogador com palavra ativa <em>(com a avaliação subjetiva da Seção 5)</em>. Uma lâmpada removida <strong>não dispara novamente</strong> se o sinal recuar e voltar a passar por ali.</li>
+    <li><strong>Especialistas (Ação Livre vs. Permanente):</strong> Habilidades de <strong>Uso Único</strong> podem ser acionadas a qualquer momento da rodada (ou junto da ação principal indicada), sem consumir sua ação do turno — após usar, <strong>vire a carta para baixo</strong>. Cartas com selo <strong>Permanente</strong> ficam ativas e viradas para cima o jogo inteiro.</li>
+  </ul>
+
+  <h2>7. Fim de Jogo</h2>
+  <ul>
+    <li><strong>Vitória:</strong> A equipe vence imediatamente assim que a <strong>última Palavra Secreta</strong> em jogo for decodificada com sucesso, desde que o Marcador de Sinal não tenha alcançado o espaço “Sinal Perdido”.</li>
+    <li><strong>Derrota:</strong> Se o Marcador de Sinal alcançar o espaço terminal <strong>“Sinal Perdido”</strong>, a transmissão colapsa por completo e a equipe inteira perde.</li>
+  </ul>
+
+  <div class="page-break"></div>
+  <h2>8. Exemplo de Partida (Passo a Passo)</h2>
+  <p>Partida com <strong>3 jogadores</strong> (<strong>Ana</strong>, <strong>Bruno</strong> e <strong>Carla</strong>) na dificuldade <strong>Média</strong> (Sinal no <strong>6</strong>, lâmpadas no <strong>4</strong> e <strong>2</strong>, megafone riscado cobrindo o <strong>2</strong> e <strong>5 slots</strong> de Varredura ativos):</p>
+  <ul>
+    <li><strong>Ana (azuis):</strong> <code>AREIA</code> (5 letras) — Suporte: <code>_ R _ _ _ ■</code> <em>(delimitador preto no espaço 6)</em></li>
+    <li><strong>Bruno (amarelos):</strong> <code>TATAME</code> (6 letras) — Suporte: <code>_ _ _ _ M _ ■</code> <em>(delimitador preto no espaço 7)</em></li>
+    <li><strong>Carla (vermelhos):</strong> <code>POESIA</code> (6 letras) — Suporte: <code>_ _ _ S _ _ ■</code> <em>(delimitador preto no espaço 7)</em></li>
+  </ul>
+
+  <div class="turn-box">
+    <strong>Turno 1 — Ana executa VARREDURA (Sucesso):</strong> Ana baixa a carta <code>A</code> em um slot livre. Todos marcam apenas as <strong>letras ainda não reveladas</strong>: Ana coloca <strong>2 cubos azuis</strong>, Bruno coloca <strong>2 cubos amarelos</strong> e Carla coloca <strong>1 cubo vermelho</strong>. Como houve cubos, o sinal segue no <strong>6</strong>. Ana compra 1 carta para voltar a 3 cartas na mão.
+  </div>
+  <div class="turn-box">
+    <strong>Turno 2 — Bruno executa SINTONIZAR (Sucesso + Remoção de Cubo):</strong> Analisando <code>_ R _ _ _ ■</code>, Bruno aponta a posição 1 de Ana e diz: <em>“Acredito que a posição 1 da Ana seja a letra <strong>A</strong>”</em>. Ana confirma, encaixa <code>A</code> na posição 1 (<code>A R _ _ _ ■</code>) e <strong>remove 1 cubo azul</strong> da carta <code>A</code> no tabuleiro — restando apenas 1 cubo azul ali! O sinal segue no <strong>6</strong>.
+  </div>
+  <div class="turn-box">
+    <strong>Turno 3 — Carla executa DECODIFICAR (Falha + Dica Temática):</strong> Carla arrisca: <em>“Ana, sua palavra é <strong>ARARA</strong>?”</em>. Ana nega. O Marcador de Sinal avança <strong>2 espaços</strong> (do <strong>6</strong> para o <strong>4</strong>). O Marcador de Dica no espaço <strong>4</strong> é <strong>removido do tabuleiro</strong>. Avaliando subjetivamente seus temas, Ana diz <em>“a minha é muito boa”</em>, Bruno diz <em>“mais ou menos”</em> e Carla <em>“ajuda pouco”</em>. Carla (que falhou a ação) bate o martelo e escolhe Ana, que lê seu tema: <strong>“PRAIA”</strong>.
+  </div>
+  <div class="turn-box">
+    <strong>Turno 4 — Bruno executa DECODIFICAR (Sucesso + Recuperação):</strong> Com o tema <strong>“PRAIA”</strong>, a base <code>A R _ _ _ ■</code> e <strong>1 cubo azul restante</strong> em <code>A</code>, Bruno acerta: <em>“Ana, sua palavra é <strong>AREIA</strong>!”</em>. Ana revela a carta, completa <code>A R E I A ■</code>, retira o último cubo azul da Varredura e o sinal <strong>recua 1 espaço</strong> (do <strong>4</strong> para o <strong>5</strong>). Ana segue ajudando a equipe a decifrar Bruno e Carla!
+  </div>
+
+  <h2>9. Apêndice: Os 8 Especialistas</h2>
+  <table class="small-grid">
+    <thead>
+      <tr>
+        <th style="width:22%;">Especialista</th>
+        <th style="width:13%;" class="center">Tipo</th>
+        <th style="width:65%;">Habilidade e Esclarecimentos</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>Estrategista</strong></td>
+        <td class="center"><span class="tag-perm">Permanente</span></td>
+        <td>Seu limite de <strong>cartas na mão</strong> aumenta em <strong>+1</strong>. Ao repor a mão no final do seu turno, compre até atingir seu novo limite.</td>
+      </tr>
+      <tr>
+        <td><strong>Técnico</strong></td>
+        <td class="center"><span class="tag-once">Uso Único</span></td>
+        <td>Ao realizar uma ação de <strong>Varredura</strong>, jogue <strong>duas cartas</strong> no tabuleiro em vez de uma. <em>(Todos marcam ambas normalmente. Se pelo menos 1 cubo for colocado em qualquer uma das duas, há sucesso; só falha — avançando 1 espaço — se nenhuma das duas receber cubos.)</em></td>
+      </tr>
+      <tr>
+        <td><strong>Validador</strong></td>
+        <td class="center"><span class="tag-once">Uso Único</span></td>
+        <td>Ao realizar uma ação de <strong>Sintonizar</strong>, indique <strong>duas posições</strong> para a mesma letra. <em>(Se acertar pelo menos 1 posição, há sucesso, a letra é encaixada e os cubos correspondentes são removidos. Só falha — avançando 1 espaço — se errar ambas.)</em></td>
+      </tr>
+      <tr>
+        <td><strong>Detectora</strong></td>
+        <td class="center"><span class="tag-once">Uso Único</span></td>
+        <td>Escolha um outro jogador, descubra quantas <strong>vogais</strong> há na palavra dele e ele marca com a mini carta <code>VOGAL</code> uma posição vazia do suporte dele que seja uma vogal.</td>
+      </tr>
+      <tr>
+        <td><strong>Decifradora de Padrões</strong></td>
+        <td class="center"><span class="tag-once">Uso Único</span></td>
+        <td>Escolha <strong>1 posição numerada</strong>. Todos os outros jogadores com essa posição vazia encaixam nela a mini carta <code>VOGAL</code> ou <code>CONSOANTE</code> correspondente.</td>
+      </tr>
+      <tr>
+        <td><strong>Espiã</strong></td>
+        <td class="center"><span class="tag-once">Uso Único</span></td>
+        <td>Escolha um outro jogador e ele deve <strong>revelar (falando)</strong> uma <strong>letra ainda não revelada</strong> da própria palavra.</td>
+      </tr>
+      <tr>
+        <td><strong>Linguista</strong></td>
+        <td class="center"><span class="tag-once">Uso Único</span></td>
+        <td>Escolha um outro jogador e revele a <strong>dica</strong> (tema) da palavra dele. <em>(Aplica-se a mesma avaliação subjetiva das Dicas Temáticas; o próprio Linguista bate o martelo em caso de impasse.)</em></td>
+      </tr>
+      <tr>
+        <td><strong>Oficial de Segurança</strong></td>
+        <td class="center"><span class="tag-once">Uso Único</span></td>
+        <td>Recue <strong>1 espaço</strong> na <strong>Trilha de Sinal</strong> <em>(respeitando o teto da dificuldade escolhida)</em>.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="footer-credits">
+    <div><strong>Game Designer:</strong> Ênyo Saldanha &nbsp;|&nbsp; <strong>Contato:</strong> enyosaldanha@gmail.com &nbsp;|&nbsp; (31) 98662-8404</div>
+    <div>INTERCEPTE — Manual de Regras <strong>v2.0</strong></div>
+  </div>
+
+</body>
+</html>
+
+

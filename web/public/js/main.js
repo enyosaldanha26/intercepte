@@ -1,0 +1,1076 @@
+import { renderBoard } from './board.js';
+import { renderOpponents, renderMyRacks } from './racks.js';
+import {
+  closeModal,
+  showHelpModal,
+  showSpecialistZoomModal,
+  showWildVowelModal,
+  showDecodeModal,
+  showSpecialistActivateModal,
+  showPendingActionModal,
+  showEndgameModal
+} from './modals.js';
+import { isMuted, toggleMute, playSfx } from './sound.js';
+
+const STORAGE_KEY = 'intercepte_session_v2';
+
+const socket = io();
+let meta = null;
+let rawSnapshot = null; // full payload from server (includes localViews if mode==='local')
+let localViewerId = 'P1';
+let hotseatEnabled = false;
+let lastChatCount = 0;
+let lastEndedKey = null;
+let lastPendingKey = null;
+let lastEventsSig = null;
+
+const uiState = {
+  actionMode: null, // 'varredura' | 'sintonizar' | 'decodificar'
+  pendingSlotPick: null, // { cardId, chosenVowel?, isTecnicoQueue?, stepIndex?, reservedSlots?, plays? }
+  tecnicoMode: false,
+  tecnicoSelected: [], // [{ cardId, chosenVowel? }]
+  tuneState: null, // { targetRackId, letter, positions: [], useValidador: false }
+  hiddenSecrets: {}
+};
+
+// --- Helpers ---
+function $(id) {
+  return document.getElementById(id);
+}
+
+function showToast(message, type = 'info') {
+  const container = $('toast-container');
+  const el = document.createElement('div');
+  el.className = `toast ${type}`;
+  el.textContent = message;
+  container.appendChild(el);
+  setTimeout(() => el.remove(), 3400);
+}
+
+function saveSession(data) {
+  if (!data) {
+    localStorage.removeItem(STORAGE_KEY);
+    return;
+  }
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+}
+
+function loadSession() {
+  try {
+    return JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+  } catch {
+    return null;
+  }
+}
+
+function getActiveSnapshot() {
+  if (!rawSnapshot) return null;
+  if (rawSnapshot.mode === 'local' && rawSnapshot.localViews) {
+    return rawSnapshot.localViews[localViewerId] || rawSnapshot.localViews['P1'] || rawSnapshot;
+  }
+  return rawSnapshot;
+}
+
+function getCurrentViewerId() {
+  const snap = getActiveSnapshot();
+  return snap ? snap.youId : null;
+}
+
+function getSpecById(id) {
+  return meta?.specialists.find((s) => s.id === id) || null;
+}
+
+function emitAction(eventName, payload = {}) {
+  const snap = getActiveSnapshot();
+  const body = { ...payload };
+  if (snap && snap.mode === 'local') {
+    body.asPlayerId = localViewerId;
+  }
+  return new Promise((resolve) => {
+    socket.emit(eventName, body, (res) => {
+      if (!res?.ok && res?.error) {
+        showToast(res.error, 'error');
+        playSfx('fail');
+      }
+      resolve(res);
+    });
+  });
+}
+
+function clearInteractiveModes() {
+  uiState.actionMode = null;
+  uiState.pendingSlotPick = null;
+  uiState.tecnicoMode = false;
+  uiState.tecnicoSelected = [];
+  uiState.tuneState = null;
+}
+
+function switchScreen(screenId) {
+  ['screen-home', 'screen-lobby', 'screen-game'].forEach((id) => {
+    $(id).classList.toggle('hidden', id !== screenId);
+  });
+}
+
+function copyInviteLink(code) {
+  const url = `${window.location.origin}${window.location.pathname}?room=${code}`;
+  if (navigator.clipboard?.writeText) {
+    navigator.clipboard.writeText(url).then(() => showToast(`Link copiado! Sala ${code}`));
+  } else {
+    prompt('Copie o link da sala:', url);
+  }
+}
+
+function setLocalViewer(playerId, { forceShield = false } = {}) {
+  if (!rawSnapshot || rawSnapshot.mode !== 'local') return;
+  if (playerId === localViewerId && !forceShield) return;
+  clearInteractiveModes();
+  localViewerId = playerId;
+  if (hotseatEnabled) {
+    const p = rawSnapshot.lobbyPlayers.find((x) => x.id === playerId);
+    $('shield-title').textContent = `Passe o aparelho para ${p ? p.name : playerId}`;
+    $('hotseat-shield').classList.remove('hidden');
+  }
+  renderAll();
+}
+
+// --- Initialize Metadata & Events ---
+async function init() {
+  const res = await fetch('/api/meta');
+  meta = await res.json();
+
+  setupHomeUI();
+  setupLobbyUI();
+  setupGameUI();
+  updateSoundBtn();
+
+  // Check URL invite code ?room=XXXX
+  const params = new URLSearchParams(window.location.search);
+  const urlRoom = params.get('room');
+  if (urlRoom) {
+    $('join-code').value = urlRoom.toUpperCase().slice(0, 5);
+  }
+
+  // Try auto-reconnection from localStorage (skip if URL explicitly invites to a different room)
+  const saved = loadSession();
+  if (saved && saved.code && saved.sessionToken && (!urlRoom || urlRoom.toUpperCase() === saved.code)) {
+    if (saved.mode === 'local') {
+      socket.emit('room:reconnect_local', saved, (ack) => {
+        if (!ack?.ok) saveSession(null);
+      });
+    } else {
+      socket.emit('room:join', saved, (ack) => {
+        if (!ack?.ok) saveSession(null);
+      });
+    }
+  }
+}
+
+function updateSoundBtn() {
+  $('btn-toggle-sound').textContent = isMuted() ? '🔇' : '🔊';
+}
+
+function setupHomeUI() {
+  // Tabs
+  document.querySelectorAll('.tab-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.tab-btn').forEach((b) => {
+        b.classList.toggle('active', b === btn);
+        b.setAttribute('aria-selected', b === btn ? 'true' : 'false');
+      });
+      const tab = btn.getAttribute('data-tab');
+      $('tab-online').classList.toggle('active', tab === 'online');
+      $('tab-local').classList.toggle('active', tab === 'local');
+    });
+  });
+
+  // Restore last player name
+  const lastName = localStorage.getItem('intercepte_player_name');
+  if (lastName) $('online-name').value = lastName;
+
+  $('btn-create-online').addEventListener('click', () => {
+    const playerName = $('online-name').value.trim() || 'Agente 1';
+    localStorage.setItem('intercepte_player_name', playerName);
+    socket.emit(
+      'room:create_online',
+      {
+        playerName,
+        difficulty: $('online-diff').value,
+        colorBand: $('online-band').value
+      },
+      (res) => {
+        if (!res?.ok) return showToast(res?.error || 'Erro ao criar sala.', 'error');
+        saveSession({ code: res.code, playerId: res.playerId, sessionToken: res.sessionToken, mode: 'online' });
+        showToast(`Sala ${res.code} criada! Compartilhe o link com sua equipe.`);
+      }
+    );
+  });
+
+  $('btn-join-online').addEventListener('click', () => {
+    const code = $('join-code').value.trim().toUpperCase();
+    if (!code) return showToast('Digite o código da sala.', 'warn');
+    const playerName = $('online-name').value.trim() || 'Agente';
+    localStorage.setItem('intercepte_player_name', playerName);
+    socket.emit('room:join', { code, playerName }, (res) => {
+      if (!res?.ok) return showToast(res?.error || 'Erro ao entrar na sala.', 'error');
+      saveSession({ code: res.code, playerId: res.playerId, sessionToken: res.sessionToken, mode: 'online' });
+      showToast(`Conectado à sala ${res.code}!`);
+    });
+  });
+
+  $('join-code').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') $('btn-join-online').click();
+  });
+
+  // Local mode dynamic player inputs
+  function rebuildLocalInputs() {
+    const count = Number($('local-count').value);
+    const manual = $('local-spec-mode').value === 'manual';
+    const list = $('local-players-list');
+    const defaultNames = ['Ana', 'Bruno', 'Carla', 'Diego', 'Elena', 'Fábio'];
+    const oldValues = Array.from(list.querySelectorAll('input')).map((el) => el.value);
+    const oldSpecs = Array.from(list.querySelectorAll('select')).map((el) => el.value);
+
+    list.innerHTML = '';
+    for (let i = 0; i < count; i++) {
+      const row = document.createElement('div');
+      row.className = 'local-player-row';
+      const color = meta.playerColors[i];
+      const nameVal = oldValues[i] || defaultNames[i] || `Agente ${i + 1}`;
+      let html = `
+        <div style="display:flex;align-items:center;gap:6px;font-size:0.76rem;font-weight:700;color:#94b8a6;">
+          <span class="rack-color-cube" style="width:12px;height:12px;background:${color.hex};"></span>
+          <span>Agente ${i + 1}</span>
+        </div>
+        <input type="text" data-local-name="${i}" maxlength="20" value="${nameVal}" placeholder="Nome" />
+      `;
+      if (manual) {
+        const opts = meta.specialists
+          .map((s) => `<option value="${s.id}" ${(oldSpecs[i] || meta.specialists[i].id) === s.id ? 'selected' : ''}>${s.name}</option>`)
+          .join('');
+        html += `<select data-local-spec="${i}">${opts}</select>`;
+      }
+      row.innerHTML = html;
+      list.appendChild(row);
+    }
+  }
+
+  $('local-count').addEventListener('change', rebuildLocalInputs);
+  $('local-spec-mode').addEventListener('change', rebuildLocalInputs);
+  rebuildLocalInputs();
+
+  $('btn-create-local').addEventListener('click', () => {
+    const playerNames = Array.from(document.querySelectorAll('[data-local-name]')).map((el) => el.value.trim());
+    const specialistMode = $('local-spec-mode').value;
+    const specialistIds =
+      specialistMode === 'manual'
+        ? Array.from(document.querySelectorAll('[data-local-spec]')).map((el) => el.value)
+        : [];
+    socket.emit(
+      'room:create_local',
+      {
+        playerNames,
+        difficulty: $('local-diff').value,
+        colorBand: $('local-band').value,
+        specialistMode,
+        specialistIds
+      },
+      (res) => {
+        if (!res?.ok) return showToast(res?.error || 'Erro ao iniciar partida local.', 'error');
+        localViewerId = 'P1';
+        saveSession({ code: res.code, playerId: 'P1', sessionToken: res.sessionToken, mode: 'local' });
+        showToast('Partida local iniciada! Revele 1 letra inicial em cada suporte.');
+      }
+    );
+  });
+
+  $('btn-home-help').addEventListener('click', showHelpModal);
+}
+
+function setupLobbyUI() {
+  $('btn-copy-link').addEventListener('click', () => {
+    if (rawSnapshot) copyInviteLink(rawSnapshot.code);
+  });
+  $('btn-leave-lobby').addEventListener('click', () => {
+    socket.emit('room:leave', {}, () => {
+      saveSession(null);
+      rawSnapshot = null;
+      switchScreen('screen-home');
+    });
+  });
+
+  const pushSettings = () => {
+    socket.emit(
+      'lobby:settings',
+      {
+        difficulty: $('lobby-diff').value,
+        colorBand: $('lobby-band').value,
+        specialistMode: $('lobby-spec-mode').value
+      },
+      (res) => {
+        if (!res?.ok && res?.error) showToast(res.error, 'error');
+      }
+    );
+  };
+  $('lobby-diff').addEventListener('change', pushSettings);
+  $('lobby-band').addEventListener('change', pushSettings);
+  $('lobby-spec-mode').addEventListener('change', pushSettings);
+
+  $('lobby-my-spec').addEventListener('change', () => {
+    socket.emit('lobby:specialist', { specialistId: $('lobby-my-spec').value || null }, (res) => {
+      if (!res?.ok && res?.error) showToast(res.error, 'error');
+    });
+  });
+
+  $('btn-start-game').addEventListener('click', () => {
+    socket.emit('game:start', {}, (res) => {
+      if (!res?.ok && res?.error) showToast(res.error, 'error');
+    });
+  });
+}
+
+function setupGameUI() {
+  $('hud-room-code').addEventListener('click', () => {
+    if (rawSnapshot) copyInviteLink(rawSnapshot.code);
+  });
+
+  $('btn-toggle-sound').addEventListener('click', () => {
+    toggleMute();
+    updateSoundBtn();
+  });
+
+  $('btn-open-help').addEventListener('click', showHelpModal);
+
+  $('btn-toggle-drawer').addEventListener('click', () => {
+    $('side-drawer').classList.toggle('collapsed');
+    $('chat-unread').classList.add('hidden');
+  });
+  $('btn-close-drawer').addEventListener('click', () => {
+    $('side-drawer').classList.add('collapsed');
+  });
+
+  document.querySelectorAll('.drawer-tab').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.drawer-tab').forEach((b) => b.classList.toggle('active', b === btn));
+      const tab = btn.getAttribute('data-drawer');
+      $('drawer-log').classList.toggle('active', tab === 'log');
+      $('drawer-chat').classList.toggle('active', tab === 'chat');
+      if (tab === 'chat') $('chat-unread').classList.add('hidden');
+    });
+  });
+
+  $('chat-form').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const text = $('chat-input').value.trim();
+    if (!text) return;
+    socket.emit('chat:send', { text, asPlayerId: rawSnapshot?.mode === 'local' ? localViewerId : undefined }, (res) => {
+      if (!res?.ok && res?.error) showToast(res.error, 'error');
+      else $('chat-input').value = '';
+    });
+  });
+
+  $('btn-exit-game').addEventListener('click', () => {
+    if (!confirm('Sair desta partida e voltar à tela inicial?')) return;
+    socket.emit('room:leave', {}, () => {
+      saveSession(null);
+      rawSnapshot = null;
+      clearInteractiveModes();
+      closeModal();
+      switchScreen('screen-home');
+    });
+  });
+
+  $('toggle-hotseat').addEventListener('change', (e) => {
+    hotseatEnabled = e.target.checked;
+  });
+
+  $('btn-shield-reveal').addEventListener('click', () => {
+    $('hotseat-shield').classList.add('hidden');
+  });
+
+  // Técnico controls
+  $('btn-tecnico-mode').addEventListener('click', () => {
+    clearInteractiveModes();
+    uiState.actionMode = 'varredura';
+    uiState.tecnicoMode = true;
+    uiState.tecnicoSelected = [];
+    renderAll();
+  });
+  $('btn-tecnico-cancel').addEventListener('click', () => {
+    clearInteractiveModes();
+    renderAll();
+  });
+
+  // Collapse side drawer by default on narrow mobile screens
+  if (window.innerWidth <= 980) {
+    $('side-drawer').classList.add('collapsed');
+  }
+}
+
+// --- Socket Updates ---
+socket.on('room:state', (payload) => {
+  rawSnapshot = payload;
+  if (payload.mode === 'local' && payload.localViews && !payload.localViews[localViewerId]) {
+    localViewerId = 'P1';
+  }
+  handleEventsAudio(payload.events || []);
+  renderAll();
+});
+
+socket.on('disconnect', () => {
+  showToast('Conexão perdida — tentando reconectar...', 'warn');
+});
+
+function handleEventsAudio(events) {
+  if (!events || events.length === 0) return;
+  const sig = JSON.stringify(events);
+  if (sig === lastEventsSig) return;
+  lastEventsSig = sig;
+
+  for (const ev of events) {
+    if (ev.type === 'victory') playSfx('victory');
+    else if (ev.type === 'defeat') playSfx('defeat');
+    else if (ev.type === 'emergency_opened') {
+      playSfx('emergency');
+      showToast('🚨 Canal de Emergência ABERTO! Deduções liberadas!', 'warn');
+    } else if (ev.type === 'lamp_triggered') playSfx('lamp');
+    else if (ev.type === 'action_failed') playSfx('fail');
+    else if (ev.type === 'decode_success' || ev.type === 'tune_success') playSfx('success');
+    else if (ev.type === 'scan_played') playSfx('scan');
+  }
+}
+
+// --- Master Render ---
+function renderAll() {
+  const snap = getActiveSnapshot();
+  if (!snap || !meta) return;
+
+  if (!snap.game) {
+    lastEndedKey = null;
+    lastPendingKey = null;
+    switchScreen('screen-lobby');
+    renderLobby(snap);
+    return;
+  }
+
+  switchScreen('screen-game');
+  renderGame(snap);
+}
+
+function renderLobby(snap) {
+  const isHost = snap.hostId === snap.youId;
+  $('lobby-code').textContent = snap.code;
+  $('lobby-player-count').textContent = snap.lobbyPlayers.length;
+
+  const list = $('lobby-players');
+  list.innerHTML = '';
+  snap.lobbyPlayers.forEach((p, idx) => {
+    const color = meta.playerColors[idx] || meta.playerColors[0];
+    const spec = p.specialistId ? getSpecById(p.specialistId) : null;
+    const li = document.createElement('li');
+    li.className = 'lobby-player-item' + (p.connected ? '' : ' offline');
+    li.innerHTML = `
+      <div style="display:flex;align-items:center;gap:9px;">
+        <span class="rack-color-cube" style="background:${color.hex};"></span>
+        <strong>${p.name}${p.id === snap.youId ? ' (você)' : ''}</strong>
+      </div>
+      <div class="lobby-player-badges">
+        ${snap.settings.specialistMode === 'manual' && spec ? `<span class="pill pill-sm">${spec.name}</span>` : ''}
+        ${p.id === snap.hostId ? `<span class="pill pill-sm" style="color:#fde68a;">Anfitrião</span>` : ''}
+        ${!p.connected ? `<span class="pill pill-sm" style="color:#fecaca;">Offline</span>` : ''}
+      </div>
+    `;
+    list.appendChild(li);
+  });
+
+  $('lobby-diff').value = snap.settings.difficulty;
+  $('lobby-band').value = snap.settings.colorBand;
+  $('lobby-spec-mode').value = snap.settings.specialistMode;
+  $('lobby-diff').disabled = !isHost;
+  $('lobby-band').disabled = !isHost;
+  $('lobby-spec-mode').disabled = !isHost;
+
+  const specPicker = $('lobby-spec-picker');
+  if (snap.settings.specialistMode === 'manual') {
+    specPicker.classList.remove('hidden');
+    const me = snap.lobbyPlayers.find((p) => p.id === snap.youId);
+    const takenByOthers = new Set(
+      snap.lobbyPlayers.filter((p) => p.id !== snap.youId && p.specialistId).map((p) => p.specialistId)
+    );
+    const sel = $('lobby-my-spec');
+    sel.innerHTML = `<option value="">(Aleatório)</option>` + meta.specialists
+      .map((s) => `<option value="${s.id}" ${me?.specialistId === s.id ? 'selected' : ''} ${takenByOthers.has(s.id) ? 'disabled' : ''}>${s.name}</option>`)
+      .join('');
+  } else {
+    specPicker.classList.add('hidden');
+  }
+
+  const startBtn = $('btn-start-game');
+  const waitMsg = $('lobby-wait-msg');
+  if (isHost) {
+    startBtn.classList.remove('hidden');
+    startBtn.disabled = snap.lobbyPlayers.length < 2;
+    waitMsg.textContent = snap.lobbyPlayers.length < 2 ? 'Aguardando pelo menos mais 1 agente entrar...' : 'Pronto para iniciar!';
+  } else {
+    startBtn.classList.add('hidden');
+    waitMsg.textContent = 'Aguardando o anfitrião iniciar a operação...';
+  }
+}
+
+function renderGame(snap) {
+  const game = snap.game;
+  const viewerId = snap.youId;
+  const isLocal = snap.mode === 'local';
+  const isHost = snap.hostId === viewerId || isLocal;
+  const me = game.players.find((p) => p.id === viewerId);
+  const activePlayer = game.players.find((p) => p.id === game.activePlayerId);
+  const isMyTurn = game.phase === 'playing' && !game.pendingAction && game.activePlayerId === viewerId;
+
+  // Topbar
+  $('hud-room-code').textContent = isLocal ? `Local • ${snap.code}` : `Sala ${snap.code}`;
+  $('hud-turn').textContent = game.phase === 'setup_reveal' ? 'Preparação' : `Turno ${game.turnNumber}`;
+  const commEl = $('hud-comm');
+  if (game.emergencyChannelOpen) {
+    commEl.textContent = '📢 Canal de Emergência';
+    commEl.classList.add('open');
+  } else {
+    commEl.textContent = '🔇 Sinal Restrito';
+    commEl.classList.remove('open');
+  }
+
+  const statusBanner = $('hud-status-banner');
+  if (game.phase === 'setup_reveal') {
+    const remaining = game.racks.filter((r) => !r.initialRevealed).length;
+    statusBanner.textContent = `Aguardando revelação inicial (${remaining} suporte(s))`;
+  } else if (game.phase === 'playing') {
+    statusBanner.textContent = isMyTurn
+      ? '⚡ É A SUA VEZ!'
+      : `Vez de ${activePlayer ? activePlayer.name : '...'}`;
+  } else if (game.phase === 'won') {
+    statusBanner.textContent = '🏆 Vitória da Equipe!';
+  } else {
+    statusBanner.textContent = '📡 Sinal Perdido';
+  }
+
+  // Local mode switcher bar
+  const switcher = $('local-switcher-bar');
+  if (isLocal) {
+    switcher.classList.remove('hidden');
+    const btns = $('local-switcher-buttons');
+    btns.innerHTML = '';
+    game.players.forEach((p, idx) => {
+      const color = meta.playerColors[idx] || meta.playerColors[0];
+      const b = document.createElement('button');
+      b.className = 'switch-btn' + (p.id === viewerId ? ' active' : '') + (p.id === game.activePlayerId && game.phase === 'playing' ? ' is-turn' : '');
+      b.innerHTML = `<span style="display:inline-block;width:8px;height:8px;border-radius:2px;background:${color.hex};margin-right:5px;"></span>${p.name}`;
+      b.addEventListener('click', () => setLocalViewer(p.id));
+      btns.appendChild(b);
+    });
+  } else {
+    switcher.classList.add('hidden');
+  }
+
+  // Phase / Pending Action Banner
+  const phaseBanner = $('phase-banner');
+  if (uiState.pendingSlotPick) {
+    phaseBanner.classList.remove('hidden', 'danger');
+    const slotLabel = uiState.pendingSlotPick.isTecnicoQueue
+      ? `TÉCNICO (${uiState.pendingSlotPick.stepIndex + 1}/2): `
+      : '';
+    const hasEmpty = game.scanSlots.some(
+      (s, idx) => s === null && !(uiState.pendingSlotPick.reservedSlots || []).includes(idx)
+    );
+    phaseBanner.innerHTML = `
+      <span>${slotLabel}Clique em um espaço ${hasEmpty ? '<strong>LIVRE</strong>' : '<strong>(para substituir/descartar)</strong>'} na área de Varredura do tabuleiro.</span>
+      <button class="btn btn-ghost btn-xs" id="btn-cancel-slot-pick">Cancelar</button>
+    `;
+    $('btn-cancel-slot-pick').addEventListener('click', () => {
+      clearInteractiveModes();
+      renderAll();
+    });
+  } else if (game.phase === 'setup_reveal') {
+    const myPending = game.racks.filter((r) => r.ownerId === viewerId && !r.initialRevealed);
+    phaseBanner.classList.remove('hidden', 'danger');
+    if (myPending.length > 0) {
+      phaseBanner.innerHTML = `<span>🎯 <strong>Preparação:</strong> Clique em 1 posição da sua palavra para revelar sua letra inicial (a 1ª posição não vale).</span>`;
+    } else {
+      const waitingRack = game.racks.find((r) => !r.initialRevealed);
+      const waitingName = waitingRack ? game.players.find((p) => p.id === waitingRack.ownerId)?.name : '';
+      phaseBanner.innerHTML = `
+        <span>⏳ Aguardando ${waitingName || 'colegas'} revelar a letra inicial...</span>
+        ${isLocal && waitingRack ? `<button class="btn btn-amber btn-xs" id="btn-jump-waiting">Ver como ${waitingName}</button>` : ''}
+      `;
+      if (isLocal && waitingRack) {
+        $('btn-jump-waiting')?.addEventListener('click', () => setLocalViewer(waitingRack.ownerId));
+      }
+    }
+  } else if (game.pendingAction) {
+    const p = game.pendingAction;
+    phaseBanner.classList.remove('hidden');
+    phaseBanner.classList.add('danger');
+    let text = 'Decisão pendente...';
+    let jumpId = null;
+    if (p.type === 'choose_hint') {
+      text = `💡 Escolha de Dica Temática em andamento!`;
+      if (isLocal && viewerId !== p.deciderId) jumpId = p.deciderId;
+    } else if (p.type === 'detectora_pick') {
+      const targetName = game.players.find((x) => x.id === p.responderId)?.name || 'agente';
+      text = `📡 Aguardando ${targetName} marcar uma posição de VOGAL (Detectora).`;
+      if (isLocal && viewerId !== p.responderId) jumpId = p.responderId;
+    } else if (p.type === 'espia_pick') {
+      const targetName = game.players.find((x) => x.id === p.responderId)?.name || 'agente';
+      text = `🕵 Aguardando ${targetName} revelar uma letra oculta (Espiã).`;
+      if (isLocal && viewerId !== p.responderId) jumpId = p.responderId;
+    }
+    phaseBanner.innerHTML = `
+      <span>${text}</span>
+      ${jumpId ? `<button class="btn btn-amber btn-xs" id="btn-jump-pending">Responder agora</button>` : ''}
+    `;
+    if (jumpId) {
+      $('btn-jump-pending')?.addEventListener('click', () => setLocalViewer(jumpId));
+    }
+  } else {
+    phaseBanner.classList.add('hidden');
+  }
+
+  if (!isMyTurn) uiState.actionMode = null;
+  renderActionBar(game, me, viewerId, isMyTurn);
+
+  // Board metadata bar
+  $('meta-signal').textContent = `${game.signal} / ${game.signalCeiling}`;
+  $('meta-band').textContent = meta.colorBands[game.colorBand]?.name || game.colorBand;
+  $('meta-deck').textContent = `${game.deckCount} carta(s)`;
+  $('meta-discard').textContent = game.discardCount;
+  const wildEl = $('meta-wild-vowels');
+  if (game.activatedWildVowels.length > 0) {
+    wildEl.classList.remove('hidden');
+    wildEl.textContent = `Coringas ativos: ${game.activatedWildVowels.join(', ')}`;
+  } else {
+    wildEl.classList.add('hidden');
+  }
+
+  // Render Board
+  renderBoard($('board-overlays'), game, meta, uiState, {
+    onPickScanSlot: handlePickScanSlot
+  });
+
+  // Render Opponents
+  $('opponents-hint').textContent = isMyTurn
+    && (uiState.actionMode === 'sintonizar' || uiState.actionMode === 'decodificar')
+    ? 'Escolha o terminal de um colega'
+    : '';
+  renderOpponents($('opponents-grid'), game, viewerId, meta, uiState, {
+    onZoomSpecialist: (specId) => showSpecialistZoomModal(getSpecById(specId)),
+    onStartTune: (rackId, firstLetter) => {
+      clearInteractiveModes();
+      uiState.actionMode = 'sintonizar';
+      uiState.tuneState = { targetRackId: rackId, letter: firstLetter, positions: [], useValidador: false };
+      renderAll();
+    },
+    onSelectTuneLetter: (letter) => {
+      if (!uiState.tuneState) return;
+      uiState.tuneState.letter = letter;
+      uiState.tuneState.positions = [];
+      renderAll();
+    },
+    onToggleTunePosition: (rackId, pos) => {
+      if (!uiState.tuneState || uiState.tuneState.targetRackId !== rackId) return;
+      const limit = uiState.tuneState.useValidador ? 2 : 1;
+      const cur = uiState.tuneState.positions;
+      const idx = cur.indexOf(pos);
+      if (idx !== -1) cur.splice(idx, 1);
+      else if (cur.length < limit) cur.push(pos);
+      else {
+        cur.shift();
+        cur.push(pos);
+      }
+      renderAll();
+    },
+    onToggleValidador: () => {
+      if (!uiState.tuneState) return;
+      uiState.tuneState.useValidador = !uiState.tuneState.useValidador;
+      uiState.tuneState.positions = [];
+      renderAll();
+    },
+    onCancelTune: () => {
+      uiState.tuneState = null;
+      renderAll();
+    },
+    onConfirmTune: async () => {
+      const ts = uiState.tuneState;
+      if (!ts) return;
+      const res = await emitAction('action:sintonizar', {
+        targetRackId: ts.targetRackId,
+        letter: ts.letter,
+        positions: ts.positions,
+        useValidador: ts.useValidador
+      });
+      if (res?.ok) {
+        uiState.tuneState = null;
+      }
+    },
+    onOpenDecode: (rackId) => {
+      const rack = game.racks.find((r) => r.id === rackId);
+      if (!rack) return;
+      showDecodeModal(rack, (guess) => {
+        emitAction('action:decodificar', { targetRackId: rackId, guess });
+      });
+    }
+  });
+
+  // Render Dock Header
+  $('dock-turn-badge').classList.toggle('active', isMyTurn);
+  $('dock-agent-name').textContent = `${me?.name || 'Agente'}${isMyTurn ? ' — Seu Turno' : ''}`;
+  $('dock-hand-limit').textContent = `Mão: ${me?.handCount || 0}/${me?.handLimit || 0}`;
+  $('dock-action-hint').textContent = isMyTurn
+    ? 'Escolha sua ação nos botões do topo.'
+    : '';
+
+  // Render My Racks
+  renderMyRacks($('my-racks-container'), game, viewerId, meta, uiState, {
+    onToggleSecret: (rackId) => {
+      uiState.hiddenSecrets[rackId] = !uiState.hiddenSecrets[rackId];
+      renderAll();
+    },
+    onRevealInitial: (rackId, pos) => {
+      emitAction('action:reveal_initial', { rackId, position: pos });
+    }
+  });
+
+  // Render Specialist Panel
+  renderSpecialistPanel(me, game, viewerId);
+
+  // Render Hand Cards
+  renderHand(me, game, isMyTurn);
+
+  // Render Log & Chat
+  renderLog(game.log);
+  renderChat(snap.chat, game.emergencyChannelOpen);
+
+  // Handle Pending Action Modal (only when relevant to viewer)
+  if (game.pendingAction) {
+    const p = game.pendingAction;
+    const isRelevant =
+      (p.type === 'choose_hint' && (p.deciderId === viewerId || p.eligibleRackIds.some((id) => game.racks.find((r) => r.id === id)?.ownerId === viewerId))) ||
+      (p.type === 'detectora_pick' && p.responderId === viewerId) ||
+      (p.type === 'espia_pick' && p.responderId === viewerId);
+    const key = JSON.stringify({ viewerId, p });
+    if (isRelevant && key !== lastPendingKey) {
+      lastPendingKey = key;
+      showPendingActionModal(game, viewerId, {
+        onRateHint: (rackId, rating) => emitAction('action:resolve_pending', { subAction: 'rate_hint', rackId, rating }),
+        onChooseHint: (rackId) => emitAction('action:resolve_pending', { subAction: 'choose_hint', rackId }),
+        onDetectoraPick: (position) => emitAction('action:resolve_pending', { position }),
+        onEspiaPick: (letter) => emitAction('action:resolve_pending', { letter })
+      });
+    } else if (!isRelevant && lastPendingKey) {
+      lastPendingKey = null;
+      closeModal();
+    }
+  } else if (lastPendingKey) {
+    lastPendingKey = null;
+    closeModal();
+  }
+
+  // Handle Endgame Modal
+  if (game.phase === 'won' || game.phase === 'lost') {
+    const endKey = `${game.phase}-${game.endedAt}`;
+    if (endKey !== lastEndedKey) {
+      lastEndedKey = endKey;
+      showEndgameModal(game, {
+        isHost,
+        isLocal,
+        onRestart: () => socket.emit('game:restart', {}, (r) => !r?.ok && showToast(r?.error, 'error')),
+        onReturnLobby: () => socket.emit('game:return_lobby'),
+        onHome: () => {
+          socket.emit('room:leave', {}, () => {
+            saveSession(null);
+            rawSnapshot = null;
+            switchScreen('screen-home');
+          });
+        }
+      });
+    }
+  }
+}
+
+// Rola a tela até a área onde a ação continua
+function focusArea(selector) {
+  requestAnimationFrame(() => document.querySelector(selector)?.scrollIntoView({ block: 'start' }));
+}
+
+function renderActionBar(game, me, viewerId, isMyTurn) {
+  const bar = $('action-bar');
+  bar.innerHTML = '';
+  bar.classList.toggle('hidden', !isMyTurn);
+  if (!isMyTurn) return;
+
+  const targets = game.racks.filter((r) => r.ownerId !== viewerId && !r.decoded);
+  const canTune = targets.some((r) => game.scanSlots.some((s) => s && s.cubes?.[r.id] > 0));
+  const actions = [
+    { id: 'varredura', label: '🔍 Varredura', enabled: (me?.hand?.length || 0) > 0, off: 'Sem cartas na mão', area: '.hand-panel',
+      hint: 'Escolha uma carta da sua mão e depois um espaço no tabuleiro.' },
+    { id: 'sintonizar', label: '🎯 Sintonizar', enabled: canTune, off: 'Nenhum colega tem cubos na Varredura', area: '.opponents-section',
+      hint: 'Escolha o colega, a letra e a posição.' },
+    { id: 'decodificar', label: '🔓 Decodificar', enabled: targets.length > 0, off: 'Não há palavra para decodificar', area: '.opponents-section',
+      hint: 'Escolha o colega e arrisque a palavra inteira.' }
+  ];
+
+  const title = document.createElement('span');
+  title.className = 'action-bar-title';
+  title.textContent = 'Sua ação:';
+  bar.appendChild(title);
+
+  for (const a of actions) {
+    const b = document.createElement('button');
+    b.className = 'action-btn' + (uiState.actionMode === a.id ? ' active' : '');
+    b.textContent = a.label;
+    b.disabled = !a.enabled;
+    b.title = a.enabled ? a.hint : a.off;
+    b.addEventListener('click', () => {
+      clearInteractiveModes();
+      uiState.actionMode = a.id;
+      playSfx('click');
+      renderAll();
+      focusArea(a.area);
+    });
+    bar.appendChild(b);
+  }
+
+  if (game.canPass) {
+    const pass = document.createElement('button');
+    pass.className = 'action-btn';
+    pass.textContent = '⏭ Passar a vez';
+    pass.addEventListener('click', () => emitAction('action:passar'));
+    bar.appendChild(pass);
+  }
+
+  const hint = document.createElement('span');
+  hint.className = 'action-bar-hint';
+  const current = actions.find((a) => a.id === uiState.actionMode);
+  hint.textContent = current ? current.hint : game.canPass ? 'Sem jogada possível: passe a vez.' : 'Escolha uma ação para começar.';
+  bar.appendChild(hint);
+}
+
+function renderSpecialistPanel(me, game, viewerId) {
+  const panel = $('my-specialist-panel');
+  panel.innerHTML = '';
+  if (!me) return;
+  const spec = getSpecById(me.specialistId);
+  if (!spec) return;
+
+  const thumb = document.createElement('div');
+  thumb.className = 'spec-card-thumb' + (me.specialistUsed ? ' used' : '');
+  thumb.title = 'Clique para ampliar a carta';
+  thumb.innerHTML = `
+    <img src="${spec.image}" alt="${spec.name}" />
+    ${spec.permanent ? '<span class="spec-overlay-tag perm">Permanente</span>' : ''}
+    ${me.specialistUsed ? '<span class="spec-overlay-tag used">Usado</span>' : ''}
+  `;
+  thumb.addEventListener('click', () => showSpecialistZoomModal(spec));
+  panel.appendChild(thumb);
+
+  if (spec.timing === 'free' && !me.specialistUsed && game.phase === 'playing' && !game.pendingAction) {
+    const btn = document.createElement('button');
+    btn.className = 'btn btn-amber btn-xs btn-block';
+    btn.textContent = `Ativar ${spec.name.split(' ')[0]}`;
+    if (spec.id === 'oficial' && game.signal >= game.signalCeiling) {
+      btn.disabled = true;
+      btn.title = 'Sinal já está no teto';
+    }
+    btn.addEventListener('click', () => {
+      showSpecialistActivateModal(spec, game, viewerId, (payload) => {
+        emitAction('action:specialist', payload);
+      });
+    });
+    panel.appendChild(btn);
+  }
+}
+
+function renderHand(me, game, isMyTurn) {
+  const container = $('my-hand-cards');
+  container.innerHTML = '';
+  const hand = me?.hand || [];
+
+  const canTecnico =
+    isMyTurn && me?.specialistId === 'tecnico' && !me?.specialistUsed && hand.length >= 2 && !uiState.tecnicoMode;
+  $('btn-tecnico-mode').classList.toggle('hidden', !canTecnico);
+  $('tecnico-bar').classList.toggle('hidden', !uiState.tecnicoMode);
+  if (uiState.tecnicoMode) {
+    $('tecnico-status').textContent = `Técnico: ${uiState.tecnicoSelected.length}/2 cartas selecionadas`;
+  }
+
+  for (const card of hand) {
+    const btn = document.createElement('button');
+    btn.className = 'hand-card';
+    const isSelected =
+      (uiState.pendingSlotPick && uiState.pendingSlotPick.cardId === card.id) ||
+      uiState.tecnicoSelected.some((x) => x.cardId === card.id);
+    if (isSelected) btn.classList.add('selected');
+
+    btn.disabled = !isMyTurn;
+    const imgSrc = card.isWildVowel ? '/assets/cards/WILD.png' : `/assets/cards/${card.letter}.png`;
+    btn.innerHTML = `<img src="${imgSrc}" alt="${card.isWildVowel ? 'Coringa Vogal' : card.letter}" />`;
+
+    btn.addEventListener('click', () => {
+      if (!isMyTurn) return;
+      onClickHandCard(card, game);
+    });
+
+    // Dead vowel rule button
+    if (
+      isMyTurn &&
+      !card.isWildVowel &&
+      game.activatedWildVowels.includes(card.letter) &&
+      !uiState.tecnicoMode
+    ) {
+      const swapBtn = document.createElement('button');
+      swapBtn.className = 'dead-vowel-btn';
+      swapBtn.textContent = '↻ Trocar';
+      swapBtn.title = 'Regra Anti-Carta-Morta (ação livre)';
+      swapBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        emitAction('action:swap_dead_vowel', { cardId: card.id });
+      });
+      btn.appendChild(swapBtn);
+    }
+
+    container.appendChild(btn);
+  }
+}
+
+function onClickHandCard(card, game) {
+  playSfx('click');
+  uiState.actionMode = 'varredura';
+
+  const boardLetters = game.scanSlots.filter(Boolean).map((s) => s.letter);
+
+  // Técnico multi-select mode
+  if (uiState.tecnicoMode) {
+    const existingIdx = uiState.tecnicoSelected.findIndex((x) => x.cardId === card.id);
+    if (existingIdx !== -1) {
+      uiState.tecnicoSelected.splice(existingIdx, 1);
+      renderAll();
+      return;
+    }
+    const pushAndCheck = (chosenVowel = null) => {
+      uiState.tecnicoSelected.push({ cardId: card.id, chosenVowel });
+      if (uiState.tecnicoSelected.length === 2) {
+        uiState.pendingSlotPick = {
+          isTecnicoQueue: true,
+          stepIndex: 0,
+          cardId: uiState.tecnicoSelected[0].cardId,
+          reservedSlots: [],
+          plays: []
+        };
+      }
+      renderAll();
+      if (uiState.pendingSlotPick) focusArea('.board-wrapper');
+    };
+    if (card.isWildVowel) {
+      const alreadyPickedVowels = uiState.tecnicoSelected.map((x) => x.chosenVowel).filter(Boolean);
+      showWildVowelModal([...boardLetters, ...alreadyPickedVowels], (vowel) => pushAndCheck(vowel));
+    } else {
+      pushAndCheck(null);
+    }
+    return;
+  }
+
+  // Normal single-card Varredura
+  if (card.isWildVowel) {
+    // Wait: if board is full, player might replace a slot that currently holds a vowel, so allow all vowels except those in OTHER slots if desired; the server validates accurately!
+    const allSlotsFull = game.scanSlots.every((s) => s !== null);
+    showWildVowelModal(allSlotsFull ? [] : boardLetters, (chosenVowel) => {
+      uiState.pendingSlotPick = { cardId: card.id, chosenVowel };
+      renderAll();
+      focusArea('.board-wrapper');
+    });
+  } else {
+    uiState.pendingSlotPick = { cardId: card.id, chosenVowel: null };
+    renderAll();
+    focusArea('.board-wrapper');
+  }
+}
+
+async function handlePickScanSlot(slotIndex) {
+  const pick = uiState.pendingSlotPick;
+  if (!pick) return;
+
+  if (pick.isTecnicoQueue) {
+    const currentSelection = uiState.tecnicoSelected[pick.stepIndex];
+    pick.plays.push({
+      cardId: currentSelection.cardId,
+      slotIndex,
+      chosenVowel: currentSelection.chosenVowel || undefined
+    });
+    pick.reservedSlots.push(slotIndex);
+
+    if (pick.stepIndex === 0) {
+      pick.stepIndex = 1;
+      pick.cardId = uiState.tecnicoSelected[1].cardId;
+      renderAll();
+      return;
+    }
+
+    const plays = pick.plays;
+    clearInteractiveModes();
+    await emitAction('action:varredura', { plays, useTecnico: true });
+    renderAll();
+    return;
+  }
+
+  const res = await emitAction('action:varredura', {
+    plays: [{ cardId: pick.cardId, slotIndex, chosenVowel: pick.chosenVowel || undefined }],
+    useTecnico: false
+  });
+  if (res?.ok) {
+    clearInteractiveModes();
+  }
+  renderAll();
+}
+
+function renderLog(entries) {
+  const list = $('game-log-list');
+  list.innerHTML = '';
+  for (const e of entries) {
+    const div = document.createElement('div');
+    div.className = `log-entry ${e.type}`;
+    div.textContent = e.message;
+    list.appendChild(div);
+  }
+  list.scrollTop = list.scrollHeight;
+}
+
+function renderChat(messages, emergencyOpen) {
+  const warn = $('chat-comm-warning');
+  if (emergencyOpen) {
+    warn.className = 'chat-warning open';
+    warn.textContent = '📢 Canal de Emergência aberto: deduções e palpites liberados (o dono da palavra continua em silêncio).';
+  } else {
+    warn.className = 'chat-warning';
+    warn.textContent = '🔇 Sinal Restrito: fale apenas sobre estratégia e informações abertas. Nada de deduções ou sobre sua própria palavra!';
+  }
+
+  const list = $('chat-messages');
+  list.innerHTML = '';
+  for (const m of messages || []) {
+    const div = document.createElement('div');
+    div.className = 'chat-msg';
+    const time = new Date(m.ts).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+    div.innerHTML = `<span class="chat-time">${time}</span><strong>${m.playerName}:</strong> `;
+    const span = document.createElement('span');
+    span.textContent = m.text;
+    div.appendChild(span);
+    list.appendChild(div);
+  }
+  list.scrollTop = list.scrollHeight;
+
+  if ((messages?.length || 0) > lastChatCount) {
+    const chatOpen = !$('side-drawer').classList.contains('collapsed') && $('drawer-chat').classList.contains('active');
+    if (!chatOpen && lastChatCount > 0) {
+      $('chat-unread').classList.remove('hidden');
+    }
+    lastChatCount = messages.length;
+  }
+}
+
+init();

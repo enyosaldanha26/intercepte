@@ -1,0 +1,420 @@
+const assert = require('assert');
+const words = require('../server/data/words.json');
+const { VALID_LETTERS, getLampPositions, getInitialHandLimit, getActiveSlotsCount } = require('../server/data/constants');
+const {
+  createGameState,
+  revealInitialLetter,
+  swapDeadVowel,
+  actionVarredura,
+  actionSintonizar,
+  actionDecodificar,
+  actionPassar,
+  activateFreeSpecialist,
+  resolvePendingAction,
+  getClientState,
+  normalizeWord
+} = require('../server/gameEngine');
+
+let passed = 0;
+function test(name, fn) {
+  try {
+    fn();
+    passed++;
+    console.log(`  PASS  ${name}`);
+  } catch (err) {
+    console.error(`  FAIL  ${name}`);
+    console.error(err);
+    process.exitCode = 1;
+  }
+}
+
+function makeDeterministicRng(seed = 42) {
+  let s = seed >>> 0;
+  return () => {
+    s = (s * 1664525 + 1013904223) >>> 0;
+    return s / 0x100000000;
+  };
+}
+
+function finishSetup(state) {
+  for (const r of state.racks) {
+    const res = revealInitialLetter(state, r.ownerId, r.id, r.length - 1);
+    assert.strictEqual(res.ok, true, res.error);
+  }
+  assert.strictEqual(state.phase, 'playing');
+}
+
+console.log('\n--- INTERCEPTE v2.0 Engine Tests ---');
+
+test('words.json has 34 cards (102 words) with valid lengths & no K/W/Y/accents', () => {
+  assert.strictEqual(words.length, 34, 'Esperado 34 cartas');
+  const seenIds = new Set();
+  for (const card of words) {
+    assert(!seenIds.has(card.id), `ID duplicado: ${card.id}`);
+    seenIds.add(card.id);
+    assert(card.length >= 5 && card.length <= 10, `Tamanho inválido em ${card.id}`);
+    for (const band of ['azul', 'amarela', 'rosa']) {
+      const w = card[band];
+      assert.strictEqual(w, normalizeWord(w), `${card.id}.${band} contém acentos ou inválidos: ${w}`);
+      assert.strictEqual(w.length, card.length, `${card.id}.${band} (${w}) não tem ${card.length} letras`);
+      for (const ch of w) {
+        assert(VALID_LETTERS.includes(ch), `${card.id}.${band} (${w}) contém letra fora do baralho: ${ch}`);
+      }
+    }
+  }
+});
+
+test('setup matrix for 2-6 players across difficulties', () => {
+  // 2 players: 4 words (5, 8 / 6, 7), 5 slots, hand limit 5, lamps [6,4,2]
+  const s2 = createGameState({
+    players: [{ id: 'P1', name: 'Ana' }, { id: 'P2', name: 'Bruno' }],
+    difficulty: 'facil',
+    colorBand: 'rosa',
+    rng: makeDeterministicRng(1)
+  });
+  assert.strictEqual(s2.racks.length, 4);
+  assert.deepStrictEqual(s2.racks.map((r) => r.length), [5, 8, 6, 7]);
+  assert.strictEqual(s2.activeSlotsCount, 5);
+  assert.strictEqual(getInitialHandLimit(2), 5);
+  assert.deepStrictEqual(s2.lampSpaces, [6, 4, 2]);
+  assert.strictEqual(s2.signal, 8);
+  assert.strictEqual(s2.emergencyChannelOpen, false);
+
+  // 3 players Facil: lamps [4, 2] (NOT 6!)
+  assert.deepStrictEqual(getLampPositions(3, 8), [4, 2]);
+  assert.deepStrictEqual(getLampPositions(3, 6), [4, 2]);
+  assert.deepStrictEqual(getLampPositions(3, 4), [2]);
+
+  // 4 players Medio: lamps [4, 2], 5 slots
+  assert.deepStrictEqual(getLampPositions(4, 6), [4, 2]);
+  assert.strictEqual(getActiveSlotsCount(4), 5);
+
+  // 5 & 6 players: 6 slots, lamps [6,4,3,2]
+  assert.strictEqual(getActiveSlotsCount(5), 6);
+  assert.strictEqual(getActiveSlotsCount(6), 6);
+  assert.deepStrictEqual(getLampPositions(5, 8), [6, 4, 3, 2]);
+  assert.deepStrictEqual(getLampPositions(6, 6), [4, 3, 2]);
+  assert.deepStrictEqual(getLampPositions(6, 4), [3, 2]);
+  assert.strictEqual(getInitialHandLimit(5), 2);
+});
+
+test('Varredura counts only unrevealed occurrences, handles failure +1 & slot discard', () => {
+  const state = createGameState({
+    players: [
+      { id: 'P1', name: 'Ana', specialistId: 'estrategista' },
+      { id: 'P2', name: 'Bruno', specialistId: 'tecnico' },
+      { id: 'P3', name: 'Carla', specialistId: 'validador' }
+    ],
+    difficulty: 'medio',
+    colorBand: 'azul',
+    specialistMode: 'manual',
+    rng: makeDeterministicRng(7)
+  });
+  // Force known words
+  state.racks[0].secretWord = 'AREIA'; state.racks[0].length = 5;
+  state.racks[1].secretWord = 'TATAME'; state.racks[1].length = 6;
+  state.racks[2].secretWord = 'POESIA'; state.racks[2].length = 6;
+  for (const r of state.racks) {
+    r.slots = Array.from({ length: 10 }, (_, i) => i < r.length ? { type: 'empty' } : i === r.length ? { type: 'delimiter' } : { type: 'unused' });
+  }
+  // Reveal last position of Ana ('A') -> remaining unrevealed 'A' in AREIA is 1!
+  revealInitialLetter(state, 'P1', 'R1', 4);
+  revealInitialLetter(state, 'P2', 'R2', 4);
+  revealInitialLetter(state, 'P3', 'R3', 3);
+
+  // Give P1 letter 'A' and letter 'Z'
+  state.players[0].hand = [
+    { id: 'cA', letter: 'A', isWildVowel: false },
+    { id: 'cZ', letter: 'Z', isWildVowel: false },
+    { id: 'cR', letter: 'R', isWildVowel: false }
+  ];
+
+  // Estrategista handLimit is 4 -> refilled after turn!
+  assert.strictEqual(state.players[0].handLimit, 4);
+  const resA = actionVarredura(state, 'P1', { plays: [{ cardId: 'cA', slotIndex: 0 }] });
+  assert.strictEqual(resA.ok, true, resA.error);
+  assert.strictEqual(state.scanSlots[0].cubes.R1, 1); // only 1 unrevealed A left!
+  assert.strictEqual(state.scanSlots[0].cubes.R2, 2);
+  assert.strictEqual(state.scanSlots[0].cubes.R3, 1);
+  assert.strictEqual(state.signal, 6);
+  assert.strictEqual(state.players[0].hand.length, 4);
+
+  // P2 fails with 'Z' -> signal 6 -> 5
+  state.players[1].hand = [{ id: 'cZ2', letter: 'Z', isWildVowel: false }];
+  const resZ = actionVarredura(state, 'P2', { plays: [{ cardId: 'cZ2', slotIndex: 1 }] });
+  assert.strictEqual(resZ.ok, true, resZ.error);
+  assert.strictEqual(state.signal, 5);
+  assert.strictEqual(state.scanSlots[1].letter, 'Z');
+
+  // Cannot overwrite occupied slot while empty slots exist
+  state.players[2].hand = [{ id: 'cE', letter: 'E', isWildVowel: false }];
+  const badSlot = actionVarredura(state, 'P3', { plays: [{ cardId: 'cE', slotIndex: 0 }] });
+  assert.strictEqual(badSlot.ok, false);
+
+  // Fill remaining slots then replace slot 1
+  state.scanSlots[2] = { cardId: 'd1', letter: 'B', isWildVowel: false, cubes: {} };
+  state.scanSlots[3] = { cardId: 'd2', letter: 'C', isWildVowel: false, cubes: {} };
+  state.scanSlots[4] = { cardId: 'd3', letter: 'D', isWildVowel: false, cubes: {} };
+  const replaceRes = actionVarredura(state, 'P3', { plays: [{ cardId: 'cE', slotIndex: 1 }] });
+  assert.strictEqual(replaceRes.ok, true, replaceRes.error);
+  assert.strictEqual(state.scanSlots[1].letter, 'E');
+  assert(state.discardPile.some((d) => d.letter === 'Z'));
+});
+
+test('Wild vowel costs +1 fixed (+2 on miss) and enables Anti-Carta-Morta swap', () => {
+  const state = createGameState({
+    players: [{ id: 'P1', name: 'A' }, { id: 'P2', name: 'B' }, { id: 'P3', name: 'C' }],
+    difficulty: 'medio',
+    rng: makeDeterministicRng(10)
+  });
+  state.racks[0].secretWord = 'PUDIM'; state.racks[0].length = 5;
+  state.racks[1].secretWord = 'TATAME'; state.racks[1].length = 6;
+  state.racks[2].secretWord = 'GRUTA'; state.racks[2].length = 5;
+  for (const r of state.racks) {
+    r.slots = Array.from({ length: 10 }, (_, i) => i < r.length ? { type: 'empty' } : i === r.length ? { type: 'delimiter' } : { type: 'unused' });
+  }
+  finishSetup(state);
+
+  // P1 plays wild vowel as 'O' (not present in any word!) -> +1 fixed + +1 miss = 6 -> 4!
+  state.players[0].hand = [{ id: 'w1', letter: null, isWildVowel: true }];
+  const res = actionVarredura(state, 'P1', { plays: [{ cardId: 'w1', slotIndex: 0, chosenVowel: 'O' }] });
+  assert.strictEqual(res.ok, true, res.error);
+  assert.strictEqual(state.signal, 4);
+  assert(state.activatedWildVowels.includes('O'));
+  // In 3p Medio, hitting space 4 triggers lamp!
+  assert.strictEqual(state.pendingAction.type, 'choose_hint');
+  // Resolve lamp
+  resolvePendingAction(state, 'P1', { subAction: 'choose_hint', rackId: 'R1' });
+  assert.strictEqual(state.racks[0].hintRevealed, true);
+  assert.strictEqual(state.pendingAction, null);
+  assert.strictEqual(state.activePlayerIndex, 1);
+
+  // P2 swaps dead vowel 'O' as free action without ending turn
+  state.players[1].hand = [{ id: 'oOrig', letter: 'O', isWildVowel: false }];
+  const swapRes = swapDeadVowel(state, 'P2', 'oOrig');
+  assert.strictEqual(swapRes.ok, true, swapRes.error);
+  assert.strictEqual(state.activePlayerIndex, 1);
+  assert(!state.players[1].hand.some((c) => c.id === 'oOrig'));
+});
+
+test('Técnico plays 2 cards and only fails if neither gets a cube', () => {
+  const state = createGameState({
+    players: [
+      { id: 'P1', name: 'A', specialistId: 'tecnico' },
+      { id: 'P2', name: 'B', specialistId: 'oficial' },
+      { id: 'P3', name: 'C', specialistId: 'linguista' }
+    ],
+    specialistMode: 'manual',
+    difficulty: 'facil',
+    rng: makeDeterministicRng(21)
+  });
+  state.racks[0].secretWord = 'AREIA'; state.racks[0].length = 5;
+  state.racks[1].secretWord = 'POESIA'; state.racks[1].length = 6;
+  state.racks[2].secretWord = 'TATAME'; state.racks[2].length = 6;
+  for (const r of state.racks) {
+    r.slots = Array.from({ length: 10 }, (_, i) => i < r.length ? { type: 'empty' } : i === r.length ? { type: 'delimiter' } : { type: 'unused' });
+  }
+  finishSetup(state);
+  state.players[0].hand = [
+    { id: 'cZ', letter: 'Z', isWildVowel: false },
+    { id: 'cR', letter: 'R', isWildVowel: false }
+  ];
+  const res = actionVarredura(state, 'P1', {
+    useTecnico: true,
+    plays: [
+      { cardId: 'cZ', slotIndex: 0 },
+      { cardId: 'cR', slotIndex: 1 }
+    ]
+  });
+  assert.strictEqual(res.ok, true, res.error);
+  assert.strictEqual(state.players[0].specialistUsed, true);
+  assert.strictEqual(state.signal, 8); // no penalty because R had 1 cube!
+});
+
+test('Sintonizar, Validador, Decodificar, Victory & Signal Ceiling', () => {
+  const state = createGameState({
+    players: [
+      { id: 'P1', name: 'A', specialistId: 'validador' },
+      { id: 'P2', name: 'B', specialistId: 'oficial' }
+    ],
+    specialistMode: 'manual',
+    difficulty: 'medio',
+    rng: makeDeterministicRng(99)
+  });
+  state.racks[0].secretWord = 'AREIA'; state.racks[0].length = 5;
+  state.racks[1].secretWord = 'GRUTA'; state.racks[1].length = 5;
+  state.racks[2].secretWord = 'POESIA'; state.racks[2].length = 6;
+  state.racks[3].secretWord = 'ECLIPSE'; state.racks[3].length = 7;
+  for (const r of state.racks) {
+    r.slots = Array.from({ length: 10 }, (_, i) => i < r.length ? { type: 'empty' } : i === r.length ? { type: 'delimiter' } : { type: 'unused' });
+  }
+  finishSetup(state);
+
+  // Put 'S' on scan board
+  state.players[0].hand.push({ id: 'cS', letter: 'S', isWildVowel: false });
+  actionVarredura(state, 'P1', { plays: [{ cardId: 'cS', slotIndex: 0 }] });
+  assert.strictEqual(state.scanSlots[0].cubes.R3, 1);
+
+  // P2 wrong decode -> signal 6 -> 4 (triggers lamp!)
+  const badDec = actionDecodificar(state, 'P2', { targetRackId: 'R1', guess: 'ARARA' });
+  assert.strictEqual(badDec.ok, true);
+  assert.strictEqual(state.signal, 4);
+  resolvePendingAction(state, 'P2', { subAction: 'choose_hint', rackId: 'R1' });
+
+  // P1 uses Validador on R3 ('S' is at index 3, guesses 1 and 3 -> SUCCESS!)
+  const valRes = actionSintonizar(state, 'P1', {
+    targetRackId: 'R3',
+    letter: 'S',
+    positions: [1, 3],
+    useValidador: true
+  });
+  assert.strictEqual(valRes.ok, true, valRes.error);
+  assert.strictEqual(state.racks[2].slots[3].letter, 'S');
+  assert.strictEqual(state.scanSlots[0].cubes.R3, undefined);
+  assert.strictEqual(state.signal, 4);
+
+  // P2 uses Oficial de Segurança -> signal 4 -> 5
+  const offRes = activateFreeSpecialist(state, 'P2');
+  assert.strictEqual(offRes.ok, true, offRes.error);
+  assert.strictEqual(state.signal, 5);
+
+  // Decode R1 -> signal 5 -> 6 (ceiling)
+  actionDecodificar(state, 'P2', { targetRackId: 'R1', guess: 'areia' });
+  assert.strictEqual(state.racks[0].decoded, true);
+  assert.strictEqual(state.signal, 6);
+
+  // Decode R3 -> signal stays at ceiling 6
+  actionDecodificar(state, 'P1', { targetRackId: 'R3', guess: 'POESIA' });
+  assert.strictEqual(state.signal, 6);
+
+  actionDecodificar(state, 'P2', { targetRackId: 'R2', guess: 'GRUTA' });
+  const winRes = actionDecodificar(state, 'P1', { targetRackId: 'R4', guess: 'ECLIPSE' });
+  assert.strictEqual(winRes.ok, true);
+  assert.strictEqual(state.phase, 'won');
+});
+
+test('Detectora, Decifradora de Padrões, Espiã, Linguista work properly', () => {
+  const state = createGameState({
+    players: [
+      { id: 'P1', name: 'A', specialistId: 'detectora' },
+      { id: 'P2', name: 'B', specialistId: 'decifradora' },
+      { id: 'P3', name: 'C', specialistId: 'espia' },
+      { id: 'P4', name: 'D', specialistId: 'linguista' }
+    ],
+    specialistMode: 'manual',
+    difficulty: 'facil',
+    rng: makeDeterministicRng(5)
+  });
+  state.racks[0].secretWord = 'AREIA'; state.racks[0].length = 5;
+  state.racks[1].secretWord = 'TATAME'; state.racks[1].length = 6;
+  state.racks[2].secretWord = 'POESIA'; state.racks[2].length = 6;
+  state.racks[3].secretWord = 'BRISA'; state.racks[3].length = 5;
+  for (const r of state.racks) {
+    r.slots = Array.from({ length: 10 }, (_, i) => i < r.length ? { type: 'empty' } : i === r.length ? { type: 'delimiter' } : { type: 'unused' });
+  }
+  finishSetup(state);
+
+  // Detectora on R2 (TATAME -> 3 vowels: A, A, E)
+  const dRes = activateFreeSpecialist(state, 'P1', { targetRackId: 'R2' });
+  assert.strictEqual(dRes.ok, true, dRes.error);
+  assert.strictEqual(state.racks[1].vowelCountRevealed, 3);
+  assert.strictEqual(state.pendingAction.type, 'detectora_pick');
+  const dp = resolvePendingAction(state, 'P2', { position: 1 }); // A
+  assert.strictEqual(dp.ok, true, dp.error);
+  assert.deepStrictEqual(state.racks[1].slots[1], { type: 'marker', marker: 'VOGAL' });
+
+  // Decifradora on position 2 (index 2) for everyone except P2
+  const decRes = activateFreeSpecialist(state, 'P2', { position: 2 });
+  assert.strictEqual(decRes.ok, true, decRes.error);
+  assert.deepStrictEqual(state.racks[0].slots[2], { type: 'marker', marker: 'VOGAL' }); // E in AREIA
+  assert.deepStrictEqual(state.racks[2].slots[2], { type: 'marker', marker: 'VOGAL' }); // E in POESIA
+  assert.deepStrictEqual(state.racks[3].slots[2], { type: 'marker', marker: 'VOGAL' }); // I in BRISA
+
+  // Espiã on R1 (AREIA, last 'A' already revealed)
+  const eRes = activateFreeSpecialist(state, 'P3', { targetRackId: 'R1' });
+  assert.strictEqual(eRes.ok, true, eRes.error);
+  assert.strictEqual(state.pendingAction.type, 'espia_pick');
+  const ep = resolvePendingAction(state, 'P1', { letter: 'R' });
+  assert.strictEqual(ep.ok, true, ep.error);
+  assert(state.racks[0].espiaLetters.includes('R'));
+
+  // Linguista triggers choose_hint with rating
+  const lRes = activateFreeSpecialist(state, 'P4');
+  assert.strictEqual(lRes.ok, true, lRes.error);
+  assert.strictEqual(state.pendingAction.type, 'choose_hint');
+  resolvePendingAction(state, 'P1', { subAction: 'rate_hint', rackId: 'R1', rating: 'muito_boa' });
+  assert.strictEqual(state.pendingAction.ratings.R1, 'muito_boa');
+  resolvePendingAction(state, 'P4', { subAction: 'choose_hint', rackId: 'R1' });
+  assert.strictEqual(state.racks[0].hintRevealed, true);
+});
+
+test('getClientState strictly hides other players words, themes, and hands', () => {
+  const state = createGameState({
+    players: [{ id: 'P1', name: 'Ana' }, { id: 'P2', name: 'Bruno' }, { id: 'P3', name: 'Carla' }],
+    rng: makeDeterministicRng(123)
+  });
+  finishSetup(state);
+
+  const viewP1 = getClientState(state, 'P1');
+  assert.strictEqual(viewP1.racks[0].secretWord, state.racks[0].secretWord);
+  assert.strictEqual(viewP1.racks[0].theme, state.racks[0].theme);
+  assert.strictEqual(viewP1.racks[1].secretWord, null);
+  assert.strictEqual(viewP1.racks[1].theme, null);
+  assert.strictEqual(viewP1.racks[2].secretWord, null);
+  assert.strictEqual(Array.isArray(viewP1.players[0].hand), true);
+  assert.strictEqual(viewP1.players[1].hand, null);
+  assert.strictEqual(viewP1.players[2].hand, null);
+  assert.strictEqual(viewP1.deck, undefined);
+});
+
+test('Emergency channel opens at space 2 and defeat triggers at space 0', () => {
+  const state = createGameState({
+    players: [{ id: 'P1', name: 'A' }, { id: 'P2', name: 'B' }, { id: 'P3', name: 'C' }],
+    difficulty: 'dificil', // starts at 4
+    rng: makeDeterministicRng(33)
+  });
+  finishSetup(state);
+  assert.strictEqual(state.signal, 4);
+  assert.strictEqual(state.emergencyChannelOpen, false);
+
+  actionDecodificar(state, 'P1', { targetRackId: 'R2', guess: 'ZZZZZ' }); // 4 -> 2!
+  assert.strictEqual(state.signal, 2);
+  assert.strictEqual(state.emergencyChannelOpen, true);
+  // Lamp at 2 triggered
+  assert.strictEqual(state.pendingAction.type, 'choose_hint');
+  resolvePendingAction(state, 'P1', { subAction: 'choose_hint', rackId: 'R1' });
+
+  // Next wrong decode -> 2 -> 0 (DEFEAT)
+  actionDecodificar(state, 'P2', { targetRackId: 'R1', guess: 'ZZZZZ' });
+  assert.strictEqual(state.signal, 0);
+  assert.strictEqual(state.phase, 'lost');
+});
+
+test('Setup never allows revealing the 1st position', () => {
+  const state = createGameState({
+    players: [{ id: 'P1', name: 'A' }, { id: 'P2', name: 'B' }, { id: 'P3', name: 'C' }],
+    rng: makeDeterministicRng(4)
+  });
+  assert.strictEqual(revealInitialLetter(state, 'P1', 'R1', 0).ok, false);
+  assert.strictEqual(state.racks[0].initialRevealed, false);
+  assert.strictEqual(revealInitialLetter(state, 'P1', 'R1', 1).ok, true);
+});
+
+test('Pass turn only when there is no possible move', () => {
+  const state = createGameState({
+    players: [{ id: 'P1', name: 'A' }, { id: 'P2', name: 'B' }, { id: 'P3', name: 'C' }],
+    rng: makeDeterministicRng(8)
+  });
+  finishSetup(state);
+  assert.strictEqual(actionPassar(state, 'P1').ok, false); // has cards and targets
+  state.players[0].hand = [];
+  assert.strictEqual(actionPassar(state, 'P1').ok, false); // can still decode
+  state.racks[1].decoded = true;
+  state.racks[2].decoded = true;
+  assert.strictEqual(getClientState(state, 'P1').canPass, true);
+  assert.strictEqual(getClientState(state, 'P2').canPass, false);
+  assert.strictEqual(actionPassar(state, 'P1').ok, true);
+  assert.strictEqual(state.activePlayerIndex, 1);
+});
+
+console.log(`\nSummary: ${passed} test(s) passed.`);

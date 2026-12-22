@@ -1,0 +1,41 @@
+[
+  { "id": "5L-01", "length": 5, "theme": "PRAIA", "azul": "SUNGA", "amarela": "CALOR", "rosa": "AREIA" },
+  { "id": "5L-02", "length": 5, "theme": "BEBIDA", "azul": "ADEGA", "amarela": "LICOR", "rosa": "SIDRA" },
+  { "id": "5L-03", "length": 5, "theme": "NOME DE ANIMAL", "azul": "COALA", "amarela": "HIENA", "rosa": "LEBRE" },
+  { "id": "5L-04", "length": 5, "theme": "ROUPA", "azul": "GRIFE", "amarela": "LINHO", "rosa": "TERNO" },
+  { "id": "5L-05", "length": 5, "theme": "CULINÁRIA", "azul": "PUDIM", "amarela": "CALDO", "rosa": "CRAVO" },
+  { "id": "5L-06", "length": 5, "theme": "MÚSICA", "azul": "VIOLA", "amarela": "RITMO", "rosa": "CORAL" },
+  { "id": "5L-07", "length": 5, "theme": "NATUREZA", "azul": "GRUTA", "amarela": "BRISA", "rosa": "MOITA" },
+
+  { "id": "6L-01", "length": 6, "theme": "LITERATURA", "azul": "POESIA", "amarela": "AUTORA", "rosa": "ENREDO" },
+  { "id": "6L-02", "length": 6, "theme": "NOME DE PAÍS", "azul": "CANADA", "amarela": "ANGOLA", "rosa": "BRASIL" },
+  { "id": "6L-03", "length": 6, "theme": "OBJETOS DE CASA", "azul": "ABAJUR", "amarela": "CABIDE", "rosa": "TAPETE" },
+  { "id": "6L-04", "length": 6, "theme": "CONSTRUÇÃO", "azul": "REBOCO", "amarela": "PLANTA", "rosa": "TIJOLO" },
+  { "id": "6L-05", "length": 6, "theme": "ESPORTE", "azul": "TATAME", "amarela": "DRIBLE", "rosa": "QUADRA" },
+  { "id": "6L-06", "length": 6, "theme": "JOGO", "azul": "MANUAL", "amarela": "ROLETA", "rosa": "MANETE" },
+  { "id": "6L-07", "length": 6, "theme": "POLÍTICA", "azul": "EMENDA", "amarela": "DEBATE", "rosa": "SENADO" },
+
+  { "id": "7L-01", "length": 7, "theme": "ESPORTE", "azul": "ESGRIMA", "amarela": "HIPISMO", "rosa": "RAQUETE" },
+  { "id": "7L-02", "length": 7, "theme": "FAZENDA", "azul": "VIVEIRO", "amarela": "CASEIRO", "rosa": "REBANHO" },
+  { "id": "7L-03", "length": 7, "theme": "ESCOLA", "azul": "DIPLOMA", "amarela": "DOCENTE", "rosa": "BOLETIM" },
+  { "id": "7L-04", "length": 7, "theme": "ESPAÇO", "azul": "ECLIPSE", "amarela": "METEORO", "rosa": "PLANETA" },
+  { "id": "7L-05", "length": 7, "theme": "HOSPITAL", "azul": "BISTURI", "amarela": "ATADURA", "rosa": "RECEITA" },
+  { "id": "7L-06", "length": 7, "theme": "NOME DE PAÍS", "azul": "NORUEGA", "amarela": "SENEGAL", "rosa": "URUGUAI" },
+  { "id": "7L-07", "length": 7, "theme": "RELIGIÃO", "azul": "PROFETA", "amarela": "BUDISMO", "rosa": "HERESIA" },
+
+  { "id": "8L-01", "length": 8, "theme": "MEIO DE TRANSPORTE", "azul": "BONDINHO", "amarela": "PATINETE", "rosa": "CHARRETE" },
+  { "id": "8L-02", "length": 8, "theme": "MÚSICA", "azul": "FANFARRA", "amarela": "TAMBORIM", "rosa": "SERENATA" },
+  { "id": "8L-03", "length": 8, "theme": "RELIGIÃO", "azul": "VATICANO", "amarela": "LITURGIA", "rosa": "CONVENTO" },
+  { "id": "8L-04", "length": 8, "theme": "ARTE", "azul": "MONALISA", "amarela": "ABSTRATA", "rosa": "AQUARELA" },
+  { "id": "8L-05", "length": 8, "theme": "FAZENDA", "azul": "CISTERNA", "amarela": "COLHEITA", "rosa": "PORTEIRA" },
+  { "id": "8L-06", "length": 8, "theme": "LITERATURA", "azul": "FANTASIA", "amarela": "ESCRITOR", "rosa": "LIVRARIA" },
+  { "id": "8L-07", "length": 8, "theme": "ROUPA", "azul": "ALFAIATE", "amarela": "FIGURINO", "rosa": "MANEQUIM" },
+
+  { "id": "9L-01", "length": 9, "theme": "COMBATE", "azul": "BARRICADA", "amarela": "GUERRILHA", "rosa": "CAVALARIA" },
+  { "id": "9L-02", "length": 9, "theme": "SENTIMENTO", "azul": "DESESPERO", "amarela": "ANTIPATIA", "rosa": "NOSTALGIA" },
+  { "id": "9L-03", "length": 9, "theme": "ÁGUA", "azul": "MANANCIAL", "amarela": "CACHOEIRA", "rosa": "CHUVARADA" },
+
+  { "id": "10L-01", "length": 10, "theme": "INVESTIGAÇÃO", "azul": "TESTEMUNHA", "amarela": "ESPIONAGEM", "rosa": "JULGAMENTO" },
+  { "id": "10L-02", "length": 10, "theme": "PROFISSÃO", "azul": "MARCENEIRO", "amarela": "SONOPLASTA", "rosa": "JORNALISTA" },
+  { "id": "10L-03", "length": 10, "theme": "TEATRO", "azul": "DRAMATURGO", "amarela": "PERSONAGEM", "rosa": "ESPECTADOR" }
+]
