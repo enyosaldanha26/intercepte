@@ -1588,3 +1588,44 @@ button, input, select {
   .game-workspace { overflow: visible; }
   .table-area { overflow: visible; }
 }
+
+/* Tela compacta: tabuleiro e peças menores para ver as palavras de todos */
+@media (min-width: 721px) {
+  .table-area { gap: 8px; padding: 8px 10px 12px; }
+  .action-bar { top: -8px; padding: 6px 10px; }
+  .action-btn { padding: 5px 12px; font-size: 0.82rem; }
+  .action-bar-hint { flex-basis: auto; }
+  .board-wrapper { max-width: max(420px, calc(30vh * 2.07)); padding: 4px 6px 6px; }
+  .board-meta-bar { padding: 0 4px 4px; }
+  .cube-badge { min-width: 16px; height: 16px; padding: 0 3px; font-size: 0.66rem; }
+  .scan-slot.locked { font-size: 0.58rem; padding: 2px; }
+  .section-heading { margin-bottom: 4px; }
+  .opponents-grid { grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 6px; }
+  .rack-card { padding: 6px 8px; gap: 4px; }
+  .rack-holder { padding: 3px; gap: 2px; width: 100%; max-width: 420px; }
+  .rack-slot { gap: 0; }
+  .rack-slot-tile { aspect-ratio: 4 / 5; }
+  .rack-slot-num { font-size: 0.6rem; }
+  .player-dock { padding: 8px 10px; }
+  .dock-header { margin-bottom: 6px; }
+  .dock-body { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 10px; }
+  .dock-side-panels { grid-template-columns: 90px 1fr; gap: 8px; }
+  .secret-word-box { padding: 4px 10px; }
+  .hand-card { width: 56px; }
+}
+/* Telas largas: tabuleiro ao lado do seu terminal, colegas logo abaixo, tudo sem rolar */
+.rack-header { flex-wrap: wrap; row-gap: 2px; }
+@media (min-width: 1100px) {
+  .table-area {
+    display: grid;
+    grid-template-columns: minmax(400px, 38%) minmax(0, 1fr);
+    grid-template-rows: auto auto auto;
+    align-content: start;
+  }
+  .action-bar { grid-column: 1 / -1; grid-row: 1; max-width: none; }
+  .board-wrapper { grid-column: 1; grid-row: 2; max-width: none; align-self: start; }
+  .player-dock { grid-column: 2; grid-row: 2; max-width: none; margin: 0; align-self: start; }
+  .opponents-section { grid-column: 1 / -1; grid-row: 3; }
+  .section-heading, .opponents-grid { max-width: none; }
+  .opponents-grid { grid-template-columns: repeat(auto-fill, minmax(196px, 1fr)); }
+}
