@@ -25,7 +25,7 @@ Para cumprir a missão, o grupo precisará gerar pistas refinadas sobre as letra
 - **1 Marcador de Faixa de Cor** (para indicar Azul, Amarela ou Rosa no tabuleiro)
 - **210 Cartas Mini de Letras** (incluindo mini cartas dupla-face **`VOGAL` / `CONSOANTE`** e mini cartas **pretas** delimitadoras de tamanho)
 - **136 Cartas de Palavras Secretas** (totalizando 408 palavras sem acentos e sem Ç, divididas em 68 temas)
-- **26 Cartas do Baralho de Letras** (23 cartas de letras — sem K, W, Y — e **3 Coringas de Vogal `? VOGAL`**)
+- **24 Cartas do Baralho de Letras** (23 cartas de letras — sem K, W, Y — e **1 Coringa de Vogal `? VOGAL`**)
 - **8 Cartas de Especialistas** (*Estrategista, Técnico, Validador, Detectora, Decifradora de Padrões, Espiã, Linguista e Oficial de Segurança*)
 - **6 Cartas de Ajuda ao Jogador** (Resumo de Turno)
 - **1 Livro de Regras**
@@ -52,7 +52,7 @@ Para cumprir a missão, o grupo precisará gerar pistas refinadas sobre as letra
    - *Recomendação para máxima rejogabilidade:* Joguem primeiro todas as cartas na faixa **Azul** (separando as cartas usadas). Ao concluir as 136 cartas, reiniciem pela **Amarela** e depois pela **Rosa**.
 8. **Tamanho Aberto e Delimitador Preto:** O tamanho de cada palavra é sempre **informação aberta**. Cada jogador encaixa uma mini carta **preta** exclusivamente no espaço **imediatamente após a última letra** da sua palavra para marcar o limite (ex.: palavra de 6 letras → mini carta preta no espaço **7**). Palavras de 10 letras não precisam de delimitador.
 9. **Letra Inicial Revelada:** Cada jogador escolhe secretamente **1 letra** da sua palavra secreta, pega a mini carta correspondente e a encaixa publicamente na posição correta do seu suporte. Se essa letra se repetir na palavra, revele **apenas uma** de suas posições. **A 1ª posição da palavra nunca pode ser revelada no Setup.**
-10. **Mão Inicial de Letras:** Embaralhe o baralho de 26 cartas (23 letras + 3 Coringas de Vogal) e distribua conforme o número de jogadores. O restante forma a pilha de compras virada para baixo ao lado do tabuleiro.
+10. **Mão Inicial de Letras:** Embaralhe o baralho de 24 cartas (23 letras + 1 Coringa de Vogal) e distribua conforme o número de jogadores. O restante forma a pilha de compras virada para baixo ao lado do tabuleiro.
 
 | Jogadores | Limite de Mão Inicial |
 | :--- | :---: |
