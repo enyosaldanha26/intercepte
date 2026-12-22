@@ -279,6 +279,19 @@ test('Rascunho do Decodificar aparece para todos e some ao arriscar', () => {
   assert.strictEqual(getClientState(state, other).decodePreview, null);
 });
 
+test('Tamanho das palavras respeita o número de jogadores', () => {
+  const ranges = { 2: [5, 8], 3: [6, 8], 4: [5, 8], 5: [5, 9], 6: [5, 10] };
+  for (const [n, [min, max]] of Object.entries(ranges)) {
+    for (let seed = 1; seed <= 60; seed++) {
+      const state = createGameState({
+        players: Array.from({ length: Number(n) }, (_, i) => ({ id: `P${i + 1}`, name: `J${i + 1}` })),
+        rng: makeDeterministicRng(seed)
+      });
+      for (const r of state.racks) assert.ok(r.length >= min && r.length <= max, `${n} jogadores: ${r.length} letras`);
+    }
+  }
+});
+
 test('Falha usando o poder do Especialista não avança o sinal', () => {
   const state = createGameState({
     players: [

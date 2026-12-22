@@ -1,4 +1,5 @@
 const wordsData = require('./data/words.json');
+const WORD_LENGTHS = { 3: [6, 8], 4: [5, 8], 5: [5, 9], 6: [5, 10] };
 const {
   VALID_LETTERS,
   VOWELS,
@@ -204,7 +205,10 @@ function createGameState({
       })
     );
   } else {
-    const shuffledWords = shuffle(wordPool, rng);
+    // tamanhos de palavra permitidos conforme o número de jogadores (2 jogadores: 5+8 e 6+7, acima)
+    const [minLen, maxLen] = WORD_LENGTHS[playerCount];
+    const usingCustom = Array.isArray(customWords) && customWords.length >= 4;
+    const shuffledWords = shuffle(usingCustom ? wordPool : wordPool.filter((c) => c.length >= minLen && c.length <= maxLen), rng);
     if (shuffledWords.length < playerCount) {
       throw new Error('Cartas de palavras secretas insuficientes.');
     }

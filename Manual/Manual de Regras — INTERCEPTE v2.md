@@ -49,6 +49,12 @@ Para cumprir a missão, o grupo precisará gerar pistas refinadas sobre as letra
 5. **Estoque de Mini Cartas:** Disponha as 210 mini cartas (letras, dupla-face `VOGAL` / `CONSOANTE` e delimitadores pretos) organizadas em pilhas de fácil acesso próximas ao tabuleiro.
 6. **Materiais dos Jogadores (3 a 6 jogadores):** Cada agente recebe **1 Suporte Numerado**, **10 Cubos** da sua cor, **1 Carta de Ajuda** e **1 Carta de Especialista** (aleatória ou escolhida pelo grupo, virada para cima à sua frente).
 7. **Palavras Secretas e Faixa de Cor:** Embaralhe o baralho de Palavras Secretas e entregue 1 carta a cada jogador, mantendo-a oculta dos demais. Escolham a faixa colorida da partida (**Azul**, **Amarela** ou **Rosa**) e sinalizem-na com o Marcador de Faixa de Cor no tabuleiro.
+   - **Tamanho das palavras:** use apenas cartas dentro da faixa do número de jogadores:
+
+     | Jogadores | 2 | 3 | 4 | 5 | 6 |
+     | :--- | :---: | :---: | :---: | :---: | :---: |
+     | **Letras** | 5 a 8 | 6 a 8 | 5 a 8 | 5 a 9 | 5 a 10 |
+
    - *Recomendação para máxima rejogabilidade:* Joguem primeiro todas as cartas na faixa **Azul** (separando as cartas usadas). Ao concluir as 136 cartas, reiniciem pela **Amarela** e depois pela **Rosa**.
 8. **Tamanho Aberto e Delimitador Preto:** O tamanho de cada palavra é sempre **informação aberta**. Cada jogador encaixa uma mini carta **preta** exclusivamente no espaço **imediatamente após a última letra** da sua palavra para marcar o limite (ex.: palavra de 6 letras → mini carta preta no espaço **7**). Palavras de 10 letras não precisam de delimitador.
 9. **Letra Inicial Revelada:** Cada jogador escolhe secretamente **1 letra** da sua palavra secreta, pega a mini carta correspondente e a encaixa publicamente na posição correta do seu suporte. Se essa letra se repetir na palavra, revele **apenas uma** de suas posições. **A 1ª posição da palavra nunca pode ser revelada no Setup.**
