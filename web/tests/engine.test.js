@@ -144,7 +144,8 @@ test('Varredura counts only unrevealed occurrences, handles failure +1 & slot di
   const resZ = actionVarredura(state, 'P2', { plays: [{ cardId: 'cZ2', slotIndex: 1 }] });
   assert.strictEqual(resZ.ok, true, resZ.error);
   assert.strictEqual(state.signal, 5);
-  assert.strictEqual(state.scanSlots[1].letter, 'Z');
+  assert.strictEqual(state.scanSlots[1], null); // sem cubos: foi para o descarte
+  assert(state.discardPile.some((d) => d.letter === 'Z'));
 
   // Cannot overwrite occupied slot while empty slots exist
   state.players[2].hand = [{ id: 'cE', letter: 'E', isWildVowel: false }];
@@ -152,6 +153,7 @@ test('Varredura counts only unrevealed occurrences, handles failure +1 & slot di
   assert.strictEqual(badSlot.ok, false);
 
   // Fill remaining slots then replace slot 1
+  state.scanSlots[1] = { cardId: 'd0', letter: 'Z', isWildVowel: false, cubes: {} };
   state.scanSlots[2] = { cardId: 'd1', letter: 'B', isWildVowel: false, cubes: {} };
   state.scanSlots[3] = { cardId: 'd2', letter: 'C', isWildVowel: false, cubes: {} };
   state.scanSlots[4] = { cardId: 'd3', letter: 'D', isWildVowel: false, cubes: {} };
@@ -270,7 +272,7 @@ test('Sintonizar, Validador, Decodificar, Victory & Signal Ceiling', () => {
   });
   assert.strictEqual(valRes.ok, true, valRes.error);
   assert.strictEqual(state.racks[2].slots[3].letter, 'S');
-  assert.strictEqual(state.scanSlots[0].cubes.R3, undefined);
+  assert.strictEqual(state.scanSlots[0]?.cubes.R3, undefined);
   assert.strictEqual(state.signal, 4);
 
   // P2 uses Oficial de Segurança -> signal 4 -> 5

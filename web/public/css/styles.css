@@ -1699,3 +1699,40 @@ button, input, select {
   .action-bar-hint { flex-basis: auto; }
   .action-btn { padding: 7px 18px; font-size: 0.92rem; }
 }
+
+/* Limite da palavra e casas sem uso: tudo preto */
+.rack-slot-tile.delimiter, .rack-slot-tile.unused { background: #000; border: 1px solid #000; }
+.rack-slot-tile.delimiter img { display: none; }
+
+/* Cubos maiores */
+.cube-badge { min-width: clamp(28px, 3vw, 44px); height: clamp(28px, 3vw, 42px); padding: 0 6px; border-radius: 6px; font-size: clamp(1rem, 1.6vw, 1.45rem); border: 2px solid rgba(255, 255, 255, 0.9); }
+
+/* Borda na cor de cada jogador */
+.rack-card[data-rack] { border: 3px solid var(--player); }
+.rack-card[data-rack].is-turn { border-color: var(--player); box-shadow: 0 0 18px 3px var(--player); }
+.rack-card[data-rack].focused { box-shadow: 0 0 0 3px #fff, 0 0 20px 6px var(--player); }
+
+/* Destaque de um jogador no tabuleiro */
+.scan-slot, .cube-badge { transition: opacity 0.2s, filter 0.2s; }
+.scan-slot.dimmed { opacity: 0.18; filter: grayscale(1); }
+.cube-badge.dimmed { display: none; }
+
+/* Marcador de Sinal anda devagar */
+.token-signal { transition: left 1.6s cubic-bezier(0.45, 0, 0.35, 1); }
+
+/* Descarte aberto */
+.discard-area { display: flex; align-items: center; gap: 10px; padding: 6px 4px 0; min-height: 56px; }
+.discard-list { display: flex; flex-wrap: wrap; gap: 4px; }
+.discard-list img { width: 32px; aspect-ratio: 402 / 638; object-fit: cover; border-radius: 4px; display: block; }
+
+/* Letreiro de falha */
+.success-banner.fail .success-strip {
+  background: linear-gradient(90deg, rgba(69, 10, 10, 0.6), #991b1b 25%, #991b1b 75%, rgba(69, 10, 10, 0.6));
+  border-color: #f87171; box-shadow: 0 0 60px rgba(239, 68, 68, 0.6); animation-duration: 2.2s;
+}
+.success-banner.fail .success-title { font-size: clamp(3rem, 10vw, 7rem); }
+.success-banner.fail .success-sub { color: #fecaca; font-size: 1.1rem; }
+
+@media (min-width: 1100px) {
+  .table-area { --board-w: clamp(440px, calc((100vh - 500px) * 2.07), 860px); }
+}

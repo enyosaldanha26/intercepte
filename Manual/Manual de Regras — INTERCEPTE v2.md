@@ -52,7 +52,7 @@ Para cumprir a missão, o grupo precisará gerar pistas refinadas sobre as letra
    - *Recomendação para máxima rejogabilidade:* Joguem primeiro todas as cartas na faixa **Azul** (separando as cartas usadas). Ao concluir as 136 cartas, reiniciem pela **Amarela** e depois pela **Rosa**.
 8. **Tamanho Aberto e Delimitador Preto:** O tamanho de cada palavra é sempre **informação aberta**. Cada jogador encaixa uma mini carta **preta** exclusivamente no espaço **imediatamente após a última letra** da sua palavra para marcar o limite (ex.: palavra de 6 letras → mini carta preta no espaço **7**). Palavras de 10 letras não precisam de delimitador.
 9. **Letra Inicial Revelada:** Cada jogador escolhe secretamente **1 letra** da sua palavra secreta, pega a mini carta correspondente e a encaixa publicamente na posição correta do seu suporte. Se essa letra se repetir na palavra, revele **apenas uma** de suas posições. **A 1ª posição da palavra nunca pode ser revelada no Setup.**
-10. **Mão Inicial de Letras:** Embaralhe o baralho de 24 cartas (23 letras + 1 Coringa de Vogal) e distribua conforme o número de jogadores. O restante forma a pilha de compras virada para baixo ao lado do tabuleiro.
+10. **Mão Inicial de Letras:** Embaralhe o baralho de 24 cartas (23 letras + 1 Coringa de Vogal) e distribua conforme o número de jogadores (o *Estrategista* já começa com 1 carta a mais). O restante forma a pilha de compras virada para baixo ao lado do tabuleiro.
 
 | Jogadores | Limite de Mão Inicial |
 | :--- | :---: |
@@ -81,6 +81,7 @@ Escolha e jogue **1 carta da sua mão** em um espaço livre da área de Varredur
 
 - **Sucesso:** Se **pelo menos 1 cubo** (de qualquer jogador, inclusive seu) for colocado sobre a carta, a Varredura obteve êxito. O Marcador de Sinal não se move.
 - **Falha:** Se **nenhum cubo** for colocado por nenhum participante, a ação falha e o Marcador de Sinal avança **1 espaço**.
+- **Descarte aberto:** Uma carta da Varredura que ficar **sem nenhum cubo** (ao ser jogada ou depois de um Sintonizar ou Decodificar) vai imediatamente para o descarte e libera o espaço. O descarte fica virado para cima e qualquer jogador pode consultá-lo.
 - **Quando os Slots Enchem (5 ou 6 cartas):** Você pode continuar executando Varredura normalmente. Ao jogar uma nova carta quando todos os slots ativos estiverem ocupados, escolha **1 carta já presente** na área de Varredura para enviar ao descarte e devolva os cubos que estavam sobre ela aos respectivos donos. **Atenção:** uma letra descartada não pode mais ser usada na ação *Sintonizar*.
 - **Carta Coringa de Vogal (`? VOGAL`):** Esta carta especial só pode ser jogada na ação de Varredura.
   1. Ao baixá-la, avance imediatamente **1 espaço** na Trilha de Sinal *(custo fixo da carta)*.
@@ -91,7 +92,7 @@ Escolha e jogue **1 carta da sua mão** em um espaço livre da área de Varredur
 ### Ação 2: Sintonizar (Localizar Posição)
 Aponte formalmente para uma **posição vazia** do suporte de outro jogador e declare em voz alta qual letra — obrigatoriamente uma carta **presente na área de Varredura que tenha pelo menos 1 cubo da cor daquele jogador** — você deduz que ocupa aquele espaço exato.
 
-- **Sucesso:** O colega confirma, encaixa a mini carta daquela letra na posição correta do suporte **e remove 1 cubo da sua cor** da carta correspondente na área de Varredura. *(Dica: quando uma carta ficar sem nenhum cubo, ela está totalmente resolvida e é uma ótima candidata a descarte quando os slots encherem!)*
+- **Sucesso:** O colega confirma, encaixa a mini carta daquela letra na posição correta do suporte **e remove 1 cubo da sua cor** da carta correspondente na área de Varredura. *(Carta que ficar sem nenhum cubo vai para o descarte.)*
 - **Falha:** Se a letra não pertencer àquela posição específica, o Marcador de Sinal avança **1 espaço**.
 
 ### Ação 3: Decodificar (Decifrar a Palavra)

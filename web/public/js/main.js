@@ -7,6 +7,7 @@ import {
   showWildVowelModal,
   showDecodeModal,
   showSuccessBanner,
+  showFailBanner,
   showSpecialistActivateModal,
   showPendingActionModal,
   showEndgameModal
@@ -24,6 +25,11 @@ let lastChatCount = 0;
 let lastEndedKey = null;
 let lastPendingKey = null;
 let lastEventsSig = null;
+let leftCode = null; // sala que acabei de deixar: ignora atualizações atrasadas dela
+let shownSignal = null; // posição do marcador que está na tela
+let heldSignal = null; // marcador parado enquanto o letreiro de falha passa
+let holdingModals = false;
+let holdTimer = null;
 
 const uiState = {
   actionMode: null, // 'varredura' | 'sintonizar' | 'decodificar'
@@ -31,8 +37,59 @@ const uiState = {
   tecnicoMode: false,
   tecnicoSelected: [], // [{ cardId, chosenVowel? }]
   tuneState: null, // { targetRackId, letter, positions: [], useValidador: false }
-  hiddenSecrets: {}
+  hiddenSecrets: {},
+  focusRackId: null // jogador em destaque no tabuleiro
 };
+
+// Destaca só as cartas e cubos do jogador clicado
+function applyFocus() {
+  const id = uiState.focusRackId;
+  document.querySelectorAll('#board-overlays .scan-slot').forEach((el) => {
+    const has = (el.dataset.racks || '').split(' ').includes(id);
+    el.classList.toggle('dimmed', !!id && !has);
+  });
+  document.querySelectorAll('#board-overlays .cube-badge').forEach((el) => {
+    el.classList.toggle('dimmed', !!id && el.dataset.rack !== id);
+  });
+  document.querySelectorAll('.rack-card[data-rack]').forEach((el) => {
+    el.classList.toggle('focused', el.dataset.rack === id);
+  });
+}
+
+function leaveRoom(done) {
+  leftCode = rawSnapshot?.code || null;
+  socket.emit('room:leave', {}, () => {
+    saveSession(null);
+    rawSnapshot = null;
+    shownSignal = null;
+    uiState.focusRackId = null;
+    clearInteractiveModes();
+    closeModal();
+    switchScreen('screen-home');
+    done?.();
+  });
+}
+
+function onFailure(ev) {
+  const label = getActiveSnapshot()?.game?.racks.find((r) => r.id === ev.rackId)?.label || '';
+  const detail = {
+    varredura: 'Varredura sem nenhum cubo',
+    sintonizar: `Sintonizar errou em ${label}`,
+    decodificar: `Palavra errada para ${label}`
+  }[ev.action] || '';
+  clearTimeout(holdTimer);
+  heldSignal = shownSignal;
+  holdingModals = true;
+  showFailBanner(detail);
+  holdTimer = setTimeout(() => {
+    heldSignal = null; // letreiro saiu: agora o marcador anda
+    renderAll();
+    holdTimer = setTimeout(() => {
+      holdingModals = false;
+      renderAll();
+    }, 1900);
+  }, 2250);
+}
 
 // --- Helpers ---
 function $(id) {
@@ -188,6 +245,7 @@ function setupHomeUI() {
   if (lastName) $('online-name').value = lastName;
 
   $('btn-create-online').addEventListener('click', () => {
+    leftCode = null;
     const playerName = $('online-name').value.trim() || 'Agente 1';
     localStorage.setItem('intercepte_player_name', playerName);
     socket.emit(
@@ -206,6 +264,7 @@ function setupHomeUI() {
   });
 
   $('btn-join-online').addEventListener('click', () => {
+    leftCode = null;
     const code = $('join-code').value.trim().toUpperCase();
     if (!code) return showToast('Digite o código da sala.', 'warn');
     const playerName = $('online-name').value.trim() || 'Agente';
@@ -259,6 +318,7 @@ function setupHomeUI() {
   rebuildLocalInputs();
 
   $('btn-create-local').addEventListener('click', () => {
+    leftCode = null;
     const playerNames = Array.from(document.querySelectorAll('[data-local-name]')).map((el) => el.value.trim());
     const specialistMode = $('local-spec-mode').value;
     const specialistIds =
@@ -291,11 +351,7 @@ function setupLobbyUI() {
     if (rawSnapshot) copyInviteLink(rawSnapshot.code);
   });
   $('btn-leave-lobby').addEventListener('click', () => {
-    socket.emit('room:leave', {}, () => {
-      saveSession(null);
-      rawSnapshot = null;
-      switchScreen('screen-home');
-    });
+    leaveRoom();
   });
 
   const pushSettings = () => {
@@ -329,6 +385,11 @@ function setupLobbyUI() {
 }
 
 function setupGameUI() {
+  document.addEventListener('click', (e) => {
+    uiState.focusRackId = e.target.closest('.rack-card[data-rack]')?.dataset.rack || null;
+    applyFocus();
+  }, true);
+
   $('hud-room-code').addEventListener('click', () => {
     if (rawSnapshot) copyInviteLink(rawSnapshot.code);
   });
@@ -370,13 +431,7 @@ function setupGameUI() {
 
   $('btn-exit-game').addEventListener('click', () => {
     if (!confirm('Sair desta partida e voltar à tela inicial?')) return;
-    socket.emit('room:leave', {}, () => {
-      saveSession(null);
-      rawSnapshot = null;
-      clearInteractiveModes();
-      closeModal();
-      switchScreen('screen-home');
-    });
+    leaveRoom();
   });
 
   $('toggle-hotseat').addEventListener('change', (e) => {
@@ -408,6 +463,7 @@ function setupGameUI() {
 
 // --- Socket Updates ---
 socket.on('room:state', (payload) => {
+  if (payload.code === leftCode) return;
   rawSnapshot = payload;
   if (payload.mode === 'local' && payload.localViews && !payload.localViews[localViewerId]) {
     localViewerId = 'P1';
@@ -433,7 +489,10 @@ function handleEventsAudio(events) {
       playSfx('emergency');
       showToast('🚨 Canal de Emergência ABERTO! Deduções liberadas!', 'warn');
     } else if (ev.type === 'lamp_triggered') playSfx('lamp');
-    else if (ev.type === 'action_failed') playSfx('fail');
+    else if (ev.type === 'action_failed') {
+      playSfx('fail');
+      onFailure(ev);
+    }
     else if (ev.type === 'decode_success' || ev.type === 'tune_success') playSfx('success');
     if (ev.type === 'decode_success') {
       const rack = getActiveSnapshot()?.game?.racks.find((r) => r.id === ev.rackId);
@@ -640,7 +699,8 @@ function renderGame(snap) {
   renderActionBar(game, me, viewerId, isMyTurn);
 
   // Board metadata bar
-  $('meta-signal').textContent = `${game.signal} / ${game.signalCeiling}`;
+  shownSignal = heldSignal ?? game.signal;
+  $('meta-signal').textContent = `${shownSignal} / ${game.signalCeiling}`;
   $('meta-band').textContent = meta.colorBands[game.colorBand]?.name || game.colorBand;
   $('meta-deck').textContent = `${game.deckCount} carta(s)`;
   $('meta-discard').textContent = game.discardCount;
@@ -653,9 +713,11 @@ function renderGame(snap) {
   }
 
   // Render Board
-  renderBoard($('board-overlays'), game, meta, uiState, {
+  renderBoard($('board-overlays'), { ...game, signal: shownSignal }, meta, uiState, {
     onPickScanSlot: handlePickScanSlot
   });
+
+  renderDiscard(game.discardPile || []);
 
   // Render Opponents
   $('opponents-hint').textContent = isMyTurn
@@ -751,6 +813,9 @@ function renderGame(snap) {
   renderChat(snap.chat, game.emergencyChannelOpen);
 
   // Handle Pending Action Modal (only when relevant to viewer)
+  applyFocus();
+  if (holdingModals) return; // decisões e fim de jogo esperam o letreiro e o marcador
+
   if (game.pendingAction) {
     const p = game.pendingAction;
     const isRelevant =
@@ -785,16 +850,20 @@ function renderGame(snap) {
         isLocal,
         onRestart: () => socket.emit('game:restart', {}, (r) => !r?.ok && showToast(r?.error, 'error')),
         onReturnLobby: () => socket.emit('game:return_lobby'),
-        onHome: () => {
-          socket.emit('room:leave', {}, () => {
-            saveSession(null);
-            rawSnapshot = null;
-            switchScreen('screen-home');
-          });
-        }
+        onHome: () => leaveRoom()
       });
     }
   }
+}
+
+function renderDiscard(cards) {
+  const list = $('discard-list');
+  list.innerHTML = cards.length
+    ? cards.map((c) => {
+        const name = c.isWildVowel ? 'Coringa de Vogal' : c.letter;
+        return `<img src="assets/cards/${c.isWildVowel ? 'WILD' : c.letter}.png" alt="${name}" title="${name}" />`;
+      }).join('')
+    : '<span class="muted">vazio</span>';
 }
 
 // Rola a tela até a área onde a ação continua

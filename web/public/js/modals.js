@@ -165,6 +165,18 @@ export function showDecodeModal(rack, onSubmit) {
   });
 }
 
+// Letreiro vermelho de falha
+export function showFailBanner(detail) {
+  document.querySelector('.success-banner')?.remove();
+  const el = document.createElement('div');
+  el.className = 'success-banner fail';
+  el.setAttribute('role', 'status');
+  el.innerHTML = '<div class="success-strip"><div class="success-title">FALHA!</div><div class="success-sub"></div></div>';
+  el.querySelector('.success-sub').textContent = detail;
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 2200);
+}
+
 // Letreiro de acerto: atravessa a tela e some sozinho
 export function showSuccessBanner(word, label) {
   document.querySelector('.success-banner')?.remove();

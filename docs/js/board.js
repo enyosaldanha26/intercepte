@@ -63,7 +63,8 @@ function megaphoneBlockSvg() {
 }
 
 export function renderBoard(container, game, meta, uiState, callbacks) {
-  container.innerHTML = '';
+  // o marcador de Sinal é mantido entre os desenhos para poder deslizar
+  container.querySelectorAll(':scope > :not(.token-signal)').forEach((el) => el.remove());
   const colorById = Object.fromEntries(meta.playerColors.map((c) => [c.id, c]));
   const rackById = Object.fromEntries(game.racks.map((r) => [r.id, r]));
 
@@ -115,12 +116,8 @@ export function renderBoard(container, game, meta, uiState, callbacks) {
       }
 
       const cubesEntries = Object.entries(slot.cubes || {}).filter(([, count]) => count > 0);
-      if (cubesEntries.length === 0) {
-        const tag = document.createElement('span');
-        tag.className = 'scan-empty-tag';
-        tag.textContent = 'Resolvida';
-        wrap.appendChild(tag);
-      } else {
+      el.dataset.racks = cubesEntries.map(([id]) => id).join(' ');
+      if (cubesEntries.length > 0) {
         const cubesWrap = document.createElement('div');
         cubesWrap.className = 'scan-cubes-overlay';
         for (const [rackId, count] of cubesEntries) {
@@ -129,6 +126,7 @@ export function renderBoard(container, game, meta, uiState, callbacks) {
           const color = colorById[rack.colorId] || meta.playerColors[0];
           const badge = document.createElement('span');
           badge.className = 'cube-badge';
+          badge.dataset.rack = rackId;
           badge.style.background = color.hex;
           badge.style.color = color.text;
           badge.title = `${rack.label}: ${count} ocorrência(s) oculta(s)`;
@@ -165,13 +163,16 @@ export function renderBoard(container, game, meta, uiState, callbacks) {
   }
 
   // Signal track marker
-  const sig = document.createElement('div');
-  sig.className = 'board-token token-signal';
+  let sig = container.querySelector('.token-signal');
+  if (!sig) {
+    sig = document.createElement('div');
+    sig.className = 'board-token token-signal';
+    sig.innerHTML = signalTokenSvg();
+    container.appendChild(sig);
+  }
   const clamped = Math.max(0, Math.min(8, game.signal));
   sig.style.left = `${SIGNAL_X[clamped]}%`;
   sig.title = `Marcador de Sinal: espaço ${game.signal}`;
-  sig.innerHTML = signalTokenSvg();
-  container.appendChild(sig);
 
   // Color band marker on the left
   const band = document.createElement('div');

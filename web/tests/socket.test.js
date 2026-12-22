@@ -73,7 +73,7 @@ async function run() {
     assert.strictEqual(scanRes.ok, true, scanRes.error);
 
     await new Promise((r) => setTimeout(r, 80));
-    assert(s2.game.scanSlots[0] !== null, 'Bruno deve ver a carta jogada por Ana em tempo real');
+    assert(s2.game.scanSlots[0] !== null || s2.game.discardPile.length > 0, 'Bruno deve ver a carta jogada por Ana em tempo real');
 
     // Chat check
     const chatRes = await emitAck(c2, 'chat:send', { text: 'Boa varredura!' });

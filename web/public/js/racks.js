@@ -24,6 +24,7 @@ export function renderRackSlots(rack, { showGhostWord = false, clickablePosition
       tile.dataset.marker = slot.marker === 'VOGAL' ? 'V' : 'C';
       tile.title = slot.marker;
     }
+    if (slot.type === 'delimiter') tile.classList.add('delimiter');
     if (slot.type === 'unused') {
       tile.classList.add('unused');
     } else if (imgSrc) {
@@ -79,6 +80,8 @@ export function renderOpponents(container, game, viewerId, meta, uiState, callba
     card.className = 'rack-card';
     if (owner && game.activePlayerId === owner.id && game.phase === 'playing') card.classList.add('is-turn');
     if (rack.decoded) card.classList.add('is-decoded');
+    card.dataset.rack = rack.id;
+    card.style.setProperty('--player', color.hex);
 
     // Header
     const header = document.createElement('div');
@@ -232,6 +235,8 @@ export function renderMyRacks(container, game, viewerId, meta, uiState, callback
     const color = colorById[rack.colorId] || meta.playerColors[0];
     const card = document.createElement('div');
     card.className = 'rack-card' + (rack.decoded ? ' is-decoded' : '');
+    card.dataset.rack = rack.id;
+    card.style.setProperty('--player', color.hex);
 
     // Header
     const header = document.createElement('div');

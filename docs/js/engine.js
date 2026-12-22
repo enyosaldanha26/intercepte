@@ -432,9 +432,9 @@ function createGameState({
     endedAt: null
   };
 
-  // Deal initial hands (note: Estrategista starts with baseHandLimit+1? Manual: "Seu limite aumenta em +1. Ao repor a mão no final do seu turno, compre até atingir seu novo limite." We deal baseHandLimit initially; let's check both — actually manual says hand limit table then "Estrategista: Ao repor a mão no final do seu turno, compre até atingir seu novo limite." So dealing baseHandLimit initially is exact to v2.0!)
+  // Mão inicial: o Estrategista já começa com 1 carta a mais
   for (const p of state.players) {
-    for (let i = 0; i < baseHandLimit; i++) {
+    for (let i = 0; i < p.handLimit; i++) {
       const card = drawCard(state);
       if (card) p.hand.push(card);
     }
@@ -592,8 +592,20 @@ function finalizeTurn(state, events) {
   events.push({ type: 'turn_changed', activePlayerId: getActivePlayer(state).id, turnNumber: state.turnNumber });
 }
 
+// Carta da Varredura sem nenhum cubo vai direto para o descarte (aberto a todos)
+function discardSpentCards(state, events) {
+  state.scanSlots.forEach((slot, slotIndex) => {
+    if (!slot || Object.values(slot.cubes || {}).some((n) => n > 0)) return;
+    state.discardPile.push({ id: slot.cardId, letter: slot.isWildVowel ? null : slot.letter, isWildVowel: slot.isWildVowel });
+    state.scanSlots[slotIndex] = null;
+    addLog(state, 'info', `Carta "${slot.letter}" sem cubos foi para o descarte.`);
+    events.push({ type: 'card_discarded', slotIndex, letter: slot.letter });
+  });
+}
+
 function finishActionFlow(state, events) {
   if (state.phase !== 'playing') return;
+  discardSpentCards(state, events);
   openNextPendingHint(state, events);
   if (state.pendingAction) {
     state.endTurnAfterPending = true;
@@ -1278,6 +1290,7 @@ function getClientState(state, viewerId) {
     activatedWildVowels: state.activatedWildVowels.slice(),
     deckCount: state.deck.length,
     discardCount: state.discardPile.length,
+    discardPile: state.discardPile.map((c) => ({ letter: c.isWildVowel ? null : c.letter, isWildVowel: !!c.isWildVowel })),
     activePlayerId: activePlayer ? activePlayer.id : null,
     activePlayerIndex: state.activePlayerIndex,
     turnNumber: state.turnNumber,
