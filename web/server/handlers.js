@@ -5,6 +5,11 @@ function createHandlers(roomManager, send) {
   function botPause(room, events) {
     const full = Math.round(basePause(room, events) * BOT_TEMPO);
     const game = room.game;
+    // voto na dica: o BOT responde na metade do tempo
+    const pa = game.pendingAction;
+    const botVotes = pa?.type === 'choose_hint' && pa.eligibleRackIds.some((id) => !pa.ratings[id]
+      && room.lobbyPlayers.some((p) => p.bot && p.id === game.racks.find((r) => r.id === id)?.ownerId));
+    if (botVotes) return Math.round(full / 2);
     const active = game.players[game.activePlayerIndex];
     const botTurn = game.phase === 'playing' && !game.pendingAction && !game.botIntent
       && room.lobbyPlayers.some((p) => p.bot && p.id === active.id);
