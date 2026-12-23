@@ -1235,7 +1235,7 @@ function renderGame(snap) {
   pendingChip().classList.add('hidden');
   if (!game.pendingAction) uiState.pendingMinimized = false;
   if (holdingModals) return; // decisões e fim de jogo esperam o letreiro e o marcador
-  announceTurn(snap, game, viewerId);
+  announcePhase(snap, game);
   renderTurnOrder(game, viewerId);
 
   if (game.pendingAction) {
@@ -1594,32 +1594,31 @@ function renderTurnOrder(game, viewerId) {
   });
 }
 
-let lastTurnKey = null;
+let lastPhaseKey = null;
 
-// Faixa grande na cor do jogador sempre que a vez muda
-function announceTurn(snap, game, viewerId) {
-  if (game.phase !== 'playing') {
-    lastTurnKey = null;
-    return;
-  }
-  const key = `${snap.code}:${game.turnNumber}:${game.activePlayerId}`;
-  if (key === lastTurnKey || game.pendingAction) return;
-  lastTurnKey = key;
-  const player = game.players.find((p) => p.id === game.activePlayerId);
-  if (!player) return;
-  const color = meta.playerColors.find((c) => c.id === player.colorId) || meta.playerColors[0];
-  document.querySelector('.turn-splash')?.remove();
+// Letreiros que abrem a partida: Preparação e, quando todos revelam, Início
+function announcePhase(snap, game) {
+  const key = `${snap.code}:${game.phase}`;
+  if (key === lastPhaseKey) return;
+  const fromSetup = lastPhaseKey === `${snap.code}:setup_reveal`;
+  lastPhaseKey = key;
+  if (game.phase === 'setup_reveal') showSplash('Preparação', 'Cada jogador deve revelar uma letra da sua palavra', '#f59e0b', 3400);
+  else if (game.phase === 'playing' && fromSetup) showSplash('Início da Partida', 'Boa sorte, agentes!', '#34d399', 2400);
+}
+
+function showSplash(title, text, color, ms) {
+  document.querySelector('.phase-splash')?.remove();
   const splash = document.createElement('div');
-  splash.className = 'turn-splash';
-  splash.style.setProperty('--turn', color.hex);
-  const small = document.createElement('small');
+  splash.className = 'phase-splash';
+  splash.style.setProperty('--turn', color);
+  splash.style.animationDuration = `${ms}ms`;
   const big = document.createElement('strong');
-  const mine = game.activePlayerId === viewerId && snap.mode !== 'local';
-  small.textContent = mine ? 'Agora é com você' : 'Agora joga';
-  big.textContent = mine ? 'SUA VEZ!' : `VEZ DE ${player.name}`;
-  splash.append(small, big);
+  big.textContent = title;
+  const small = document.createElement('span');
+  small.textContent = text;
+  splash.append(big, small);
   document.body.appendChild(splash);
-  setTimeout(() => splash.remove(), 2200);
+  setTimeout(() => splash.remove(), ms);
 }
 
 function renderChat(messages, emergencyOpen) {
