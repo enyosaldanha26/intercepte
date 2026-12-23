@@ -332,6 +332,28 @@ test('Quem sai da partida online vira BOT e retoma o lugar ao voltar', () => {
   assert.strictEqual(seat()[1].name, 'Bruno');
 });
 
+test('BOT anuncia a ação antes de fazer e faz exatamente a anunciada', () => {
+  const { botStep } = require('../server/bot');
+  let checked = 0;
+  for (let seed = 1; seed <= 12; seed++) {
+    const rng = makeDeterministicRng(seed);
+    const state = createGameState({ players: [1, 2, 3].map((i) => ({ id: `P${i}`, name: `B${i}` })), rng });
+    const ids = state.players.map((p) => p.id);
+    let announced = null;
+    for (let k = 0; k < 900 && state.phase !== 'won' && state.phase !== 'lost'; k++) {
+      const res = botStep(state, ids, 'normal', rng);
+      assert.ok(res);
+      if (res.kind === 'choose') { announced = { ...state.lastAction }; continue; }
+      if (announced && (res.kind === 'turn' || res.kind === 'preview')) {
+        assert.deepStrictEqual(state.lastAction, announced);
+        checked++;
+        announced = null;
+      }
+    }
+  }
+  assert.ok(checked > 100);
+});
+
 test('BOTs terminam partidas inteiras usando só o que um jogador veria', () => {
   const { botStep } = require('../server/bot');
   for (let seed = 1; seed <= 30; seed++) {
@@ -339,7 +361,7 @@ test('BOTs terminam partidas inteiras usando só o que um jogador veria', () => 
     const n = 2 + (seed % 5);
     const state = createGameState({ players: Array.from({ length: n }, (_, i) => ({ id: `P${i + 1}`, name: `B${i + 1}` })), rng });
     const ids = state.players.map((p) => p.id);
-    for (let k = 0; k < 600 && state.phase !== 'won' && state.phase !== 'lost'; k++) assert.ok(botStep(state, ids, 'normal', rng), 'BOT travou na semente ' + seed);
+    for (let k = 0; k < 1200 && state.phase !== 'won' && state.phase !== 'lost'; k++) assert.ok(botStep(state, ids, 'normal', rng), 'BOT travou na semente ' + seed);
     assert.ok(state.phase === 'won' || state.phase === 'lost');
   }
 });

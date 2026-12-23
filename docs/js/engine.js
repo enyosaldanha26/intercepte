@@ -1411,9 +1411,9 @@ module.exports = {
   createGameState,
   revealInitialLetter,
   swapDeadVowel: declared(swapDeadVowel, 'trocou uma carta morta'),
-  actionVarredura: declared(actionVarredura, 'fez a ação de Varredura'),
-  actionSintonizar: declared(actionSintonizar, 'fez a ação de Sintonizar'),
-  actionDecodificar: declared(actionDecodificar, 'fez a ação de Decodificar'),
+  actionVarredura: declared(actionVarredura, 'escolheu a ação de Varredura'),
+  actionSintonizar: declared(actionSintonizar, 'escolheu a ação de Sintonizar'),
+  actionDecodificar: declared(actionDecodificar, 'escolheu a ação de Decodificar'),
   setDecodePreview,
   actionPassar: declared(actionPassar, 'passou a vez'),
   activateFreeSpecialist: declared(activateFreeSpecialist, (p) => `usou o Especialista ${getSpecialistById(p.specialistId).name}`),
@@ -1726,6 +1726,17 @@ function rateOwnHint(rack) {
   return n <= 4 ? 'muito_boa' : n <= 8 ? 'mais_ou_menos' : 'ajuda_pouco';
 }
 
+function seeded(seed) {
+  let s = seed >>> 0;
+  return () => {
+    s = (s + 0x6d2b79f5) >>> 0;
+    let t = s;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
 /**
  * Faz UMA coisa que algum BOT precise fazer agora.
  * Devolve null se é a vez das pessoas, ou { events, kind } quando algo mudou.
@@ -1778,9 +1789,29 @@ function botStep(state, botIds, levelName = 'normal', rng = Math.random) {
     return res.ok ? { events: res.events, kind: 'turn' } : null;
   }
 
-  const move = playTurn(state, active, level, rng);
+  // Primeiro o BOT anuncia a escolha; só na chamada seguinte ele age. A mesma semente
+  // numa cópia da partida garante que a ação anunciada é a que será feita.
+  const plan = state.botPlan;
+  if (!plan || plan.turn !== state.turnNumber || plan.playerId !== active.id) {
+    const seed = Math.floor(rng() * 4294967296);
+    const trial = JSON.parse(JSON.stringify(state));
+    trial.lastAction = null;
+    const choice = playTurn(trial, trial.players[trial.activePlayerIndex], level, seeded(seed));
+    if (!choice) return null;
+    const text = choice.decode ? 'escolheu a ação de Decodificar' : trial.lastAction?.text;
+    if (text) {
+      state.botPlan = { turn: state.turnNumber, playerId: active.id, seed };
+      state.lastAction = { playerId: active.id, text };
+      return { events: [], kind: 'choose' };
+    }
+  }
+
+  const planned = state.botPlan;
+  state.botPlan = null;
+  const move = playTurn(state, active, level, planned ? seeded(planned.seed) : rng);
   if (!move) return null;
   if (move.decode) {
+    state.lastAction = { playerId: active.id, text: 'escolheu a ação de Decodificar' };
     state.botIntent = { turn: state.turnNumber, playerId: active.id, ...move.decode };
     const rack = state.racks.find((r) => r.id === move.decode.rackId);
     const letters = [...move.decode.word].filter((_, i) => rack.slots[i].type !== 'letter').join('');
@@ -2404,7 +2435,19 @@ handlers: function (module, exports, require) {
 // `send(socketId, evento, dados)` entrega uma mensagem a um jogador conectado.
 function createHandlers(roomManager, send) {
   const BOT_TEMPO = 1.7; // quanto maior, mais devagar os BOTs jogam
-  const botPause = (room, events) => Math.round(basePause(room, events) * BOT_TEMPO);
+  function botPause(room, events) {
+    const full = Math.round(basePause(room, events) * BOT_TEMPO);
+    const game = room.game;
+    const active = game.players[game.activePlayerIndex];
+    const botTurn = game.phase === 'playing' && !game.pendingAction && !game.botIntent
+      && room.lobbyPlayers.some((p) => p.bot && p.id === active.id);
+    if (!botTurn) return full;
+    const announced = game.botPlan && game.botPlan.turn === game.turnNumber && game.botPlan.playerId === active.id;
+    if (announced) return events.length ? full : room.botRest || full;
+    const choose = Math.round(full * 0.5);
+    room.botRest = Math.max(3000, full - choose);
+    return choose;
+  }
 
   function basePause(room, events) {
     const types = new Set(events.map((e) => e.type));

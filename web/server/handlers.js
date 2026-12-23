@@ -2,7 +2,19 @@
 // `send(socketId, evento, dados)` entrega uma mensagem a um jogador conectado.
 function createHandlers(roomManager, send) {
   const BOT_TEMPO = 1.7; // quanto maior, mais devagar os BOTs jogam
-  const botPause = (room, events) => Math.round(basePause(room, events) * BOT_TEMPO);
+  function botPause(room, events) {
+    const full = Math.round(basePause(room, events) * BOT_TEMPO);
+    const game = room.game;
+    const active = game.players[game.activePlayerIndex];
+    const botTurn = game.phase === 'playing' && !game.pendingAction && !game.botIntent
+      && room.lobbyPlayers.some((p) => p.bot && p.id === active.id);
+    if (!botTurn) return full;
+    const announced = game.botPlan && game.botPlan.turn === game.turnNumber && game.botPlan.playerId === active.id;
+    if (announced) return events.length ? full : room.botRest || full;
+    const choose = Math.round(full * 0.5);
+    room.botRest = Math.max(3000, full - choose);
+    return choose;
+  }
 
   function basePause(room, events) {
     const types = new Set(events.map((e) => e.type));
