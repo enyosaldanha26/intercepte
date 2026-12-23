@@ -34,6 +34,26 @@ function tone(freq, duration, type = 'sine', gainVal = 0.08, delay = 0) {
 // o navegador só libera áudio depois de um toque; este destrava para o aviso de vez soar
 document.addEventListener('pointerdown', () => ensureCtx(), { passive: true });
 
+function sonar(delay, gainVal) {
+  const ctx = ensureCtx();
+  if (!ctx) return;
+  const now = ctx.currentTime + delay;
+  const gain = ctx.createGain();
+  gain.gain.setValueAtTime(0.001, now);
+  gain.gain.exponentialRampToValueAtTime(gainVal, now + 0.008);
+  gain.gain.exponentialRampToValueAtTime(0.001, now + 0.85);
+  gain.connect(ctx.destination);
+  for (const freq of [1568, 1580]) { // duas vozes quase iguais dão o tremor de água
+    const osc = ctx.createOscillator();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(freq, now);
+    osc.frequency.exponentialRampToValueAtTime(freq * 0.93, now + 0.85);
+    osc.connect(gain);
+    osc.start(now);
+    osc.stop(now + 0.9);
+  }
+}
+
 export function isMuted() {
   return muted;
 }
@@ -47,11 +67,9 @@ export function toggleMute() {
 export function playSfx(eventName) {
   if (muted) return;
   switch (eventName) {
-    // "chamada de rádio": três bipes subindo e um toque longo, mais alto que os demais
+    // sonar: um "piiing" longo que escorrega de tom, com dois ecos
     case 'myturn':
-      [660, 880, 1320].forEach((f, i) => tone(f, 0.14, 'square', 0.07, i * 0.13));
-      tone(1320, 0.45, 'sine', 0.16, 0.42);
-      tone(1760, 0.45, 'sine', 0.08, 0.42);
+      [[0, 0.3], [0.5, 0.11], [0.95, 0.045]].forEach(([delay, gain]) => sonar(delay, gain));
       break;
     case 'scan':
       tone(520, 0.12, 'triangle', 0.08);

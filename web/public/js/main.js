@@ -959,18 +959,19 @@ function renderGame(snap) {
   const statusBanner = $('hud-status-banner');
   // a cor de quem está jogando acompanha o topo da tela e a área do próprio jogador
   const turnColor = game.phase === 'playing' && activePlayer ? meta.playerColors.find((c) => c.id === activePlayer.colorId) : null;
-  statusBanner.classList.toggle('turn-now', !!turnColor);
-  statusBanner.style.setProperty('--turn', turnColor?.hex || 'transparent');
-  statusBanner.style.setProperty('--turn-text', turnColor?.text || '#fff');
+  const actorColorId = game.players.find((p) => p.id === game.lastAction?.playerId)?.colorId;
+  const actorColor = game.phase === 'playing' ? meta.playerColors.find((c) => c.id === actorColorId) : null;
+  statusBanner.classList.toggle('turn-now', !!actorColor);
+  statusBanner.style.setProperty('--turn', actorColor?.hex || 'transparent');
+  statusBanner.style.setProperty('--turn-text', actorColor?.text || '#fff');
   $('player-dock').classList.toggle('my-turn', !!turnColor && game.activePlayerId === viewerId);
   $('player-dock').style.setProperty('--turn', turnColor?.hex || 'transparent');
   if (game.phase === 'setup_reveal') {
     const remaining = game.racks.filter((r) => !r.initialRevealed).length;
     statusBanner.textContent = `Aguardando revelação inicial (${remaining} suporte(s))`;
   } else if (game.phase === 'playing') {
-    statusBanner.textContent = isMyTurn
-      ? '⚡ É A SUA VEZ!'
-      : `Vez de ${activePlayer ? activePlayer.name : '...'}`;
+    const actor = game.players.find((p) => p.id === game.lastAction?.playerId);
+    statusBanner.textContent = actor ? `${actor.name} ${game.lastAction.text}` : 'Aguardando a primeira ação';
   } else if (game.phase === 'won') {
     statusBanner.textContent = '🏆 Vitória da Equipe!';
   } else {

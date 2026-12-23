@@ -1135,6 +1135,7 @@ function getClientState(state, viewerId) {
 
   return {
     phase: state.phase,
+    lastAction: state.lastAction || null,
     playerCount: state.playerCount,
     difficulty: state.difficulty,
     colorBand: state.colorBand,
@@ -1210,17 +1211,29 @@ function getClientState(state, viewerId) {
   };
 }
 
+// Guarda a última ação feita, para o topo da tela declarar à mesa
+function declared(fn, label) {
+  return (state, playerId, ...args) => {
+    const res = fn(state, playerId, ...args);
+    if (res.ok) {
+      const text = typeof label === 'function' ? label(getPlayer(state, playerId)) : label;
+      state.lastAction = { playerId, text };
+    }
+    return res;
+  };
+}
+
 module.exports = {
   addLog,
   createGameState,
   revealInitialLetter,
-  swapDeadVowel,
-  actionVarredura,
-  actionSintonizar,
-  actionDecodificar,
+  swapDeadVowel: declared(swapDeadVowel, 'trocou uma carta morta'),
+  actionVarredura: declared(actionVarredura, 'fez a ação de Varredura'),
+  actionSintonizar: declared(actionSintonizar, 'fez a ação de Sintonizar'),
+  actionDecodificar: declared(actionDecodificar, 'fez a ação de Decodificar'),
   setDecodePreview,
-  actionPassar,
-  activateFreeSpecialist,
+  actionPassar: declared(actionPassar, 'passou a vez'),
+  activateFreeSpecialist: declared(activateFreeSpecialist, (p) => `usou o Especialista ${getSpecialistById(p.specialistId).name}`),
   resolvePendingAction,
   getClientState,
   normalizeWord,
