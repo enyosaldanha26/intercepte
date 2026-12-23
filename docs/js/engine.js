@@ -2434,7 +2434,7 @@ handlers: function (module, exports, require) {
 // Eventos do jogo, usados pelo servidor Node (Socket.IO) e pelo navegador do anfitrião (GitHub Pages).
 // `send(socketId, evento, dados)` entrega uma mensagem a um jogador conectado.
 function createHandlers(roomManager, send) {
-  const BOT_TEMPO = 1.7; // quanto maior, mais devagar os BOTs jogam
+  const BOT_TEMPO = 1.105; // quanto maior, mais devagar os BOTs jogam
   function botPause(room, events) {
     const full = Math.round(basePause(room, events) * BOT_TEMPO);
     const game = room.game;
@@ -2445,7 +2445,7 @@ function createHandlers(roomManager, send) {
     const announced = game.botPlan && game.botPlan.turn === game.turnNumber && game.botPlan.playerId === active.id;
     if (announced) return events.length ? full : room.botRest || full;
     const choose = Math.round(full * 0.5);
-    room.botRest = Math.max(3000, full - choose);
+    room.botRest = Math.max(1950, full - choose);
     return choose;
   }
 
