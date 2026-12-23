@@ -26,7 +26,14 @@ function createHandlers(roomManager, send) {
       if (roomManager.rooms.get(room.code) !== room) return;
       const res = roomManager.runBots(room);
       if (res) emitRoomState(room, res.events);
-    }, botPause(room, relevant));
+    }, Math.max(botPause(room, relevant), ...room.lobbyPlayers.map((p) => (p.bot && p.botFrom ? p.botFrom - Date.now() : 0))));
+  }
+
+  // alguém saiu ou voltou: o BOT precisa repensar a espera
+  function restartBots(room) {
+    if (!room) return;
+    clearTimeout(room.botTimer);
+    room.botTimer = null;
   }
 
   function emitRoomState(room, events = []) {
@@ -90,12 +97,17 @@ function createHandlers(roomManager, send) {
     };
 
     if (event === 'disconnect') {
-      emitRoomState(roomManager.handleDisconnect(socketId));
+      const room = roomManager.handleDisconnect(socketId);
+      restartBots(room);
+      emitRoomState(room);
       return;
     }
     if (event === 'room:leave') {
       const res = roomManager.leaveRoom(socketId);
-      if (res && res.room) emitRoomState(res.room);
+      if (res && res.room) {
+        restartBots(res.room);
+        emitRoomState(res.room);
+      }
       ack({ ok: true });
       return;
     }
@@ -103,6 +115,7 @@ function createHandlers(roomManager, send) {
       const [res, mode] = enter[event](socketId, data);
       if (!res.ok) return ack(res);
       ack({ ...session(res, mode), reconnected: !!res.reconnected });
+      restartBots(res.room);
       emitRoomState(res.room);
       return;
     }
@@ -116,6 +129,7 @@ function createHandlers(roomManager, send) {
     if (change[event]) {
       const res = change[event](socketId, data);
       if (!res.ok) return ack(res);
+      if (event === 'game:restart') roomManager.syncStandIns(res.room);
       let events = [];
       if (event === 'game:start' || event === 'game:restart') events = [{ type: 'setup_started' }];
       if (event === 'chat:send') events = [{ type: 'chat', message: res.message }];

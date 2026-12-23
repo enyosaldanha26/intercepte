@@ -1,5 +1,6 @@
 const crypto = require('crypto');
 const {
+  addLog,
   createGameState,
   revealInitialLetter,
   swapDeadVowel,
@@ -162,9 +163,15 @@ class RoomManager {
     room.lastActivity = Date.now();
 
     // Check reconnection via sessionToken
-    if (sessionToken) {
-      const existing = room.lobbyPlayers.find((p) => p.sessionToken === sessionToken);
+    const sameName = this.sanitizeName(playerName, '').toLowerCase();
+    let existing = sessionToken ? room.lobbyPlayers.find((p) => p.sessionToken === sessionToken) : null;
+    if (!existing && room.game && sameName) {
+      existing = room.lobbyPlayers.find((p) => p.standIn && p.name.toLowerCase() === sameName);
+      if (existing) existing.sessionToken = this.generateToken();
+    }
+    {
       if (existing) {
+        this.comeBack(room, existing);
         existing.socketId = socketId;
         existing.connected = true;
         if (room.game) {
@@ -177,7 +184,7 @@ class RoomManager {
     }
 
     if (room.game) {
-      return { ok: false, error: 'A partida nesta sala já começou.' };
+      return { ok: false, error: 'A partida já começou. Para voltar ao seu lugar, use o mesmo codinome de antes.' };
     }
     if (room.lobbyPlayers.length >= 6) {
       return { ok: false, error: 'Esta sala já atingiu o limite de 6 agentes.' };
@@ -222,6 +229,42 @@ class RoomManager {
     return { ok: true, room, playerId: 'P1', sessionToken };
   }
 
+  // Quem sai no meio da partida online é substituído por um BOT até voltar
+  standIn(room, lp, graceMs = 0) {
+    if (!room.game || room.mode !== 'online' || lp.bot) return;
+    lp.bot = true;
+    lp.standIn = true;
+    lp.botFrom = Date.now() + graceMs; // tolerância para um F5 ou queda rápida de internet
+    lp.socketId = null;
+    lp.connected = false;
+    this.syncStandIns(room);
+    addLog(room.game, 'alert', `${lp.name} saiu. Um BOT assume o lugar até voltar.`);
+  }
+
+  comeBack(room, lp) {
+    if (!lp.standIn) return;
+    lp.bot = false;
+    lp.standIn = false;
+    lp.botFrom = 0;
+    if (!room.game) return;
+    if (room.game.botIntent?.playerId === lp.id) room.game.botIntent = null;
+    this.syncStandIns(room);
+    addLog(room.game, 'system', `${lp.name} voltou e reassumiu o lugar.`);
+  }
+
+  // O 🤖 antes do nome mostra para a mesa quem está sendo jogado pelo BOT
+  syncStandIns(room) {
+    const mark = (text, on) => (on ? '🤖 ' : '') + String(text).replace(/^🤖 (?=.)/u, '');
+    for (const lp of room.lobbyPlayers) {
+      if (lp.bot && !lp.standIn) continue; // BOT adicionado pelo anfitrião já tem o nome dele
+      const gp = room.game.players.find((p) => p.id === lp.id);
+      if (!gp) continue;
+      gp.name = mark(gp.name, lp.standIn);
+      gp.connected = !lp.standIn;
+      for (const r of room.game.racks) if (r.ownerId === lp.id) r.label = mark(r.label, lp.standIn);
+    }
+  }
+
   leaveRoom(socketId) {
     const info = this.socketToRoom.get(socketId);
     if (!info) return null;
@@ -241,9 +284,7 @@ class RoomManager {
       }
     } else if (room.mode === 'online') {
       const lp = room.lobbyPlayers.find((p) => p.id === info.playerId);
-      if (lp) lp.connected = false;
-      const gp = room.game.players.find((p) => p.id === info.playerId);
-      if (gp) gp.connected = false;
+      if (lp) this.standIn(room, lp);
     }
     return { room, code: info.code };
   }
@@ -260,10 +301,7 @@ class RoomManager {
       const lp = room.lobbyPlayers.find((p) => p.id === info.playerId);
       if (lp && lp.socketId === socketId) {
         lp.connected = false;
-      }
-      if (room.game) {
-        const gp = room.game.players.find((p) => p.id === info.playerId);
-        if (gp) gp.connected = false;
+        this.standIn(room, lp, 10000);
       }
     }
     return room;
@@ -448,6 +486,11 @@ class RoomManager {
       return { ok: false, error: 'Apenas o anfitrião pode voltar ao lobby.' };
     }
     room.game = null;
+    for (const p of room.lobbyPlayers) {
+      if (!p.standIn) continue;
+      p.bot = false;
+      p.standIn = false;
+    }
     room.lastActivity = Date.now();
     return { ok: true, room };
   }

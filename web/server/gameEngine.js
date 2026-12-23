@@ -1211,6 +1211,7 @@ function getClientState(state, viewerId) {
 }
 
 module.exports = {
+  addLog,
   createGameState,
   revealInitialLetter,
   swapDeadVowel,

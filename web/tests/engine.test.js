@@ -307,6 +307,31 @@ test('Cada jogador fica com a cor escolhida, sem repetir', () => {
   assert.deepStrictEqual(three.racks.map((r) => r.colorId), ['laranja', 'verde', 'azul']);
 });
 
+test('Quem sai da partida online vira BOT e retoma o lugar ao voltar', () => {
+  const RoomManager = require('../server/roomManager');
+  const m = new RoomManager();
+  const host = m.createOnlineRoom('s1', { playerName: 'Ana' });
+  const code = host.room.code;
+  const guest = m.joinOnlineRoom('s2', { code, playerName: 'Bruno' });
+  assert.ok(m.startGame('s1').ok);
+  const seat = () => [m.rooms.get(code).lobbyPlayers[1], m.rooms.get(code).game.players[1]];
+
+  m.leaveRoom('s2');
+  assert.ok(seat()[0].bot);
+  assert.strictEqual(seat()[1].name, '🤖 Bruno');
+  assert.ok(!m.joinOnlineRoom('s3', { code, playerName: 'Carla' }).ok);
+  const back = m.joinOnlineRoom('s3', { code, playerName: 'bruno' });
+  assert.strictEqual(back.playerId, guest.playerId);
+  assert.ok(!seat()[0].bot);
+  assert.strictEqual(seat()[1].name, 'Bruno');
+
+  m.handleDisconnect('s3');
+  assert.ok(seat()[0].bot && seat()[0].botFrom > Date.now());
+  assert.ok(m.joinOnlineRoom('s4', { code, sessionToken: back.sessionToken }).reconnected);
+  assert.ok(!seat()[0].bot);
+  assert.strictEqual(seat()[1].name, 'Bruno');
+});
+
 test('BOTs terminam partidas inteiras usando só o que um jogador veria', () => {
   const { botStep } = require('../server/bot');
   for (let seed = 1; seed <= 30; seed++) {

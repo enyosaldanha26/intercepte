@@ -165,6 +165,8 @@
         // o próprio anfitrião voltando
         room.lobbyPlayers.forEach((p) => { p.connected = false; });
         room.game?.players.forEach((p) => { p.connected = false; });
+        delete room.botTimer;
+        room.lobbyPlayers.slice(1).forEach((p) => manager.standIn(room, p, 15000));
         manager.rooms.set(code, room);
         openHost(code, 6).then(
           () => { handle(ME, event, data, cb); persist(); },
