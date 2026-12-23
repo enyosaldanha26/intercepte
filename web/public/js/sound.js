@@ -31,6 +31,9 @@ function tone(freq, duration, type = 'sine', gainVal = 0.08, delay = 0) {
   osc.stop(now + duration + 0.02);
 }
 
+// o navegador só libera áudio depois de um toque; este destrava para o aviso de vez soar
+document.addEventListener('pointerdown', () => ensureCtx(), { passive: true });
+
 export function isMuted() {
   return muted;
 }
@@ -44,6 +47,12 @@ export function toggleMute() {
 export function playSfx(eventName) {
   if (muted) return;
   switch (eventName) {
+    // "chamada de rádio": três bipes subindo e um toque longo, mais alto que os demais
+    case 'myturn':
+      [660, 880, 1320].forEach((f, i) => tone(f, 0.14, 'square', 0.07, i * 0.13));
+      tone(1320, 0.45, 'sine', 0.16, 0.42);
+      tone(1760, 0.45, 'sine', 0.08, 0.42);
+      break;
     case 'scan':
       tone(520, 0.12, 'triangle', 0.08);
       tone(740, 0.14, 'triangle', 0.06, 0.07);

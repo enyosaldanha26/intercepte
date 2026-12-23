@@ -1566,7 +1566,20 @@ function renderLog(entries) {
 
 let lastOrderKey = null;
 
+let lastMyTurnKey = null;
+
 function renderTurnOrder(game, viewerId) {
+  // avisa só quem vai jogar: cada aparelho toca apenas na própria vez
+  if (game.phase === 'playing' && !game.pendingAction && game.activePlayerId === viewerId) {
+    const turnKey = `${rawSnapshot?.code}:${game.turnNumber}`;
+    if (turnKey !== lastMyTurnKey) {
+      lastMyTurnKey = turnKey;
+      playSfx('myturn');
+    }
+  } else if (game.phase !== 'playing') {
+    lastMyTurnKey = null;
+  }
+
   const bar = $('turn-order');
   const start = game.players.findIndex((p) => p.id === game.activePlayerId);
   bar.classList.toggle('hidden', game.phase !== 'playing' || start < 0);
