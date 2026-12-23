@@ -2050,3 +2050,27 @@ body.signal-lost { overflow: hidden; }
 .rack-slot-tile[data-marker] { background: #fde68a; }
 .rack-slot-tile[data-marker]::after { content: attr(data-marker); color: #713f12; font: 800 0.95rem var(--font-mono); }
 .zoom-box .rack-slot-tile[data-marker]::after { font-size: 1.8rem; }
+
+/* Vitória */
+.win-overlay { position: fixed; inset: 0; z-index: 5000; display: flex; align-items: center; justify-content: center; overflow: hidden; background: radial-gradient(circle at 50% 45%, #0b3a26 0%, #04100a 70%); animation: win-fade 0.5s ease; }
+.win-radar { position: absolute; width: 130vmin; height: 130vmin; border-radius: 50%; border: 1px solid rgba(52, 211, 153, 0.25); }
+.win-ring { position: absolute; inset: 0; border-radius: 50%; border: 3px solid #34d399; opacity: 0; animation: win-ring 1.8s ease-out infinite; }
+.win-sweep { position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(rgba(52, 211, 153, 0.35), transparent 70deg); animation: win-sweep 3s linear infinite; }
+.win-box { position: relative; z-index: 2; display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 12px; max-height: 100%; overflow-y: auto; text-align: center; }
+.win-bars { display: flex; align-items: flex-end; gap: 7px; height: 52px; }
+.win-bars i { width: 14px; border-radius: 3px; background: #34d399; box-shadow: 0 0 12px #34d399; transform-origin: bottom; animation: win-bar 0.4s ease both; }
+.win-title { font-size: clamp(2.2rem, 7vw, 5rem); font-weight: 900; letter-spacing: 0.04em; color: #34d399; text-shadow: 0 0 30px #34d399; animation: win-stamp 0.7s cubic-bezier(0.2, 1.6, 0.4, 1) 0.5s both; }
+.win-sub { min-height: 1.6em; font: 800 clamp(1.1rem, 3.2vw, 2.1rem) var(--font-mono); letter-spacing: 0.25em; color: #f8fafc; }
+.win-words { display: flex; flex-direction: column; gap: 7px; }
+.win-word { display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 4px; }
+.win-word span { min-width: 120px; text-align: right; margin-right: 8px; font-weight: 800; color: var(--player); }
+.win-word b { width: clamp(22px, 3.4vw, 36px); padding: 4px 0; border-radius: 6px; background: #f8fafc; color: #06100b; font: 900 clamp(0.95rem, 2.2vw, 1.4rem) var(--font-mono); border-bottom: 5px solid var(--player); animation: win-tile 0.35s ease both; }
+.win-next { margin-top: 8px; min-width: 200px; animation: win-fade 0.6s ease 4s both; }
+.win-confetti { position: absolute; top: -20px; width: 9px; height: 15px; z-index: 1; pointer-events: none; animation-name: win-fall; animation-timing-function: linear; animation-fill-mode: both; animation-iteration-count: 2; }
+@keyframes win-fade { from { opacity: 0; } }
+@keyframes win-ring { 0% { transform: scale(0.05); opacity: 0.9; } 100% { transform: scale(1); opacity: 0; } }
+@keyframes win-sweep { to { transform: rotate(360deg); } }
+@keyframes win-bar { from { transform: scaleY(0); opacity: 0; } }
+@keyframes win-stamp { from { transform: scale(3) rotate(-8deg); opacity: 0; } }
+@keyframes win-tile { from { transform: rotateX(90deg); opacity: 0; } }
+@keyframes win-fall { to { transform: translate(var(--drift), 108vh) rotate(720deg); } }

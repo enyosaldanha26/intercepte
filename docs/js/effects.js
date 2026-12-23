@@ -124,3 +124,62 @@ export function playSignalLost(done) {
     done();
   });
 }
+
+// Vitória: o radar trava o sinal, o carimbo cai, as palavras aparecem e chove confete
+export function playVictory(words, done) {
+  cancelEffects();
+  const overlay = add('win-overlay');
+  const radar = add('win-radar', overlay);
+  for (let i = 0; i < 3; i++) add('win-ring', radar).style.animationDelay = `${i * 0.6}s`;
+  add('win-sweep', radar);
+
+  const box = add('win-box', overlay);
+  const bars = add('win-bars', box);
+  for (let i = 0; i < 5; i++) {
+    const bar = document.createElement('i');
+    bar.style.cssText = `height:${12 + i * 9}px;animation-delay:${0.25 + i * 0.16}s`;
+    bars.appendChild(bar);
+  }
+  add('win-title', box).textContent = 'MISSÃO CONCLUÍDA';
+  const sub = add('win-sub', box);
+  const message = 'SINAL INTERCEPTADO';
+  [...message].forEach((ch, i) => later(1100 + i * 70, () => { sub.textContent = message.slice(0, i + 1); }));
+
+  const list = add('win-words', box);
+  words.forEach((w, row) => {
+    const line = add('win-word', list);
+    line.style.setProperty('--player', w.color);
+    const name = document.createElement('span');
+    name.textContent = w.name;
+    line.appendChild(name);
+    [...w.word].forEach((letter, i) => {
+      const tile = document.createElement('b');
+      tile.textContent = letter;
+      tile.style.animationDelay = `${2.5 + row * 0.25 + i * 0.07}s`;
+      line.appendChild(tile);
+    });
+  });
+
+  const colors = [...new Set(words.map((w) => w.color)), '#34d399', '#f8fafc', '#fbbf24'];
+  for (let i = 0; i < 140; i++) {
+    const piece = document.createElement('i');
+    piece.className = 'win-confetti';
+    piece.style.cssText = `left:${Math.random() * 100}%;background:${colors[i % colors.length]};animation-delay:${1 + Math.random() * 3}s;animation-duration:${2.4 + Math.random() * 2}s;--drift:${Math.random() * 160 - 80}px`;
+    overlay.appendChild(piece);
+  }
+
+  let closed = false;
+  const close = () => {
+    if (closed) return;
+    closed = true;
+    cancelEffects();
+    done();
+  };
+  const next = document.createElement('button');
+  next.type = 'button';
+  next.className = 'btn btn-primary win-next';
+  next.textContent = 'Continuar';
+  next.addEventListener('click', close);
+  box.appendChild(next);
+  later(12000, close);
+}

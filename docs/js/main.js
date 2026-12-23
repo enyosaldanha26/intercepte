@@ -16,7 +16,7 @@ import {
   showEndgameModal
 } from './modals.js';
 import { isMuted, toggleMute, playSfx } from './sound.js';
-import { playTuneAnimation, playSignalLost, cancelEffects } from './effects.js';
+import { playTuneAnimation, playSignalLost, playVictory, cancelEffects } from './effects.js';
 
 const STORAGE_KEY = 'intercepte_session_v2';
 
@@ -835,8 +835,7 @@ function handleEventsAudio(events) {
   }
 
   for (const ev of events) {
-    if (ev.type === 'victory') playSfx('victory');
-    else if (ev.type === 'lamp_triggered' && !litLamps.length) playSfx('lamp');
+    if (ev.type === 'lamp_triggered' && !litLamps.length) playSfx('lamp');
     else if (ev.type === 'decode_success') playSfx('success');
     if (ev.type === 'decode_success') {
       const rack = getActiveSnapshot()?.game?.racks.find((r) => r.id === ev.rackId);
@@ -1295,8 +1294,18 @@ function renderGame(snap) {
         onReturnLobby: () => socket.emit('game:return_lobby'),
         onHome: () => leaveRoom()
       });
-      if (game.phase === 'won') openEndgame();
-      else {
+      if (game.phase === 'won') {
+        playSfx('victory');
+        closeZoomSilently();
+        const words = game.racks.map((r) => ({
+          name: r.label,
+          word: r.secretWord || '',
+          color: (meta.playerColors.find((c) => c.id === r.colorId) || meta.playerColors[0]).hex
+        }));
+        playVictory(words, () => {
+          if (getActiveSnapshot()?.game?.endedAt === game.endedAt) openEndgame();
+        });
+      } else {
         playSfx('defeat');
         closeZoomSilently();
         playSignalLost(() => {
