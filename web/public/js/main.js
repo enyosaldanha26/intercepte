@@ -959,7 +959,7 @@ function renderGame(snap) {
   const statusBanner = $('hud-status-banner');
   // a cor de quem está jogando acompanha o topo da tela e a área do próprio jogador
   const turnColor = game.phase === 'playing' && activePlayer ? meta.playerColors.find((c) => c.id === activePlayer.colorId) : null;
-  const actorColorId = game.players.find((p) => p.id === game.lastAction?.playerId)?.colorId;
+  const actorColorId = game.phase === 'playing' ? declaredActor(game, viewerId)?.colorId : null;
   const actorColor = game.phase === 'playing' ? meta.playerColors.find((c) => c.id === actorColorId) : null;
   statusBanner.classList.toggle('turn-now', !!actorColor);
   statusBanner.style.setProperty('--turn', actorColor?.hex || 'transparent');
@@ -970,8 +970,8 @@ function renderGame(snap) {
     const remaining = game.racks.filter((r) => !r.initialRevealed).length;
     statusBanner.textContent = `Aguardando revelação inicial (${remaining} suporte(s))`;
   } else if (game.phase === 'playing') {
-    const actor = game.players.find((p) => p.id === game.lastAction?.playerId);
-    statusBanner.textContent = actor ? `${actor.name} ${game.lastAction.text}` : 'Aguardando a primeira ação';
+    const actor = declaredActor(game, viewerId);
+    statusBanner.textContent = actor ? `${actor.name} ${game.lastAction.text}` : '';
   } else if (game.phase === 'won') {
     statusBanner.textContent = '🏆 Vitória da Equipe!';
   } else {
@@ -1563,6 +1563,27 @@ function renderLog(entries) {
     list.appendChild(div);
   }
   list.scrollTop = 0;
+}
+
+// A ação fica no topo enquanto é a vez de quem a fez. Depois sai; só a de outra pessoa
+// (que não tem anúncio antes, como o BOT) continua mais alguns segundos para ser lida.
+let declaredKey = null;
+let declaredUntil = 0;
+
+function declaredActor(game, viewerId) {
+  const last = game.lastAction;
+  const actor = last && game.players.find((p) => p.id === last.playerId);
+  if (!actor) return null;
+  if (actor.id === game.activePlayerId || holdingModals) return actor;
+  const isBot = rawSnapshot?.lobbyPlayers?.find((p) => p.id === actor.id)?.bot;
+  if (isBot || actor.id === viewerId) return null;
+  const key = `${rawSnapshot?.code}:${game.turnNumber}:${actor.id}`;
+  if (key !== declaredKey) {
+    declaredKey = key;
+    declaredUntil = Date.now() + 4000;
+    setTimeout(() => renderAll(), 4050);
+  }
+  return Date.now() < declaredUntil ? actor : null;
 }
 
 let lastOrderKey = null;

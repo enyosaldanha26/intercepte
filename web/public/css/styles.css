@@ -2045,3 +2045,8 @@ body.signal-lost { overflow: hidden; }
 .phase-splash strong { color: var(--turn); font-size: clamp(2rem, 6vw, 4rem); text-transform: uppercase; letter-spacing: 0.04em; text-shadow: 0 0 22px var(--turn); }
 .phase-splash span { color: #e8f5ee; font-size: clamp(1rem, 2.4vw, 1.4rem); }
 @keyframes phase-splash { 0% { opacity: 0; transform: scaleY(0.2); } 10%, 86% { opacity: 1; transform: scaleY(1); } 100% { opacity: 0; transform: scaleY(0.6); } }
+
+.rack-slot-tile[data-marker] img { display: none; }
+.rack-slot-tile[data-marker] { background: #fde68a; }
+.rack-slot-tile[data-marker]::after { content: attr(data-marker); color: #713f12; font: 800 0.95rem var(--font-mono); }
+.zoom-box .rack-slot-tile[data-marker]::after { font-size: 1.8rem; }

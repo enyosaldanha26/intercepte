@@ -72,8 +72,7 @@ export function playSfx(eventName) {
   switch (eventName) {
     // toc-toc: duas batidas discretas, como na mesa
     case 'myturn':
-      knock(0);
-      knock(0.17);
+      [0, 0.17, 0.55, 0.72].forEach((delay) => knock(delay));
       break;
     case 'scan':
       tone(520, 0.12, 'triangle', 0.08);
