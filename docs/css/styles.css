@@ -2008,3 +2008,11 @@ body.signal-lost { overflow: hidden; }
 .color-dot { width: 26px; height: 26px; padding: 0; border: 2px solid rgba(255, 255, 255, 0.25); border-radius: 7px; cursor: pointer; }
 .color-dot.active { border-color: #fff; box-shadow: 0 0 0 2px #fff, 0 0 12px rgba(255, 255, 255, 0.6); }
 .color-dot:disabled { opacity: 0.18; cursor: not-allowed; }
+
+/* BOTs */
+.lobby-bots { display: flex; gap: 8px; align-items: center; margin-top: 8px; }
+.lobby-bots.hidden { display: none; }
+.lobby-bots select { width: auto; }
+.bot-toggle { display: flex; align-items: center; gap: 6px; flex-basis: 100%; grid-column: 1 / -1; font-size: 0.78rem; cursor: pointer; }
+.bot-toggle input { width: auto; }
+.lobby-bots select { flex: 1; background: #0c1410; color: #e8f5ee; border: 1px solid rgba(255,255,255,0.14); border-radius: 6px; padding: 6px 8px; font-size: 0.8rem; }

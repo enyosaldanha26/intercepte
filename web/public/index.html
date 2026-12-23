@@ -126,6 +126,15 @@
               </select>
             </div>
 
+            <div class="form-group">
+              <label for="local-bot-level">Nível dos BOTs (marque 🤖 nos jogadores abaixo)</label>
+              <select id="local-bot-level">
+                <option value="iniciante">Iniciante</option>
+                <option value="normal" selected>Normal</option>
+                <option value="experiente">Experiente</option>
+              </select>
+            </div>
+
             <div id="local-players-list" class="local-players-list"></div>
 
             <button id="btn-create-local" class="btn btn-primary btn-block btn-lg">
@@ -161,6 +170,14 @@
             <div class="lobby-section">
               <h3>Agentes Conectados (<span id="lobby-player-count">0</span>/6)</h3>
               <ul id="lobby-players" class="lobby-players-list"></ul>
+              <div id="lobby-bots" class="lobby-bots">
+                <button type="button" id="btn-add-bot" class="btn btn-secondary btn-sm">🤖 Adicionar BOT</button>
+                <select id="lobby-bot-level" aria-label="Nível dos BOTs">
+                  <option value="iniciante">Iniciante</option>
+                  <option value="normal">Normal</option>
+                  <option value="experiente">Experiente</option>
+                </select>
+              </div>
               <p class="lobby-tip">Mínimo 2 agentes (em 2 jogadores, ativa-se o Modo 4 Palavras).</p>
             </div>
 

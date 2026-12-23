@@ -14,6 +14,11 @@ const {
 } = require('./gameEngine');
 const { DIFFICULTIES, COLOR_BANDS, SPECIALISTS, PLAYER_COLORS } = require('./data/constants');
 
+const { botStep, LEVELS } = require('./bot');
+
+const BOT_NAMES = ['🤖 Atlas', '🤖 Nina', '🤖 Orion', '🤖 Vega', '🤖 Zeca', '🤖 Lyra'];
+const botName = (players) => BOT_NAMES.find((n) => !players.some((p) => p.name === n)) || '🤖 Bot';
+
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const ROOM_TTL_MS = 1000 * 60 * 60 * 6; // 6 hours
 
@@ -75,7 +80,8 @@ class RoomManager {
       settings: {
         difficulty: DIFFICULTIES[difficulty] ? difficulty : 'medio',
         colorBand: COLOR_BANDS[colorBand] ? colorBand : 'azul',
-        specialistMode: specialistMode === 'manual' ? 'manual' : 'aleatorio'
+        specialistMode: specialistMode === 'manual' ? 'manual' : 'aleatorio',
+        botLevel: 'normal'
       },
       lobbyPlayers: [host],
       game: null,
@@ -89,7 +95,7 @@ class RoomManager {
     return { ok: true, room, playerId, sessionToken };
   }
 
-  createLocalRoom(socketId, { playerNames, difficulty = 'medio', colorBand = 'azul', specialistMode = 'aleatorio', specialistIds = [], colorIds = [] }) {
+  createLocalRoom(socketId, { playerNames, difficulty = 'medio', colorBand = 'azul', specialistMode = 'aleatorio', specialistIds = [], colorIds = [], bots = [], botLevel = 'normal' }) {
     this.cleanupStaleRooms();
     const names = Array.isArray(playerNames) ? playerNames : [];
     const count = Math.min(6, Math.max(2, names.length || 3));
@@ -98,9 +104,11 @@ class RoomManager {
 
     const lobbyPlayers = [];
     for (let i = 0; i < count; i++) {
+      const bot = i > 0 && !!bots[i]; // o 1º lugar é sempre de uma pessoa
       lobbyPlayers.push({
         id: `P${i + 1}`,
-        name: this.sanitizeName(names[i], `Agente ${i + 1}`),
+        bot,
+        name: bot ? botName(lobbyPlayers) : this.sanitizeName(names[i], `Agente ${i + 1}`),
         sessionToken,
         socketId,
         connected: true,
@@ -117,7 +125,8 @@ class RoomManager {
       settings: {
         difficulty: DIFFICULTIES[difficulty] ? difficulty : 'medio',
         colorBand: COLOR_BANDS[colorBand] ? colorBand : 'azul',
-        specialistMode: specialistMode === 'manual' ? 'manual' : 'aleatorio'
+        specialistMode: specialistMode === 'manual' ? 'manual' : 'aleatorio',
+        botLevel: LEVELS[botLevel] ? botLevel : 'normal'
       },
       lobbyPlayers,
       game: null,
@@ -223,12 +232,12 @@ class RoomManager {
 
     if (room.mode === 'online' && !room.game) {
       room.lobbyPlayers = room.lobbyPlayers.filter((p) => p.id !== info.playerId);
-      if (room.lobbyPlayers.length === 0) {
+      if (room.lobbyPlayers.every((p) => p.bot)) {
         this.rooms.delete(room.code);
         return { roomDeleted: true, code: info.code };
       }
       if (room.hostId === info.playerId) {
-        room.hostId = room.lobbyPlayers[0].id;
+        room.hostId = room.lobbyPlayers.find((p) => !p.bot).id;
       }
     } else if (room.mode === 'online') {
       const lp = room.lobbyPlayers.find((p) => p.id === info.playerId);
@@ -276,8 +285,60 @@ class RoomManager {
     if (payload.specialistMode === 'aleatorio' || payload.specialistMode === 'manual') {
       room.settings.specialistMode = payload.specialistMode;
     }
+    if (LEVELS[payload.botLevel]) room.settings.botLevel = payload.botLevel;
     room.lastActivity = Date.now();
     return { ok: true, room };
+  }
+
+  lobbyAsHost(socketId) {
+    const ctx = this.getSocketContext(socketId);
+    if (!ctx) return { ok: false, error: 'Você não está em uma sala.' };
+    if (ctx.room.game) return { ok: false, error: 'A partida já começou.' };
+    if (ctx.room.hostId !== ctx.playerId) return { ok: false, error: 'Apenas o anfitrião pode mexer nos BOTs.' };
+    return { ok: true, room: ctx.room };
+  }
+
+  addBot(socketId) {
+    const res = this.lobbyAsHost(socketId);
+    if (!res.ok) return res;
+    const { room } = res;
+    if (room.lobbyPlayers.length >= 6) return { ok: false, error: 'A sala já tem 6 agentes.' };
+    let num = 1;
+    while (room.lobbyPlayers.some((p) => p.id === `P${num}`)) num++;
+    room.lobbyPlayers.push({
+      id: `P${num}`,
+      bot: true,
+      name: botName(room.lobbyPlayers),
+      sessionToken: null,
+      socketId: null,
+      connected: true,
+      colorId: PLAYER_COLORS.find((c) => !room.lobbyPlayers.some((p) => p.colorId === c.id)).id,
+      specialistId: null
+    });
+    return res;
+  }
+
+  removeBot(socketId, playerId) {
+    const res = this.lobbyAsHost(socketId);
+    if (!res.ok) return res;
+    res.room.lobbyPlayers = res.room.lobbyPlayers.filter((p) => !(p.bot && p.id === playerId));
+    return res;
+  }
+
+  botIds(room) {
+    return room.lobbyPlayers.filter((p) => p.bot).map((p) => p.id);
+  }
+
+  runBots(room) {
+    if (!room.game) return null;
+    try {
+      const res = botStep(room.game, this.botIds(room), room.settings.botLevel);
+      if (res) room.lastActivity = Date.now();
+      return res;
+    } catch (err) {
+      console.error('BOT:', err);
+      return null;
+    }
   }
 
   selectLobbyColor(socketId, colorId) {
@@ -400,7 +461,7 @@ class RoomManager {
   }
 
   resolveActorId(room, socketPlayerId, asPlayerId) {
-    if (room.mode === 'local' && asPlayerId && room.lobbyPlayers.some((p) => p.id === asPlayerId)) {
+    if (room.mode === 'local' && asPlayerId && room.lobbyPlayers.some((p) => p.id === asPlayerId && !p.bot)) {
       return asPlayerId;
     }
     return socketPlayerId;
@@ -486,6 +547,7 @@ class RoomManager {
         id: p.id,
         name: p.name,
         connected: p.connected,
+        bot: !!p.bot,
         colorId: p.colorId,
         specialistId: p.specialistId
       })),

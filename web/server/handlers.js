@@ -1,12 +1,42 @@
 // Eventos do jogo, usados pelo servidor Node (Socket.IO) e pelo navegador do anfitrião (GitHub Pages).
 // `send(socketId, evento, dados)` entrega uma mensagem a um jogador conectado.
 function createHandlers(roomManager, send) {
+  function botPause(room, events) {
+    const types = new Set(events.map((e) => e.type));
+    if (!events.length) {
+      if (room.game.botIntent) return 2600; // o BOT "digitando" o Decodificar
+      return room.game.phase === 'setup_reveal' ? 700 : 3000;
+    }
+    if (types.has('setup_started') || types.has('initial_revealed')) return 700;
+    if (types.has('hint_rated')) return 900;
+    let ms = types.has('decode_success') ? 11000 : types.has('action_failed') || types.has('tune_success') ? 7500 : types.has('scan_played') ? 4000 : 2500;
+    if (types.has('lamp_triggered') || types.has('hint_revealed')) ms += 3000;
+    if (types.has('emergency_opened')) ms += 4000;
+    return ms;
+  }
+
+  function scheduleBots(room, events) {
+    if (!room.game || !room.lobbyPlayers.some((p) => p.bot)) return;
+    if (room.mode === 'online' && !room.lobbyPlayers.some((p) => !p.bot && p.connected)) return;
+    const relevant = events.filter((e) => e.type !== 'chat');
+    if (!relevant.length && room.botTimer) return;
+    clearTimeout(room.botTimer);
+    room.botTimer = setTimeout(() => {
+      room.botTimer = null;
+      if (roomManager.rooms.get(room.code) !== room) return;
+      const res = roomManager.runBots(room);
+      if (res) emitRoomState(room, res.events);
+    }, botPause(room, relevant));
+  }
+
   function emitRoomState(room, events = []) {
     if (!room) return;
+    scheduleBots(room, events);
     if (room.mode === 'local') {
       // Uma visão filtrada por jogador, para o cliente local alternar entre elas
       const views = {};
       for (const p of room.lobbyPlayers) {
+        if (p.bot) continue; // ninguém olha pelos olhos do BOT
         views[p.id] = roomManager.getSnapshotForPlayer(room, p.id);
       }
       send(room.ownerSocketId, 'room:state', { ...views.P1, localViews: views, events });
@@ -44,6 +74,8 @@ function createHandlers(roomManager, send) {
   const change = {
     'lobby:settings': (id, p) => roomManager.updateSettings(id, p),
     'lobby:color': (id, p) => roomManager.selectLobbyColor(id, p.colorId),
+    'lobby:add_bot': (id) => roomManager.addBot(id),
+    'lobby:remove_bot': (id, p) => roomManager.removeBot(id, p.playerId),
     'lobby:specialist': (id, p) => roomManager.selectLobbySpecialist(id, p.specialistId ?? null),
     'game:start': (id) => roomManager.startGame(id),
     'game:restart': (id, p) => roomManager.restartGame(id, p),

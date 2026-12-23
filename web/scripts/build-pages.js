@@ -29,6 +29,8 @@ const modules = {
   constants: read('server/data/constants.js'),
   words: `module.exports = ${read('server/data/words.json')};`,
   gameEngine: read('server/gameEngine.js'),
+  lexicon: read('server/data/lexicon.js'),
+  bot: read('server/bot.js'),
   roomManager: read('server/roomManager.js'),
   handlers: read('server/handlers.js')
 };

@@ -307,6 +307,18 @@ test('Cada jogador fica com a cor escolhida, sem repetir', () => {
   assert.deepStrictEqual(three.racks.map((r) => r.colorId), ['laranja', 'verde', 'azul']);
 });
 
+test('BOTs terminam partidas inteiras usando só o que um jogador veria', () => {
+  const { botStep } = require('../server/bot');
+  for (let seed = 1; seed <= 30; seed++) {
+    const rng = makeDeterministicRng(seed);
+    const n = 2 + (seed % 5);
+    const state = createGameState({ players: Array.from({ length: n }, (_, i) => ({ id: `P${i + 1}`, name: `B${i + 1}` })), rng });
+    const ids = state.players.map((p) => p.id);
+    for (let k = 0; k < 600 && state.phase !== 'won' && state.phase !== 'lost'; k++) assert.ok(botStep(state, ids, 'normal', rng), 'BOT travou na semente ' + seed);
+    assert.ok(state.phase === 'won' || state.phase === 'lost');
+  }
+});
+
 test('Falha usando o poder do Especialista não avança o sinal', () => {
   const state = createGameState({
     players: [

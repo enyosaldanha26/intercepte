@@ -458,8 +458,10 @@ function copyInviteLink(code) {
   }
 }
 
+const isBot = (playerId) => !!rawSnapshot?.lobbyPlayers?.find((p) => p.id === playerId)?.bot;
+
 function setLocalViewer(playerId, { forceShield = false } = {}) {
-  if (!rawSnapshot || rawSnapshot.mode !== 'local') return;
+  if (!rawSnapshot || rawSnapshot.mode !== 'local' || isBot(playerId)) return;
   if (playerId === localViewerId && !forceShield) return;
   clearInteractiveModes();
   localViewerId = playerId;
@@ -575,6 +577,7 @@ function setupHomeUI() {
       colors.push(oldColors[i] && !colors.includes(oldColors[i]) ? oldColors[i] : ids.find((id) => !colors.includes(id)));
     }
 
+    const oldBots = Array.from(list.querySelectorAll('.local-player-row')).map((row) => !!row.querySelector('[data-local-bot]')?.checked);
     list.innerHTML = '';
     for (let i = 0; i < count; i++) {
       const row = document.createElement('div');
@@ -594,7 +597,13 @@ function setupHomeUI() {
           .join('');
         html += `<select data-local-spec="${i}">${opts}</select>`;
       }
+      if (i > 0) html += `<label class="bot-toggle"><input type="checkbox" data-local-bot="${i}" ${oldBots[i] ? 'checked' : ''} /> 🤖 Jogar como BOT</label>`;
       row.innerHTML = html;
+      const toggle = row.querySelector('[data-local-bot]');
+      const nameInput = row.querySelector('[data-local-name]');
+      const syncBot = () => { nameInput.disabled = !!toggle?.checked; };
+      toggle?.addEventListener('change', syncBot);
+      syncBot();
       const dot = row.querySelector('.rack-color-cube');
       row.appendChild(colorPicker(colors[i], [], (id) => {
         const pickers = Array.from(list.querySelectorAll('.color-picker'));
@@ -628,6 +637,8 @@ function setupHomeUI() {
         colorBand: $('local-band').value,
         specialistMode,
         specialistIds,
+        bots: Array.from(document.querySelectorAll('#local-players-list .local-player-row')).map((row) => !!row.querySelector('[data-local-bot]')?.checked),
+        botLevel: $('local-bot-level').value,
         colorIds: Array.from(document.querySelectorAll('#local-players-list .color-picker')).map((el) => el.dataset.value)
       },
       (res) => {
@@ -676,7 +687,8 @@ function setupLobbyUI() {
       {
         difficulty: $('lobby-diff').value,
         colorBand: $('lobby-band').value,
-        specialistMode: $('lobby-spec-mode').value
+        specialistMode: $('lobby-spec-mode').value,
+        botLevel: $('lobby-bot-level').value
       },
       (res) => {
         if (!res?.ok && res?.error) showToast(res.error, 'error');
@@ -686,6 +698,15 @@ function setupLobbyUI() {
   $('lobby-diff').addEventListener('change', pushSettings);
   $('lobby-band').addEventListener('change', pushSettings);
   $('lobby-spec-mode').addEventListener('change', pushSettings);
+  $('lobby-bot-level').addEventListener('change', pushSettings);
+  const botAction = (event, data) => socket.emit(event, data, (res) => {
+    if (!res?.ok && res?.error) showToast(res.error, 'error');
+  });
+  $('btn-add-bot').addEventListener('click', () => botAction('lobby:add_bot', {}));
+  $('lobby-players').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-remove-bot]');
+    if (b) botAction('lobby:remove_bot', { playerId: b.dataset.removeBot });
+  });
 
   $('lobby-my-spec').addEventListener('change', () => {
     socket.emit('lobby:specialist', { specialistId: $('lobby-my-spec').value || null }, (res) => {
@@ -889,12 +910,16 @@ function renderLobby(snap) {
       <div class="lobby-player-badges">
         ${snap.settings.specialistMode === 'manual' && spec ? `<span class="pill pill-sm">${spec.name}</span>` : ''}
         ${p.id === snap.hostId ? `<span class="pill pill-sm" style="color:#fde68a;">Anfitrião</span>` : ''}
+        ${p.bot && isHost ? `<button type="button" class="btn btn-ghost btn-xs" data-remove-bot="${p.id}">✕ Remover</button>` : ''}
         ${!p.connected ? `<span class="pill pill-sm" style="color:#fecaca;">Offline</span>` : ''}
       </div>
     `;
     list.appendChild(li);
   });
 
+  $('lobby-bots').classList.toggle('hidden', !isHost);
+  $('btn-add-bot').disabled = snap.lobbyPlayers.length >= 6;
+  $('lobby-bot-level').value = snap.settings.botLevel || 'normal';
   $('lobby-diff').value = snap.settings.difficulty;
   $('lobby-band').value = snap.settings.colorBand;
   $('lobby-spec-mode').value = snap.settings.specialistMode;
@@ -983,6 +1008,10 @@ function renderGame(snap) {
       const b = document.createElement('button');
       b.className = 'switch-btn' + (p.id === viewerId ? ' active' : '') + (p.id === game.activePlayerId && game.phase === 'playing' ? ' is-turn' : '');
       b.innerHTML = `<span style="display:inline-block;width:8px;height:8px;border-radius:2px;background:${color.hex};margin-right:5px;"></span>${p.name}`;
+      if (isBot(p.id)) {
+        b.disabled = true;
+        b.title = 'BOT: a visão dele é secreta';
+      }
       b.addEventListener('click', () => setLocalViewer(p.id));
       btns.appendChild(b);
     });
@@ -1018,7 +1047,7 @@ function renderGame(snap) {
       const waitingName = waitingRack ? game.players.find((p) => p.id === waitingRack.ownerId)?.name : '';
       phaseBanner.innerHTML = `
         <span>⏳ Aguardando ${waitingName || 'colegas'} revelar a letra inicial...</span>
-        ${isLocal && waitingRack ? `<button class="btn btn-amber btn-xs" id="btn-jump-waiting">Ver como ${waitingName}</button>` : ''}
+        ${isLocal && waitingRack && !isBot(waitingRack.ownerId) ? `<button class="btn btn-amber btn-xs" id="btn-jump-waiting">Ver como ${waitingName}</button>` : ''}
       `;
       if (isLocal && waitingRack) {
         $('btn-jump-waiting')?.addEventListener('click', () => setLocalViewer(waitingRack.ownerId));
@@ -1044,9 +1073,9 @@ function renderGame(snap) {
     }
     phaseBanner.innerHTML = `
       <span>${text}</span>
-      ${jumpId ? `<button class="btn btn-amber btn-xs" id="btn-jump-pending">Responder agora</button>` : ''}
+      ${jumpId && !isBot(jumpId) ? `<button class="btn btn-amber btn-xs" id="btn-jump-pending">Responder agora</button>` : ''}
     `;
-    if (jumpId) {
+    if (jumpId && !isBot(jumpId)) {
       $('btn-jump-pending')?.addEventListener('click', () => setLocalViewer(jumpId));
     }
   } else {
@@ -1230,8 +1259,8 @@ function renderGame(snap) {
   if (game.pendingAction) {
     const p = game.pendingAction;
     if (isLocal && p.type === 'choose_hint' && !uiState.pendingMinimized) {
-      const unrated = p.eligibleRackIds.filter((id) => !p.ratings[id]).map((id) => game.racks.find((r) => r.id === id)?.ownerId);
-      const next = unrated.includes(viewerId) ? viewerId : unrated[0] || p.deciderId;
+      const unrated = p.eligibleRackIds.filter((id) => !p.ratings[id]).map((id) => game.racks.find((r) => r.id === id)?.ownerId).filter((id) => !isBot(id));
+      const next = unrated.includes(viewerId) ? viewerId : unrated[0] || (isBot(p.deciderId) ? viewerId : p.deciderId);
       if (next !== viewerId) {
         closeModal();
         lastPendingKey = null;
