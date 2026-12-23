@@ -2076,3 +2076,7 @@ body.signal-lost { overflow: hidden; }
 @keyframes win-fall { to { transform: translate(var(--drift), 108vh) rotate(720deg); } }
 
 .topbar-center.turn-now.past { background: transparent; color: #e8f5ee; border: 1px solid var(--turn); box-shadow: none; opacity: 0.35; font-size: 0.85rem; font-weight: 600; padding: 4px 14px; }
+
+/* V e C do tamanho das outras letras */
+.rack-slot-tile[data-marker]::after, .opponents-grid .rack-slot-tile[data-marker]::after { font-size: 1.8rem; }
+.zoom-box .rack-slot-tile[data-marker]::after, .tune-box .rack-slot-tile[data-marker]::after { font-size: 3.2rem; }

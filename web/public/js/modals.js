@@ -104,7 +104,7 @@ export function showDecodeModal(rack, onSubmit, { onType, onCancel } = {}) {
     rack.slots[i].type === 'letter' ? rack.slots[i].letter : null);
   const free = fixed.filter((l) => !l).length;
   const cells = fixed.map((letter, i) => {
-    const marker = rack.slots[i].type === 'marker' ? (rack.slots[i].marker === 'VOGAL' ? 'vogal' : 'cons.') : '';
+    const marker = rack.slots[i].type === 'marker' ? (rack.slots[i].marker === 'VOGAL' ? 'V' : 'C') : '';
     return `<span class="decode-cell ${letter ? 'fixed' : ''}"><b>${letter || ''}</b><small>${i + 1}</small><em>${marker}</em></span>`;
   }).join('');
 
