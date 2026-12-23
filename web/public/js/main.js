@@ -179,9 +179,9 @@ function startSequence(fail, discards, lamps, tune, solved) {
       heldSignal = null;
       document.querySelectorAll('.flying-card').forEach((el) => el.remove()); // aba em segundo plano não encerra a animação
       renderAll();
-      if (solved?.recovered > 0) {
-        document.querySelector('.token-signal')?.classList.add('returning');
-        playSfx('scan');
+      if (solved) {
+        glowSignal();
+        if (solved.recovered > 0) playSfx('scan');
       }
       // espera o marcador chegar; depois letreiro da zona vermelha, lâmpada e janela
       holdTimer = setTimeout(arrived, heldEmergency || litLamps.length ? 1700 : 1900);
@@ -241,6 +241,16 @@ function startSequence(fail, discards, lamps, tune, solved) {
     }, 0);
   } else if (!ghosts.length) next();
   else holdTimer = setTimeout(next, 1000);
+}
+
+// Brilho verde no marcador a cada palavra acertada, mesmo com o Sinal já no teto
+function glowSignal() {
+  const token = document.querySelector('.token-signal');
+  if (!token) return;
+  token.classList.remove('returning');
+  void token.offsetWidth; // reinicia a animação para o próximo acerto
+  token.classList.add('returning');
+  setTimeout(() => token.classList.remove('returning'), 2300);
 }
 
 function flyToDiscard() {
