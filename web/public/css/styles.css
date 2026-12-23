@@ -2074,3 +2074,5 @@ body.signal-lost { overflow: hidden; }
 @keyframes win-stamp { from { transform: scale(3) rotate(-8deg); opacity: 0; } }
 @keyframes win-tile { from { transform: rotateX(90deg); opacity: 0; } }
 @keyframes win-fall { to { transform: translate(var(--drift), 108vh) rotate(720deg); } }
+
+.topbar-center.turn-now.past { background: transparent; color: #e8f5ee; border: 1px solid var(--turn); box-shadow: none; opacity: 0.35; font-size: 0.85rem; font-weight: 600; padding: 4px 14px; }
