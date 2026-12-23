@@ -984,6 +984,13 @@ function renderGame(snap) {
   }
 
   const statusBanner = $('hud-status-banner');
+  // a cor de quem está jogando acompanha o topo da tela e a área do próprio jogador
+  const turnColor = game.phase === 'playing' && activePlayer ? meta.playerColors.find((c) => c.id === activePlayer.colorId) : null;
+  statusBanner.classList.toggle('turn-now', !!turnColor);
+  statusBanner.style.setProperty('--turn', turnColor?.hex || 'transparent');
+  statusBanner.style.setProperty('--turn-text', turnColor?.text || '#fff');
+  $('player-dock').classList.toggle('my-turn', !!turnColor && game.activePlayerId === viewerId);
+  $('player-dock').style.setProperty('--turn', turnColor?.hex || 'transparent');
   if (game.phase === 'setup_reveal') {
     const remaining = game.racks.filter((r) => !r.initialRevealed).length;
     statusBanner.textContent = `Aguardando revelação inicial (${remaining} suporte(s))`;
@@ -1255,6 +1262,7 @@ function renderGame(snap) {
   pendingChip().classList.add('hidden');
   if (!game.pendingAction) uiState.pendingMinimized = false;
   if (holdingModals) return; // decisões e fim de jogo esperam o letreiro e o marcador
+  announceTurn(snap, game, viewerId);
 
   if (game.pendingAction) {
     const p = game.pendingAction;
@@ -1582,6 +1590,34 @@ function renderLog(entries) {
   list.scrollTop = 0;
 }
 
+let lastTurnKey = null;
+
+// Faixa grande na cor do jogador sempre que a vez muda
+function announceTurn(snap, game, viewerId) {
+  if (game.phase !== 'playing') {
+    lastTurnKey = null;
+    return;
+  }
+  const key = `${snap.code}:${game.turnNumber}:${game.activePlayerId}`;
+  if (key === lastTurnKey || game.pendingAction) return;
+  lastTurnKey = key;
+  const player = game.players.find((p) => p.id === game.activePlayerId);
+  if (!player) return;
+  const color = meta.playerColors.find((c) => c.id === player.colorId) || meta.playerColors[0];
+  document.querySelector('.turn-splash')?.remove();
+  const splash = document.createElement('div');
+  splash.className = 'turn-splash';
+  splash.style.setProperty('--turn', color.hex);
+  const small = document.createElement('small');
+  const big = document.createElement('strong');
+  const mine = game.activePlayerId === viewerId && snap.mode !== 'local';
+  small.textContent = mine ? 'Agora é com você' : 'Agora joga';
+  big.textContent = mine ? 'SUA VEZ!' : `VEZ DE ${player.name}`;
+  splash.append(small, big);
+  document.body.appendChild(splash);
+  setTimeout(() => splash.remove(), 2200);
+}
+
 function renderChat(messages, emergencyOpen) {
   const warn = $('chat-comm-warning');
   if (emergencyOpen) {
@@ -1598,7 +1634,14 @@ function renderChat(messages, emergencyOpen) {
     const div = document.createElement('div');
     div.className = 'chat-msg';
     const time = new Date(m.ts).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
-    div.innerHTML = `<span class="chat-time">${time}</span><strong>${m.playerName}:</strong> `;
+    div.innerHTML = `<span class="chat-time">${time}</span>`;
+    const author = rawSnapshot?.lobbyPlayers?.find((p) => p.id === m.playerId);
+    const color = meta.playerColors.find((c) => c.id === author?.colorId);
+    const name = document.createElement('strong');
+    name.className = 'chat-name';
+    name.textContent = `${m.playerName}: `;
+    if (color) name.style.color = color.hex;
+    div.appendChild(name);
     const span = document.createElement('span');
     span.textContent = m.text;
     div.appendChild(span);
