@@ -28,16 +28,16 @@
 
         <div class="dossier-card">
           <div class="tab-bar" role="tablist">
-            <button class="tab-btn active" data-tab="online" role="tab" aria-selected="true">
-              🌐 Online (Salas)
+            <button class="tab-btn active" data-tab="local" role="tab" aria-selected="true">
+              🤖 Jogar com Bot (Offline)
             </button>
-            <button class="tab-btn" data-tab="local" role="tab" aria-selected="false">
-              ⚡ Modo Local / Teste Rápido
+            <button class="tab-btn" data-tab="online" role="tab" aria-selected="false">
+              🌐 Jogar Online
             </button>
           </div>
 
           <!-- ONLINE TAB -->
-          <div id="tab-online" class="tab-panel active">
+          <div id="tab-online" class="tab-panel">
             <div class="form-group">
               <label for="online-name">Codinome do Agente</label>
               <input id="online-name" type="text" maxlength="20" placeholder="Ex.: Ana, Agente Falcão..." autocomplete="off" />
@@ -85,21 +85,31 @@
           </div>
 
           <!-- LOCAL TAB -->
-          <div id="tab-local" class="tab-panel">
+          <div id="tab-local" class="tab-panel active">
             <p class="local-hint">
-              Jogue todos os agentes neste navegador para testar rapidamente ou passar o aparelho na mesa.
+              Você joga com BOTs como companheiros de equipe.
             </p>
             <div class="form-row">
               <div class="form-group">
-                <label for="local-count">Nº de Agentes</label>
+                <label for="local-count">Nº de BOTs</label>
                 <select id="local-count">
-                  <option value="2">2 agentes (Modo 4 Palavras)</option>
-                  <option value="3" selected>3 agentes</option>
-                  <option value="4">4 agentes</option>
-                  <option value="5">5 agentes (6 slots)</option>
-                  <option value="6">6 agentes (6 slots)</option>
+                  <option value="2">1 BOT</option>
+                  <option value="3" selected>2 BOTs</option>
+                  <option value="4">3 BOTs</option>
+                  <option value="5">4 BOTs</option>
+                  <option value="6">5 BOTs</option>
                 </select>
               </div>
+              <div class="form-group">
+                <label for="local-bot-level">Nível dos BOTs</label>
+                <select id="local-bot-level">
+                  <option value="iniciante">Iniciante</option>
+                  <option value="normal" selected>Normal</option>
+                  <option value="experiente">Experiente</option>
+                </select>
+              </div>
+            </div>
+            <div class="form-row">
               <div class="form-group">
                 <label for="local-diff">Dificuldade</label>
                 <select id="local-diff">
@@ -118,27 +128,10 @@
               </div>
             </div>
 
-            <div class="form-group">
-              <label for="local-spec-mode">Especialistas</label>
-              <select id="local-spec-mode">
-                <option value="aleatorio" selected>Distribuir aleatoriamente</option>
-                <option value="manual">Escolher manualmente</option>
-              </select>
-            </div>
-
-            <div class="form-group">
-              <label for="local-bot-level">Nível dos BOTs (marque 🤖 nos jogadores abaixo)</label>
-              <select id="local-bot-level">
-                <option value="iniciante">Iniciante</option>
-                <option value="normal" selected>Normal</option>
-                <option value="experiente">Experiente</option>
-              </select>
-            </div>
-
             <div id="local-players-list" class="local-players-list"></div>
 
             <button id="btn-create-local" class="btn btn-primary btn-block btn-lg">
-              Iniciar Partida Local
+              Iniciar Partida
             </button>
           </div>
         </div>
@@ -257,6 +250,8 @@
           <span>Passar Aparelho</span>
         </label>
       </div>
+
+      <ol id="turn-order" class="turn-order hidden" aria-label="Ordem dos jogadores"></ol>
 
       <!-- Pending Action / Setup Banner -->
       <div id="phase-banner" class="phase-banner hidden"></div>

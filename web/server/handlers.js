@@ -1,7 +1,10 @@
 // Eventos do jogo, usados pelo servidor Node (Socket.IO) e pelo navegador do anfitrião (GitHub Pages).
 // `send(socketId, evento, dados)` entrega uma mensagem a um jogador conectado.
 function createHandlers(roomManager, send) {
-  function botPause(room, events) {
+  const BOT_TEMPO = 1.7; // quanto maior, mais devagar os BOTs jogam
+  const botPause = (room, events) => Math.round(basePause(room, events) * BOT_TEMPO);
+
+  function basePause(room, events) {
     const types = new Set(events.map((e) => e.type));
     if (!events.length) {
       if (room.game.botIntent) return 2600; // o BOT "digitando" o Decodificar

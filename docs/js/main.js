@@ -487,6 +487,7 @@ async function init() {
   const urlRoom = params.get('room');
   if (urlRoom) {
     $('join-code').value = urlRoom.toUpperCase().slice(0, 5);
+    document.querySelector('.tab-btn[data-tab="online"]').click();
   }
 
   // Try auto-reconnection from localStorage (skip if URL explicitly invites to a different room)
@@ -564,88 +565,60 @@ function setupHomeUI() {
 
   // Local mode dynamic player inputs
   function rebuildLocalInputs() {
-    const count = Number($('local-count').value);
-    const manual = $('local-spec-mode').value === 'manual';
     const list = $('local-players-list');
-    const defaultNames = ['Ana', 'Bruno', 'Carla', 'Diego', 'Elena', 'Fábio'];
-    const oldValues = Array.from(list.querySelectorAll('input')).map((el) => el.value);
-    const oldSpecs = Array.from(list.querySelectorAll('select')).map((el) => el.value);
-    const oldColors = Array.from(list.querySelectorAll('.color-picker')).map((el) => el.dataset.value);
-    const ids = meta.playerColors.map((c) => c.id);
-    const colors = [];
-    for (let i = 0; i < count; i++) {
-      colors.push(oldColors[i] && !colors.includes(oldColors[i]) ? oldColors[i] : ids.find((id) => !colors.includes(id)));
-    }
+    const oldName = list.querySelector('[data-local-name]')?.value ?? localStorage.getItem('intercepte_player_name') ?? '';
+    const oldSpec = list.querySelector('[data-local-spec]')?.value || '';
+    const color = list.querySelector('.color-picker')?.dataset.value || meta.playerColors[0].id;
 
-    const oldBots = Array.from(list.querySelectorAll('.local-player-row')).map((row) => !!row.querySelector('[data-local-bot]')?.checked);
-    list.innerHTML = '';
-    for (let i = 0; i < count; i++) {
-      const row = document.createElement('div');
-      row.className = 'local-player-row';
-      const color = meta.playerColors.find((c) => c.id === colors[i]);
-      const nameVal = oldValues[i] || defaultNames[i] || `Agente ${i + 1}`;
-      let html = `
-        <div style="display:flex;align-items:center;gap:6px;font-size:0.76rem;font-weight:700;color:#94b8a6;">
-          <span class="rack-color-cube" style="width:12px;height:12px;background:${color.hex};"></span>
-          <span>Agente ${i + 1}</span>
-        </div>
-        <input type="text" data-local-name="${i}" maxlength="20" value="${nameVal}" placeholder="Nome" />
-      `;
-      if (manual) {
-        const opts = meta.specialists
-          .map((s) => `<option value="${s.id}" ${(oldSpecs[i] || meta.specialists[i].id) === s.id ? 'selected' : ''}>${s.name}</option>`)
-          .join('');
-        html += `<select data-local-spec="${i}">${opts}</select>`;
-      }
-      if (i > 0) html += `<label class="bot-toggle"><input type="checkbox" data-local-bot="${i}" ${oldBots[i] ? 'checked' : ''} /> 🤖 Jogar como BOT</label>`;
-      row.innerHTML = html;
-      const toggle = row.querySelector('[data-local-bot]');
-      const nameInput = row.querySelector('[data-local-name]');
-      const syncBot = () => { nameInput.disabled = !!toggle?.checked; };
-      toggle?.addEventListener('change', syncBot);
-      syncBot();
-      const dot = row.querySelector('.rack-color-cube');
-      row.appendChild(colorPicker(colors[i], [], (id) => {
-        const pickers = Array.from(list.querySelectorAll('.color-picker'));
-        const other = pickers.find((el) => el !== pickers[i] && el.dataset.value === id);
-        if (other) other.dataset.value = pickers[i].dataset.value; // troca as cores entre os dois
-        pickers[i].dataset.value = id;
-        rebuildLocalInputs();
-      }));
-      dot.style.background = color.hex;
-      list.appendChild(row);
-    }
+    list.innerHTML = `
+      <div class="form-group">
+        <label>Seu codinome</label>
+        <input type="text" data-local-name maxlength="20" placeholder="Ex.: Ana" autocomplete="off" />
+      </div>
+      <div class="form-group">
+        <label>Seu especialista</label>
+        <select data-local-spec>
+          <option value="">Aleatório</option>
+          ${meta.specialists.map((s) => `<option value="${s.id}">${s.name}</option>`).join('')}
+        </select>
+      </div>
+      <div class="form-group"><label>Sua cor</label></div>`;
+    list.querySelector('[data-local-name]').value = oldName;
+    list.querySelector('[data-local-spec]').value = oldSpec;
+    list.lastElementChild.appendChild(colorPicker(color, [], (id) => {
+      list.querySelector('.color-picker').dataset.value = id;
+      rebuildLocalInputs();
+    }));
   }
 
-  $('local-count').addEventListener('change', rebuildLocalInputs);
-  $('local-spec-mode').addEventListener('change', rebuildLocalInputs);
   rebuildLocalInputs();
 
   $('btn-create-local').addEventListener('click', () => {
     leftCode = null;
-    const playerNames = Array.from(document.querySelectorAll('[data-local-name]')).map((el) => el.value.trim());
-    const specialistMode = $('local-spec-mode').value;
-    const specialistIds =
-      specialistMode === 'manual'
-        ? Array.from(document.querySelectorAll('[data-local-spec]')).map((el) => el.value)
-        : [];
+    const list = $('local-players-list');
+    const count = Number($('local-count').value);
+    const name = list.querySelector('[data-local-name]').value.trim() || 'Agente';
+    const spec = list.querySelector('[data-local-spec]').value;
+    const color = list.querySelector('.color-picker').dataset.value;
+    localStorage.setItem('intercepte_player_name', name);
+    const others = meta.playerColors.map((c) => c.id).filter((id) => id !== color);
     socket.emit(
       'room:create_local',
       {
-        playerNames,
+        playerNames: [name, ...Array(count - 1).fill('')],
+        bots: [false, ...Array(count - 1).fill(true)],
+        botLevel: $('local-bot-level').value,
         difficulty: $('local-diff').value,
         colorBand: $('local-band').value,
-        specialistMode,
-        specialistIds,
-        bots: Array.from(document.querySelectorAll('#local-players-list .local-player-row')).map((row) => !!row.querySelector('[data-local-bot]')?.checked),
-        botLevel: $('local-bot-level').value,
-        colorIds: Array.from(document.querySelectorAll('#local-players-list .color-picker')).map((el) => el.dataset.value)
+        specialistMode: spec ? 'manual' : 'aleatorio',
+        specialistIds: spec ? [spec] : [],
+        colorIds: [color, ...others.slice(0, count - 1)]
       },
       (res) => {
-        if (!res?.ok) return showToast(res?.error || 'Erro ao iniciar partida local.', 'error');
+        if (!res?.ok) return showToast(res?.error || 'Erro ao iniciar a partida.', 'error');
         localViewerId = 'P1';
         saveSession({ code: res.code, playerId: 'P1', sessionToken: res.sessionToken, mode: 'local' });
-        showToast('Partida local iniciada! Revele 1 letra inicial em cada suporte.');
+        showToast('Partida iniciada! Revele 1 letra inicial em cada suporte.');
       }
     );
   });
@@ -1006,7 +979,7 @@ function renderGame(snap) {
 
   // Local mode switcher bar
   const switcher = $('local-switcher-bar');
-  if (isLocal) {
+  if ((isLocal) && snap.lobbyPlayers.filter((p) => !p.bot).length > 1) {
     switcher.classList.remove('hidden');
     const btns = $('local-switcher-buttons');
     btns.innerHTML = '';
@@ -1263,6 +1236,7 @@ function renderGame(snap) {
   if (!game.pendingAction) uiState.pendingMinimized = false;
   if (holdingModals) return; // decisões e fim de jogo esperam o letreiro e o marcador
   announceTurn(snap, game, viewerId);
+  renderTurnOrder(game, viewerId);
 
   if (game.pendingAction) {
     const p = game.pendingAction;
@@ -1588,6 +1562,36 @@ function renderLog(entries) {
     list.appendChild(div);
   }
   list.scrollTop = 0;
+}
+
+let lastOrderKey = null;
+
+function renderTurnOrder(game, viewerId) {
+  const bar = $('turn-order');
+  const start = game.players.findIndex((p) => p.id === game.activePlayerId);
+  bar.classList.toggle('hidden', game.phase !== 'playing' || start < 0);
+  if (game.phase !== 'playing' || start < 0) {
+    lastOrderKey = null;
+    return;
+  }
+  const order = game.players.map((_, i) => game.players[(start + i) % game.players.length]);
+  const key = order.map((p) => `${p.id}${p.name}${p.colorId}`).join('|') + viewerId;
+  if (key === lastOrderKey) return; // só se mexe quando a ordem muda
+  lastOrderKey = key;
+  bar.innerHTML = '';
+  order.forEach((p, i) => {
+    const color = meta.playerColors.find((c) => c.id === p.colorId) || meta.playerColors[0];
+    const li = document.createElement('li');
+    li.className = i === 0 ? 'now' : '';
+    li.style.setProperty('--turn', color.hex);
+    li.style.setProperty('--turn-text', color.text);
+    const tag = document.createElement('small');
+    tag.textContent = i === 0 ? 'Vez de' : i === 1 ? 'Depois' : `${i + 1}º`;
+    const name = document.createElement('strong');
+    name.textContent = p.name + (p.id === viewerId ? ' (você)' : '');
+    li.append(tag, name);
+    bar.appendChild(li);
+  });
 }
 
 let lastTurnKey = null;

@@ -2028,3 +2028,18 @@ body.signal-lost { overflow: hidden; }
 .turn-splash strong { color: var(--turn); font-size: clamp(2rem, 6vw, 4rem); text-transform: uppercase; text-align: center; text-shadow: 0 0 22px var(--turn); }
 @keyframes turn-splash { 0% { opacity: 0; transform: scaleY(0.2); } 12%, 82% { opacity: 1; transform: scaleY(1); } 100% { opacity: 0; transform: scaleY(0.6); } }
 .chat-name { font-weight: 800; }
+
+/* Votos da dica lado a lado */
+.vote-btns { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; width: 100%; }
+.vote-btns .btn { width: 100%; padding: 12px 6px; line-height: 1.2; justify-content: center; text-align: center; }
+
+/* Ordem dos jogadores */
+.turn-order { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px; margin: 0; padding: 8px 12px; list-style: none; }
+.turn-order.hidden { display: none; }
+.turn-order li { display: flex; align-items: baseline; gap: 6px; padding: 4px 12px; border-radius: 999px; border: 2px solid var(--turn); opacity: 0.6; animation: order-slide 0.5s ease; }
+.turn-order li + li::before { content: '›'; margin: 0 4px 0 -6px; font-weight: 900; }
+.turn-order small { font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.08em; }
+.turn-order strong { font-size: 0.86rem; }
+.turn-order li.now { opacity: 1; background: var(--turn); color: var(--turn-text); padding: 8px 22px; box-shadow: 0 0 20px var(--turn); }
+.turn-order li.now strong { font-size: 1.2rem; text-transform: uppercase; }
+@keyframes order-slide { from { transform: translateX(40px); opacity: 0; } }
