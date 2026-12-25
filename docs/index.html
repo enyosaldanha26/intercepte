@@ -2529,7 +2529,8 @@ select[id$='-band']:disabled { cursor: not-allowed; opacity: 0.75; }
   .action-btn { flex-shrink: 0; padding: 10px 22px; font-size: 1.2rem; white-space: nowrap; }
   .action-bar-hint { flex: 0 1 auto; min-width: 0; font-size: 1.06rem; line-height: 1.15; text-align: left; text-wrap: balance; }
   .board-wrapper, .opponents-section, .hand-panel { scroll-margin-top: 104px; }
-}
+}#opponents-grid .tune-this.choosing { border-color: #ffc83d; box-shadow: 0 0 0 2px var(--tinta), 0 0 0 4px #ffc83d, 0 6px 12px rgba(0, 0, 0, 0.3); transform: translateY(-2px); }
+
 </style>
   <style>
 /* Celular (até 720 px). Carregado por último: só ajusta tamanhos e ordem, nunca cores.
@@ -2629,15 +2630,13 @@ select[id$='-band']:disabled { cursor: not-allowed; opacity: 0.75; }
   .scan-cubes-overlay { gap: 3cqw; }
   .scan-cubes-overlay .cube-badge { width: 27cqw; height: 27cqw; font-size: 19cqw; border-width: 1px; }
 
-  /* Sua área se divide: a mão fica colada no tabuleiro; o suporte vai para o fim */
-  .player-dock, .dock-body { display: contents; }
+  /* Sua área numa caixa só: a palavra em cima; as cartas e o especialista embaixo */
+  .player-dock { order: 3; padding: 6px 8px 9px; }
+  .dock-body { display: flex; flex-direction: column; align-items: stretch; gap: 7px; }
   .dock-header { display: none; }
   .hand-count { display: inline; margin-left: 6px; color: var(--tinta); }
-  .dock-side-panels, #my-racks-container .rack-card {
-    border: 2px solid #0f0f0d; border-radius: 10px; color: var(--tinta); background: linear-gradient(170deg, #f7f4eb, #e6e0d2); box-shadow: 0 6px 14px rgba(0, 0, 0, 0.35);
-  }
-  .dock-side-panels { order: 3; display: grid; grid-template-columns: minmax(0, 1fr) 62px; gap: 6px 10px; padding: 7px 9px 9px; }
-  .player-dock.my-turn .dock-side-panels { border-color: var(--turn); box-shadow: 0 0 0 1px var(--turn), 0 0 12px 1px var(--turn); }
+  .dock-side-panels, .my-racks-container { width: 100%; max-width: none; }
+  .dock-side-panels { display: grid; grid-template-columns: minmax(0, 1fr) 62px; gap: 6px 10px; }
   .hand-panel { grid-column: 1; grid-row: 1; gap: 5px; min-width: 0; }
   .hand-header { font-size: 0.6rem; letter-spacing: 0; }
   .hand-header .btn { min-height: 34px; font-size: 0.78rem; }
@@ -2645,6 +2644,7 @@ select[id$='-band']:disabled { cursor: not-allowed; opacity: 0.75; }
   .hand-card { flex: 0 1 66px; width: auto; min-width: 0; }
   .hand-card.selected { transform: translateY(-3px); }
   .hand-panel.choosing .hand-card:not(.selected) { transform: none; }
+  #opponents-grid .tune-this.choosing { margin-top: 5px; transform: none; box-shadow: 0 0 0 2px #ffc83d; }
   .dead-vowel-btn { left: 1px; right: 1px; bottom: 1px; min-height: 30px; padding: 2px 0; font-size: 0.66rem; }
   .specialist-panel { display: contents; }
   .spec-card-thumb { grid-column: 2; grid-row: 1; align-self: end; width: 62px; border-radius: 5px; }
@@ -2681,17 +2681,22 @@ select[id$='-band']:disabled { cursor: not-allowed; opacity: 0.75; }
   .slot-miss i { min-width: 52cqw; font-size: 46cqw; }
   .rack-slot-tile.selected { border: 3px solid #ffc83d; background: #7a5210; }
 
-  .my-racks-container { order: 5; gap: 8px; }
-  #my-racks-container .rack-card { gap: 6px; padding: 7px 8px 8px; border: 3px solid var(--player); }
-  #my-racks-container .rack-header { flex-wrap: nowrap; }
-  #my-racks-container .rack-header .btn { flex-shrink: 0; min-height: 34px; }
-  .secret-word-box { padding: 5px 9px; }
-  .secret-word-text { margin-top: 1px; }
-  .secret-letter { min-width: 21px; }
-  .secret-letter b { font-size: 1.05rem; line-height: 1.2; }
-  #my-racks-container .rack-slot-tile { aspect-ratio: 4 / 5; }
-  /* na Preparação o que importa é o próprio suporte: ele sobe para o topo, com casas grandes */
-  .table-area.is-setup .my-racks-container { order: 0; }
+  /* A palavra do jogador: a dica e o botão Ocultar numa linha; as casas na outra */
+  .my-racks-container { gap: 7px; }
+  #my-racks-container .rack-card { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 4px 7px; padding: 0; border: 0; background: none; box-shadow: none; }
+  #my-racks-container .rack-header { display: contents; }
+  #my-racks-container .rack-card:has(.secret-word-box) .rack-owner-name { display: none; } /* as casas já mostram o tamanho */
+  #my-racks-container .rack-header .btn { grid-column: 3; grid-row: 1; min-height: 32px; padding: 3px 9px; font-size: 0.8rem; }
+  #my-racks-container .rack-card:not(:has(.secret-word-box)) .rack-title-group { grid-column: 1 / 3; }
+  #my-racks-container .secret-word-box { grid-column: 2; grid-row: 1; margin: 0; padding: 3px 8px; min-height: 30px; gap: 6px; }
+  #my-racks-container .secret-theme-tag { margin: 0; font-size: 0.8rem; line-height: 1.15; }
+  #my-racks-container .secret-word-text { display: none; } /* as letras aparecem nas próprias casas */
+  #my-racks-container .rack-badges, #my-racks-container .rack-holder { grid-column: 1 / -1; }
+  #my-racks-container .rack-holder { --tile: 46px; }
+  #my-racks-container .rack-slot-tile { aspect-ratio: 1; }
+  #my-racks-container .ghost-letter { color: #e4dcc8; font-size: min(1.35rem, 62cqw); }
+  /* na Preparação o que importa é a própria palavra: a caixa sobe para o topo, com casas grandes */
+  .table-area.is-setup .player-dock { order: 0; }
   .table-area.is-setup #my-racks-container .rack-holder { --tile: 58px; }
   .table-area.is-setup #my-racks-container .rack-slot-tile { aspect-ratio: 402 / 638; }
 
@@ -3203,10 +3208,10 @@ select[id$='-band']:disabled { cursor: not-allowed; opacity: 0.75; }
     </div>
   </div>
 
-  <script src="js/peerjs.min.js?v=8c7b9e2c"></script>
-  <script src="js/engine.js?v=8c7b9e2c"></script>
-  <script src="js/p2p.js?v=8c7b9e2c"></script>
-  <script type="module" src="js/icons.js?v=8c7b9e2c"></script>
-  <script type="module" src="js/main.js?v=8c7b9e2c"></script>
+  <script src="js/peerjs.min.js?v=3e8561e5"></script>
+  <script src="js/engine.js?v=3e8561e5"></script>
+  <script src="js/p2p.js?v=3e8561e5"></script>
+  <script type="module" src="js/icons.js?v=3e8561e5"></script>
+  <script type="module" src="js/main.js?v=3e8561e5"></script>
 </body>
 </html>

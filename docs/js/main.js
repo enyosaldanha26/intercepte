@@ -1,5 +1,5 @@
-import { renderBoard } from './board.js?v=8c7b9e2c';
-import { renderOpponents, renderMyRacks, renderZoom, renderRackSlots } from './racks.js?v=8c7b9e2c';
+import { renderBoard } from './board.js?v=3e8561e5';
+import { renderOpponents, renderMyRacks, renderZoom, renderRackSlots } from './racks.js?v=3e8561e5';
 import {
   closeModal,
   showHelpModal,
@@ -14,11 +14,11 @@ import {
   showSpecialistActivateModal,
   showPendingActionModal,
   showEndgameModal
-} from './modals.js?v=8c7b9e2c';
-import { isMuted, toggleMute, playSfx } from './sound.js?v=8c7b9e2c';
-import { playTuneAnimation, playSignalLost, playVictory, cancelEffects } from './effects.js?v=8c7b9e2c';
+} from './modals.js?v=3e8561e5';
+import { isMuted, toggleMute, playSfx } from './sound.js?v=3e8561e5';
+import { playTuneAnimation, playSignalLost, playVictory, cancelEffects } from './effects.js?v=3e8561e5';
 
-import { mountFeedback, closeFeedback } from './feedback.js?v=8c7b9e2c';
+import { mountFeedback, closeFeedback } from './feedback.js?v=3e8561e5';
 
 const STORAGE_KEY = 'intercepte_session_v2';
 

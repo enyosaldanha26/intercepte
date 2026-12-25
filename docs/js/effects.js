@@ -1,5 +1,5 @@
 // Animações que todos os jogadores veem
-import { playSfx as sound } from './sound.js?v=8c7b9e2c';
+import { playSfx as sound } from './sound.js?v=3e8561e5';
 
 let timers = [];
 let nodes = [];

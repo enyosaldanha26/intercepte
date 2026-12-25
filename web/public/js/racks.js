@@ -50,7 +50,7 @@ export function renderRackSlots(rack, { showGhostWord = false, clickablePosition
       tile.classList.add('selected');
     }
 
-    const wrong = slot.type === 'letter' ? [] : (rack.misses || []).filter((m) => m.pos === i);
+    const wrong = slot.type === 'letter' ? [] : (rack.misses || []).filter((m) => m.pos === i && !m.solved);
     if (wrong.length) {
       const marks = document.createElement('span');
       marks.className = 'slot-miss';
@@ -271,6 +271,7 @@ export function renderOpponents(container, game, viewerId, meta, uiState, callba
       const tune = button('btn btn-primary btn-xs tune-this', letters.length ? '🎯 Sintonizar este' : '🎯 Sem cubos', () =>
         callbacks.onStartTune(rack.id, chosen));
       tune.disabled = letters.length === 0 || card.classList.contains('blurred');
+      if (!tune.disabled) tune.classList.add('choosing');
       actions.appendChild(tune);
       if (picked && !tune.disabled) {
         // com a letra escolhida, a área inteira do colega vale como botão

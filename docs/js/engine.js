@@ -1278,6 +1278,11 @@ function actionSintonizar(state, playerId, { targetRackId, letter, positions, us
     }
   }
 
+  // sem mais cubos: todas as casas desta letra foram achadas, e as marcas de erro dela saem da tela
+  if (hits.length > 0 && !scanSlot.cubes[targetRack.id]) {
+    for (const m of targetRack.misses || []) if (m.letter === upperLetter) m.solved = true;
+  }
+
   if (hits.length > 0) {
     const posStr = hits.map((p) => p + 1).join(' e ');
     const missStr = misses.length > 0 ? ` (errou pos. ${misses.map((p) => p + 1).join(', ')})` : '';

@@ -367,6 +367,25 @@ test('Sintonizar errado deixa a marca na casa, visível para todos', () => {
   assert.deepStrictEqual(target.misses, [{ pos: 3, letter: 'R' }]);
 });
 
+test('Marca de posição errada sai quando todos os cubos da letra foram resolvidos', () => {
+  const { actionSintonizar } = require('../server/gameEngine');
+  const run = (cubes) => {
+    const state = createGameState({ players: ['P1', 'P2', 'P3'].map((id) => ({ id, name: id })), rng: makeDeterministicRng(3) });
+    state.phase = 'playing';
+    state.activePlayerIndex = 1;
+    const rack = state.racks.find((r) => r.ownerId === 'P1');
+    rack.secretWord = 'R' + 'A'.repeat(rack.length - 2) + (cubes === 2 ? 'R' : 'A');
+    rack.slots.forEach((s, i) => { rack.slots[i] = { type: 'empty' }; });
+    rack.misses = [{ pos: 2, letter: 'R' }, { pos: 2, letter: 'S' }];
+    state.scanSlots[0] = { letter: 'R', cubes: { [rack.id]: cubes, outro: 1 } };
+    const res = actionSintonizar(state, 'P2', { targetRackId: rack.id, letter: 'R', positions: [0] });
+    assert.strictEqual(res.ok, true, res.error);
+    return rack.misses.filter((m) => !m.solved).map((m) => m.letter).join('');
+  };
+  assert.strictEqual(run(1), 'S', 'última letra achada: só a marca do S continua');
+  assert.strictEqual(run(2), 'RS', 'ainda há um cubo do R: a marca fica');
+});
+
 test('Rascunho do Decodificar aparece para todos e some ao arriscar', () => {
   const { setDecodePreview, actionDecodificar, getClientState } = require('../server/gameEngine');
   const state = createGameState({

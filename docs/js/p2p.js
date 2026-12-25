@@ -23,7 +23,7 @@
 
     const { handle } = createHandlers(manager, (id, event, data) => {
       const text = JSON.stringify(data);
-      if (id === ME) setTimeout(() => fire(event, JSON.parse(text)));
+      if (id === ME) setTimeout(() => { persist(); fire(event, JSON.parse(text)); }); // salva também as jogadas dos BOTs
       else conns.get(id)?.send({ event, data: text });
     });
 
@@ -163,8 +163,12 @@
         const room = savedRoom(code, data.sessionToken);
         if (!room) return join(code, data, cb);
         // o próprio anfitrião voltando
-        room.lobbyPlayers.forEach((p) => { p.connected = false; });
-        room.game?.players.forEach((p) => { p.connected = false; });
+        // só as pessoas precisam se reconectar; os BOTs continuam na mesa
+        room.lobbyPlayers.forEach((p) => {
+          p.connected = !!p.bot && !p.standIn;
+          const seat = room.game?.players.find((g) => g.id === p.id);
+          if (seat) seat.connected = p.connected;
+        });
         delete room.botTimer;
         room.lobbyPlayers.slice(1).forEach((p) => manager.standIn(room, p, 15000));
         manager.rooms.set(code, room);
