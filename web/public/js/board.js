@@ -31,6 +31,9 @@ const BAND_HEX = {
   rosa: '#ec4899'
 };
 
+// Em jogo, o Coringa aparece como a vogal escolhida, na cor dele
+export const cardImage = (letter, isWild) => `assets/cards/${isWild ? 'WILD-' : ''}${letter}.webp`;
+
 function signalTokenSvg() {
   return `<svg viewBox="0 0 100 100" aria-label="Marcador de Sinal">
     <circle cx="50" cy="50" r="46" fill="#111827" stroke="#000" stroke-width="2"/>
@@ -114,17 +117,9 @@ export function renderBoard(container, game, meta, uiState, callbacks, tunerId =
 
       const img = document.createElement('img');
       img.className = 'scan-card-img';
-      img.src = slot.isWildVowel ? 'assets/cards/WILD.webp' : `assets/cards/${slot.letter}.webp`;
+      img.src = cardImage(slot.letter, slot.isWildVowel);
       img.alt = slot.isWildVowel ? `Coringa de Vogal (${slot.letter})` : `Carta ${slot.letter}`;
       wrap.appendChild(img);
-
-      if (slot.isWildVowel) {
-        const mini = document.createElement('img');
-        mini.className = 'wild-mini-overlay';
-        mini.src = `assets/mini/${slot.letter}.webp`;
-        mini.alt = slot.letter;
-        wrap.appendChild(mini);
-      }
 
       const cubesEntries = Object.entries(slot.cubes || {}).filter(([, count]) => count > 0);
       el.dataset.racks = cubesEntries.map(([id]) => id).join(' ');

@@ -736,7 +736,7 @@ function actionSintonizar(state, playerId, { targetRackId, letter, positions, us
       `Sintonizar ACERTO! ${active.name} confirmou "${upperLetter}" na pos. ${posStr} de ${targetRack.label}${missStr}.`,
       { rackId: targetRack.id, letter: upperLetter, hits }
     );
-    events.push({ type: 'tune_success', rackId: targetRack.id, letter: upperLetter, hits, misses });
+    events.push({ type: 'tune_success', rackId: targetRack.id, letter: upperLetter, wild: !!scanSlot.isWildVowel, hits, misses });
   } else {
     const posStr = misses.map((p) => p + 1).join(' e ');
     addLog(
@@ -745,7 +745,7 @@ function actionSintonizar(state, playerId, { targetRackId, letter, positions, us
       `Sintonizar FALHOU! ${active.name} tentou "${upperLetter}" na pos. ${posStr} de ${targetRack.label} — ${useValidador ? 'protegido pelo Validador, o Sinal não avança.' : 'Sinal avança 1 espaço.'}`,
       { rackId: targetRack.id, letter: upperLetter, misses }
     );
-    events.push({ type: 'action_failed', action: 'sintonizar', rackId: targetRack.id, letter: upperLetter, misses, protected: !!useValidador });
+    events.push({ type: 'action_failed', action: 'sintonizar', rackId: targetRack.id, letter: upperLetter, wild: !!scanSlot.isWildVowel, misses, protected: !!useValidador });
     if (!useValidador) advanceSignal(state, 1, active.id, events);
   }
 

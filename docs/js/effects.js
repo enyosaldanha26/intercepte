@@ -1,5 +1,6 @@
 // Animações que todos os jogadores veem
-import { playSfx as sound } from './sound.js?v=5419388d';
+import { playSfx as sound } from './sound.js?v=8c1871d9';
+import { cardImage } from './board.js?v=8c1871d9';
 
 let timers = [];
 let nodes = [];
@@ -42,7 +43,7 @@ export function playTuneAnimation(rack, ev, renderRackSlots, playSfx) {
     const target = tiles[pos].getBoundingClientRect();
     const card = document.createElement('img');
     card.className = 'tune-card';
-    card.src = `assets/cards/${ev.letter}.webp`;
+    card.src = cardImage(ev.letter, ev.wild);
     card.alt = ev.letter;
     const w = 150;
     const h = w * (560 / 360);

@@ -1,3 +1,5 @@
+import { cardImage } from './board.js?v=8c1871d9';
+
 function getMiniImageSrc(slot) {
   if (slot.type === 'letter') return `assets/mini/${slot.letter}.webp`;
   if (slot.type === 'delimiter') return 'assets/mini/preto.webp';
@@ -132,7 +134,7 @@ export function renderZoom(root, game, viewerId, meta, uiState, callbacks) {
   for (const item of letters) {
     const el = document.createElement(tune ? 'button' : 'div');
     el.className = 'zoom-card' + (tune?.letter === item.letter ? ' active' : '');
-    el.innerHTML = `<img src="assets/cards/${item.letter}.webp" alt="${item.letter}" />
+    el.innerHTML = `<img src="${cardImage(item.letter, item.isWildVowel)}" alt="${item.letter}" />
       <span class="zoom-cube" style="background:${color.hex};color:${color.text}">${item.count}</span>`;
     if (tune) el.addEventListener('click', () => callbacks.onSelectTuneLetter(item.letter));
     cardsRow.appendChild(el);
