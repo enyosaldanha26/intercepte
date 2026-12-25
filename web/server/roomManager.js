@@ -13,7 +13,8 @@ const {
   resolvePendingAction,
   getClientState
 } = require('./gameEngine');
-const { DIFFICULTIES, COLOR_BANDS, SPECIALISTS, PLAYER_COLORS } = require('./data/constants');
+const { DIFFICULTIES, SPECIALISTS, PLAYER_COLORS } = require('./data/constants');
+const { remember, forget } = require('./wordDeck');
 
 const { botStep, LEVELS } = require('./bot');
 
@@ -58,7 +59,7 @@ class RoomManager {
     }
   }
 
-  createOnlineRoom(socketId, { playerName, difficulty = 'medio', colorBand = 'azul', specialistMode = 'aleatorio' }) {
+  createOnlineRoom(socketId, { playerName, difficulty = 'medio', specialistMode = 'aleatorio', played = '' }) {
     this.cleanupStaleRooms();
     const code = this.generateCode();
     const playerId = 'P1';
@@ -80,7 +81,6 @@ class RoomManager {
       ownerSocketId: socketId,
       settings: {
         difficulty: DIFFICULTIES[difficulty] ? difficulty : 'medio',
-        colorBand: COLOR_BANDS[colorBand] ? colorBand : 'azul',
         specialistMode: specialistMode === 'manual' ? 'manual' : 'aleatorio',
         botLevel: 'normal'
       },
@@ -88,6 +88,7 @@ class RoomManager {
       game: null,
       chat: [],
       chatSeq: 0,
+      played: { P1: played }, // histórico de palavras de cada pessoa (ver wordDeck.js)
       lastActivity: Date.now()
     };
 
@@ -96,8 +97,9 @@ class RoomManager {
     return { ok: true, room, playerId, sessionToken };
   }
 
-  createLocalRoom(socketId, { playerNames, difficulty = 'medio', colorBand = 'azul', specialistMode = 'aleatorio', specialistIds = [], colorIds = [], bots = [], botLevel = 'normal' }) {
+  createLocalRoom(socketId, { playerNames, difficulty = 'medio', specialistMode = 'aleatorio', played = '', specialistIds = [], colorIds = [], bots = [], botLevel = 'normal' }) {
     this.cleanupStaleRooms();
+    this.leaveRoom(socketId); // começar outra partida encerra a anterior
     const names = Array.isArray(playerNames) ? playerNames : [];
     const count = Math.min(6, Math.max(2, names.length || 3));
     const code = this.generateCode();
@@ -125,7 +127,6 @@ class RoomManager {
       ownerSocketId: socketId,
       settings: {
         difficulty: DIFFICULTIES[difficulty] ? difficulty : 'medio',
-        colorBand: COLOR_BANDS[colorBand] ? colorBand : 'azul',
         specialistMode: specialistMode === 'manual' ? 'manual' : 'aleatorio',
         botLevel: LEVELS[botLevel] ? botLevel : 'normal'
       },
@@ -133,28 +134,18 @@ class RoomManager {
       game: null,
       chat: [],
       chatSeq: 0,
+      played: { P1: played }, // histórico de palavras de cada pessoa (ver wordDeck.js)
       lastActivity: Date.now()
     };
 
-    room.game = createGameState({
-      players: room.lobbyPlayers.map((p) => ({
-        id: p.id,
-        name: p.name,
-        colorId: p.colorId,
-        specialistId: p.specialistId,
-        connected: true
-      })),
-      difficulty: room.settings.difficulty,
-      colorBand: room.settings.colorBand,
-      specialistMode: room.settings.specialistMode
-    });
+    this.deal(room);
 
     this.rooms.set(code, room);
     this.socketToRoom.set(socketId, { code, playerId: 'P1' });
     return { ok: true, room, playerId: 'P1', sessionToken };
   }
 
-  joinOnlineRoom(socketId, { code, playerName, sessionToken }) {
+  joinOnlineRoom(socketId, { code, playerName, sessionToken, played = '' }) {
     const cleanCode = String(code || '').trim().toUpperCase();
     const room = this.rooms.get(cleanCode);
     if (!room) return { ok: false, error: `Sala "${cleanCode}" não encontrada.` };
@@ -208,6 +199,7 @@ class RoomManager {
     };
 
     room.lobbyPlayers.push(player);
+    room.played = { ...room.played, [playerId]: played };
     this.socketToRoom.set(socketId, { code: room.code, playerId });
     return { ok: true, room, playerId, sessionToken: newToken, reconnected: false };
   }
@@ -273,7 +265,11 @@ class RoomManager {
     if (!room) return null;
     room.lastActivity = Date.now();
 
-    if (room.mode === 'online' && !room.game) {
+    if (room.mode === 'local') {
+      this.rooms.delete(room.code); // sem isto os BOTs seguiriam jogando a partida abandonada
+      return { roomDeleted: true, code: info.code };
+    }
+    if (!room.game) {
       room.lobbyPlayers = room.lobbyPlayers.filter((p) => p.id !== info.playerId);
       if (room.lobbyPlayers.every((p) => p.bot)) {
         this.rooms.delete(room.code);
@@ -282,7 +278,7 @@ class RoomManager {
       if (room.hostId === info.playerId) {
         room.hostId = room.lobbyPlayers.find((p) => !p.bot).id;
       }
-    } else if (room.mode === 'online') {
+    } else {
       const lp = room.lobbyPlayers.find((p) => p.id === info.playerId);
       if (lp) this.standIn(room, lp);
     }
@@ -316,9 +312,6 @@ class RoomManager {
 
     if (payload.difficulty && DIFFICULTIES[payload.difficulty]) {
       room.settings.difficulty = payload.difficulty;
-    }
-    if (payload.colorBand && COLOR_BANDS[payload.colorBand]) {
-      room.settings.colorBand = payload.colorBand;
     }
     if (payload.specialistMode === 'aleatorio' || payload.specialistMode === 'manual') {
       room.settings.specialistMode = payload.specialistMode;
@@ -386,10 +379,16 @@ class RoomManager {
     if (room.game) return { ok: false, error: 'A partida já começou.' };
     const me = room.lobbyPlayers.find((p) => p.id === playerId);
     if (!me || !PLAYER_COLORS.some((c) => c.id === colorId)) return { ok: false, error: 'Cor inválida.' };
-    if (room.lobbyPlayers.some((p) => p.id !== playerId && p.colorId === colorId)) {
-      return { ok: false, error: 'Outro agente já escolheu esta cor.' };
-    }
+    const owner = room.lobbyPlayers.find((p) => p.id !== playerId && p.colorId === colorId);
+    if (owner && !owner.bot) return { ok: false, error: 'Outro agente já escolheu esta cor.' };
     me.colorId = colorId;
+    if (owner) {
+      // o BOT cede a cor e pula para a próxima livre (com a mesa cheia, sobra a que a pessoa deixou)
+      const ids = PLAYER_COLORS.map((c) => c.id);
+      const from = ids.indexOf(colorId);
+      const next = [...ids.slice(from + 1), ...ids.slice(0, from)];
+      owner.colorId = next.find((id) => !room.lobbyPlayers.some((p) => p !== owner && p.colorId === id));
+    }
     room.lastActivity = Date.now();
     return { ok: true, room };
   }
@@ -417,6 +416,36 @@ class RoomManager {
     return { ok: true, room };
   }
 
+  // Cria a partida com palavras que ninguém da mesa jogou e já as anota no histórico de cada pessoa
+  deal(room) {
+    const people = room.lobbyPlayers.filter((p) => !p.bot || p.standIn).map((p) => p.id);
+    const played = room.played || {};
+    room.game = createGameState({
+      players: room.lobbyPlayers.map((p) => ({
+        id: p.id,
+        name: p.name,
+        colorId: p.colorId,
+        specialistId: p.specialistId,
+        connected: p.connected
+      })),
+      difficulty: room.settings.difficulty,
+      specialistMode: room.settings.specialistMode,
+      histories: people.map((id) => played[id])
+    });
+    const dealt = room.game.racks.map((r) => r.wordIndex);
+    room.played = Object.fromEntries(people.map((id) => [id, remember(played[id], dealt)]));
+  }
+
+  // O navegador guarda este histórico. As palavras ainda secretas só entram quando a pessoa pode vê-las;
+  // o anfitrião recebe tudo de uma vez, porque é o navegador dele que sorteia a próxima partida.
+  playedBy(room, playerId) {
+    const mine = room.played?.[playerId];
+    if (!mine || !room.game) return null;
+    if (playerId === room.hostId) return mine;
+    const over = room.game.phase === 'won' || room.game.phase === 'lost';
+    return forget(mine, room.game.racks.filter((r) => !over && !r.decoded && r.ownerId !== playerId).map((r) => r.wordIndex));
+  }
+
   startGame(socketId) {
     const ctx = this.getSocketContext(socketId);
     if (!ctx) return { ok: false, error: 'Você não está em uma sala.' };
@@ -428,18 +457,7 @@ class RoomManager {
       return { ok: false, error: 'Aguarde ao menos 2 agentes para iniciar.' };
     }
 
-    room.game = createGameState({
-      players: room.lobbyPlayers.map((p) => ({
-        id: p.id,
-        name: p.name,
-        colorId: p.colorId,
-        specialistId: p.specialistId,
-        connected: p.connected
-      })),
-      difficulty: room.settings.difficulty,
-      colorBand: room.settings.colorBand,
-      specialistMode: room.settings.specialistMode
-    });
+    this.deal(room);
     room.lastActivity = Date.now();
     return { ok: true, room };
   }
@@ -455,25 +473,11 @@ class RoomManager {
       if (nextSettings.difficulty && DIFFICULTIES[nextSettings.difficulty]) {
         room.settings.difficulty = nextSettings.difficulty;
       }
-      if (nextSettings.colorBand && COLOR_BANDS[nextSettings.colorBand]) {
-        room.settings.colorBand = nextSettings.colorBand;
-      }
       if (nextSettings.specialistMode === 'aleatorio' || nextSettings.specialistMode === 'manual') {
         room.settings.specialistMode = nextSettings.specialistMode;
       }
     }
-    room.game = createGameState({
-      players: room.lobbyPlayers.map((p) => ({
-        id: p.id,
-        name: p.name,
-        colorId: p.colorId,
-        specialistId: p.specialistId,
-        connected: p.connected
-      })),
-      difficulty: room.settings.difficulty,
-      colorBand: room.settings.colorBand,
-      specialistMode: room.settings.specialistMode
-    });
+    this.deal(room);
     room.lastActivity = Date.now();
     return { ok: true, room };
   }
@@ -586,6 +590,7 @@ class RoomManager {
       hostId: room.hostId,
       youId: playerId,
       settings: { ...room.settings },
+      played: this.playedBy(room, playerId),
       lobbyPlayers: room.lobbyPlayers.map((p) => ({
         id: p.id,
         name: p.name,

@@ -2,7 +2,16 @@
 // `send(socketId, evento, dados)` entrega uma mensagem a um jogador conectado.
 function createHandlers(roomManager, send) {
   const BOT_TEMPO = 0.94; // quanto maior, mais devagar os BOTs jogam
+  const SETUP_SPLASH = 3400; // duração do letreiro "Preparação" (announcePhase, em main.js)
+
+  // Preparação: o 1º BOT revela 1,5 s depois que o letreiro sai; os outros, um de cada vez, em ritmo de gente
+  function setupPause(game) {
+    const first = game.startedAt + SETUP_SPLASH + 1500 - Date.now();
+    return Math.max(first, 600 + Math.round(Math.random() * 700));
+  }
+
   function botPause(room, events) {
+    if (room.game.phase === 'setup_reveal') return setupPause(room.game);
     const full = Math.round(basePause(room, events) * BOT_TEMPO);
     const game = room.game;
     // voto na dica: o BOT responde na metade do tempo
@@ -25,9 +34,9 @@ function createHandlers(roomManager, send) {
     const types = new Set(events.map((e) => e.type));
     if (!events.length) {
       if (room.game.botIntent) return 2600; // o BOT "digitando" o Decodificar
-      return room.game.phase === 'setup_reveal' ? 700 : 3000;
+      return 3000;
     }
-    if (types.has('setup_started') || types.has('initial_revealed')) return 700;
+    if (types.has('initial_revealed')) return 700;
     if (types.has('hint_rated')) return 900;
     let ms = types.has('decode_success') ? 11000 : types.has('action_failed') || types.has('tune_success') ? 7500 : types.has('scan_played') ? 4000 : 2500;
     if (types.has('lamp_triggered') || types.has('hint_revealed')) ms += 3000;

@@ -1,4 +1,4 @@
-const wordsData = require('./data/words.json');
+const { BANDS, pickWords } = require('./wordDeck');
 // Só existe um suporte de cada tamanho, então nenhuma palavra repete o tamanho de outra (2 jogadores: 5+8 e 6+7)
 const WORD_LENGTHS = { 3: [6, 7, 8], 4: [5, 6, 7, 8], 5: [5, 6, 7, 8, 9], 6: [5, 6, 7, 8, 9, 10] };
 const {
@@ -57,6 +57,12 @@ function buildLetterDeck(rng = Math.random) {
   return shuffle(deck, rng);
 }
 
+const countOpen = (rack) => rack.slots.filter((s) => s.type === 'letter').length;
+
+function noteStats(rack, data) {
+  rack.stats = { ...rack.stats, ...data };
+}
+
 function drawCard(state) {
   if (state.deck.length === 0) return null;
   return state.deck.shift();
@@ -77,7 +83,7 @@ function addLog(state, type, message, meta = {}) {
   return entry;
 }
 
-function createRackFromCard(card, { rackId, ownerId, colorId, label, band }) {
+function createRackFromCard({ card, band, index }, { rackId, ownerId, colorId, label }) {
   const secretWord = normalizeWord(card[band]);
   const length = secretWord.length;
   const slots = [];
@@ -96,6 +102,8 @@ function createRackFromCard(card, { rackId, ownerId, colorId, label, band }) {
     colorId,
     label,
     cardId: card.id,
+    band,
+    wordIndex: index,
     theme: card.theme,
     secretWord,
     length,
@@ -104,7 +112,8 @@ function createRackFromCard(card, { rackId, ownerId, colorId, label, band }) {
     hintRevealed: false,
     vowelCountRevealed: null,
     espiaLetters: [],
-    decoded: false
+    decoded: false,
+    stats: { hintTurn: null, decodedTurn: null, decodedBy: null, lettersOpen: null, wrongGuesses: 0 } // para a avaliação no fim
   };
 }
 
@@ -113,24 +122,21 @@ function createRackFromCard(card, { rackId, ownerId, colorId, label, band }) {
  * @param {Object} options
  * @param {Array<{id: string, name: string, specialistId?: string}>} options.players
  * @param {'facil'|'medio'|'dificil'} options.difficulty
- * @param {'azul'|'amarela'|'rosa'} options.colorBand
  * @param {'aleatorio'|'manual'} options.specialistMode
- * @param {Array} [options.customWords] Optional word deck override
+ * @param {string[]} [options.histories] Palavras que cada pessoa da mesa já jogou (ver wordDeck.js)
  * @param {Function} [options.rng] Optional PRNG for deterministic tests
  */
 function createGameState({
   players,
   difficulty = 'medio',
-  colorBand = 'azul',
   specialistMode = 'aleatorio',
-  customWords = null,
+  histories = [],
   rng = Math.random
 }) {
   if (!Array.isArray(players) || players.length < 2 || players.length > 6) {
     throw new Error('O jogo requer de 2 a 6 jogadores.');
   }
   const diff = DIFFICULTIES[difficulty] || DIFFICULTIES.medio;
-  const band = COLOR_BANDS[colorBand] ? colorBand : 'azul';
   const playerCount = players.length;
   const baseHandLimit = getInitialHandLimit(playerCount);
   const activeSlotsCount = getActiveSlotsCount(playerCount);
@@ -180,65 +186,21 @@ function createGameState({
   });
 
   // Deal secret word cards
-  const wordPool = Array.isArray(customWords) && customWords.length >= 4 ? customWords.slice() : wordsData.slice();
-  const racks = [];
-  const pickByLength = (len) => {
-    const candidates = shuffle(wordPool.filter((c) => c.length === len), rng);
-    if (candidates.length === 0) throw new Error(`Sem cartas de ${len} letras disponíveis.`);
-    return candidates[0];
-  };
-
-  if (playerCount === 2) {
-    const c5 = pickByLength(5);
-    const c8 = pickByLength(8);
-    const c6 = pickByLength(6);
-    const c7 = pickByLength(7);
-
-    racks.push(
-      createRackFromCard(c5, {
-        rackId: 'R1',
-        ownerId: gamePlayers[0].id,
-        colorId: colorOf[0],
-        label: `${gamePlayers[0].name} (5L)`,
-        band
-      }),
-      createRackFromCard(c8, {
-        rackId: 'R2',
-        ownerId: gamePlayers[0].id,
-        colorId: secondColor[0],
-        label: `${gamePlayers[0].name} (8L)`,
-        band
-      }),
-      createRackFromCard(c6, {
-        rackId: 'R3',
-        ownerId: gamePlayers[1].id,
-        colorId: colorOf[1],
-        label: `${gamePlayers[1].name} (6L)`,
-        band
-      }),
-      createRackFromCard(c7, {
-        rackId: 'R4',
-        ownerId: gamePlayers[1].id,
-        colorId: secondColor[1],
-        label: `${gamePlayers[1].name} (7L)`,
-        band
-      })
-    );
-  } else {
-    const lengths = shuffle(WORD_LENGTHS[playerCount], rng);
-    gamePlayers.forEach((p, idx) => {
-      racks.push(
-        createRackFromCard(pickByLength(lengths[idx]), {
-          rackId: `R${idx + 1}`,
-          ownerId: p.id,
-          colorId: colorOf[idx],
-          label: p.name,
-          band
-        })
-      );
-    });
-  }
-
+  // (em 2 jogadores, cada um tem dois suportes: 5+8 e 6+7)
+  const seats = playerCount === 2
+    ? [[0, 5, colorOf[0]], [0, 8, secondColor[0]], [1, 6, colorOf[1]], [1, 7, secondColor[1]]]
+    : shuffle(WORD_LENGTHS[playerCount], rng).map((length, idx) => [idx, length, colorOf[idx]]);
+  const picks = pickWords(seats.map((s) => s[1]), histories, rng);
+  const racks = seats.map(([idx, length, colorId], i) =>
+    createRackFromCard(picks[i], {
+      rackId: `R${i + 1}`,
+      ownerId: gamePlayers[idx].id,
+      colorId,
+      label: playerCount === 2 ? `${gamePlayers[idx].name} (${length}L)` : gamePlayers[idx].name
+    })
+  );
+  // a faixa da partida é a mais adiantada que saiu (na virada, um suporte pode já estar na próxima cor)
+  const band = BANDS[Math.max(...picks.map((p) => BANDS.indexOf(p.band)))];
   const deck = buildLetterDeck(rng);
   const state = {
     phase: 'setup_reveal', // 'setup_reveal' | 'playing' | 'won' | 'lost'
@@ -333,6 +295,7 @@ function openNextPendingHint(state, events) {
     if (eligibleIds.length === 1) {
       const r = getRack(state, eligibleIds[0]);
       r.hintRevealed = true;
+      noteStats(r, { hintTurn: state.turnNumber });
       const msg =
         next.source === 'linguista'
           ? `Linguista revelou a única dica disponível (${r.label}): "${r.theme}".`
@@ -391,6 +354,7 @@ function advanceSignal(state, steps, deciderId, events) {
       state.endTurnAfterPending = false;
       // Reveal all words on defeat so players can see the answers
       for (const r of state.racks) {
+        if (!r.decoded) noteStats(r, { lettersOpen: countOpen(r) });
         r.hintRevealed = true;
         for (let pos = 0; pos < r.length; pos++) {
           r.slots[pos] = { type: 'letter', letter: r.secretWord[pos] };
@@ -824,6 +788,7 @@ function actionDecodificar(state, playerId, { targetRackId, guess }) {
   state.decodePreview = null;
   const events = [];
   if (normalizedGuess === targetRack.secretWord) {
+    noteStats(targetRack, { decodedTurn: state.turnNumber, decodedBy: active.id, lettersOpen: countOpen(targetRack) });
     targetRack.decoded = true;
     targetRack.hintRevealed = true;
     for (let i = 0; i < targetRack.length; i++) {
@@ -865,6 +830,7 @@ function actionDecodificar(state, playerId, { targetRackId, guess }) {
       `Decodificação FALHOU! ${active.name} arriscou "${normalizedGuess}" para ${targetRack.label} — Sinal avança 2 espaços.`,
       { rackId: targetRack.id, guess: normalizedGuess }
     );
+    noteStats(targetRack, { wrongGuesses: (targetRack.stats?.wrongGuesses || 0) + 1 });
     events.push({ type: 'action_failed', action: 'decodificar', rackId: targetRack.id, guess: normalizedGuess });
     advanceSignal(state, 2, active.id, events);
   }
@@ -1064,6 +1030,7 @@ function resolvePendingAction(state, playerId, payload = {}) {
         return { ok: false, error: 'Escolha um dos suportes elegíveis.' };
       }
       rack.hintRevealed = true;
+      noteStats(rack, { hintTurn: state.turnNumber });
       addLog(state, 'hint', `Dica revelada (${rack.label}): "${rack.theme}"!`, { rackId: rack.id, theme: rack.theme });
       events.push({ type: 'hint_revealed', rackId: rack.id, theme: rack.theme });
 
@@ -1188,6 +1155,7 @@ function getClientState(state, viewerId) {
         ownerId: r.ownerId,
         colorId: r.colorId,
         label: r.label,
+        band: r.band,
         length: r.length,
         slots: r.slots.map((s) => ({ ...s })),
         initialRevealed: r.initialRevealed,
@@ -1196,6 +1164,7 @@ function getClientState(state, viewerId) {
         espiaLetters: r.espiaLetters.slice(),
         misses: (r.misses || []).slice(),
         decoded: r.decoded,
+        stats: isEnd ? { ...r.stats } : null,
         secretWord: canSeeWord ? r.secretWord : null,
         theme: canSeeTheme ? r.theme : null
       };

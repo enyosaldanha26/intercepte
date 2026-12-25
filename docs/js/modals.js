@@ -399,7 +399,7 @@ export function showPendingActionModal(game, viewerId, { onRateHint, onChooseHin
       const box = openModal(`
         <div class="modal-header"><h3>${title}</h3></div>
         <div class="modal-body vote-body">
-          <p class="muted" style="margin:0;">${playerById[viewerId]?.name || 'Agente'}, quanto a sua dica ajuda a equipe?</p>
+          <p class="vote-ask">${playerById[viewerId]?.name || 'Agente'}, quanto a sua dica ajuda a equipe?</p>
           <div class="vote-label">Sua palavra</div>
           <div class="vote-word">${[...mine.secretWord].map((l) => `<b>${l}</b>`).join('')}</div>
           <div class="vote-label">Sua dica</div>
@@ -497,7 +497,7 @@ export function showPendingActionModal(game, viewerId, { onRateHint, onChooseHin
   }
 }
 
-export function showEndgameModal(game, { isHost, isLocal, onRestart, onReturnLobby, onHome }) {
+export function showEndgameModal(game, { isHost, isLocal, onRestart, onReturnLobby, onHome, onReady }) {
   const won = game.phase === 'won';
   const wordsHtml = game.racks
     .map(
@@ -540,4 +540,5 @@ export function showEndgameModal(game, { isHost, isLocal, onRestart, onReturnLob
     closeModal();
     onHome();
   });
+  onReady?.(box);
 }

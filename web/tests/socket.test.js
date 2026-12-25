@@ -28,7 +28,7 @@ async function run() {
     c2.on('room:state', (st) => { s2 = st; });
 
     // Create online room
-    const created = await emitAck(c1, 'room:create_online', { playerName: 'Ana', difficulty: 'medio', colorBand: 'azul' });
+    const created = await emitAck(c1, 'room:create_online', { playerName: 'Ana', difficulty: 'medio' });
     assert.strictEqual(created.ok, true);
     assert.strictEqual(created.code.length, 4);
 

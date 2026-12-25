@@ -28,6 +28,7 @@ fs.writeFileSync(path.join(DOCS, '.nojekyll'), '');
 const modules = {
   constants: read('server/data/constants.js'),
   words: `module.exports = ${read('server/data/words.json')};`,
+  wordDeck: read('server/wordDeck.js'),
   gameEngine: read('server/gameEngine.js'),
   lexicon: read('server/data/lexicon.js'),
   bot: read('server/bot.js'),

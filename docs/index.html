@@ -62,12 +62,13 @@
                     </select>
                   </div>
                   <div class="form-group">
-                    <label for="online-band">Faixa de Cor</label>
-                    <select id="online-band">
+                    <label for="online-band" title="O jogo só passa para a próxima cor quando as palavras desta acabarem">Faixa</label>
+                    <select id="online-band" disabled aria-describedby="online-band-note">
                       <option value="azul" selected>Azul</option>
                       <option value="amarela">Amarela</option>
                       <option value="rosa">Rosa</option>
                     </select>
+                    <small id="online-band-note" class="field-note">Troca sozinha</small>
                   </div>
                 </div>
                 <button id="btn-create-online" class="btn btn-primary btn-block">
@@ -125,12 +126,13 @@
                 </select>
               </div>
               <div class="form-group">
-                <label for="local-band">Faixa de Cor</label>
-                <select id="local-band">
+                <label for="local-band" title="O jogo só passa para a próxima cor quando as palavras desta acabarem">Faixa</label>
+                <select id="local-band" disabled aria-describedby="local-band-note">
                   <option value="azul" selected>Azul</option>
                   <option value="amarela">Amarela</option>
                   <option value="rosa">Rosa</option>
                 </select>
+                <small id="local-band-note" class="field-note">Troca sozinha</small>
               </div>
             </div>
 
@@ -193,12 +195,13 @@
                 </select>
               </div>
               <div class="form-group">
-                <label for="lobby-band">Faixa de Cor</label>
-                <select id="lobby-band">
+                <label for="lobby-band" title="O jogo só passa para a próxima cor quando as palavras desta acabarem">Faixa</label>
+                <select id="lobby-band" disabled aria-describedby="lobby-band-note">
                   <option value="azul">Azul</option>
                   <option value="amarela">Amarela</option>
                   <option value="rosa">Rosa</option>
                 </select>
+                <small id="lobby-band-note" class="field-note">Troca sozinha</small>
               </div>
               <div class="form-group">
                 <label for="lobby-spec-mode">Especialistas</label>
@@ -243,7 +246,7 @@
 
         <div class="topbar-right">
           <button id="btn-toggle-sound" class="icon-btn" title="Som ligado/desligado">🔊</button>
-          <button id="btn-open-help" class="icon-btn" title="Carta de Ajuda e Regras">❓</button>
+          <button id="btn-open-help" class="icon-btn help-btn" title="Ver a Carta de Ajuda e as regras" aria-label="Ver Carta de Ajuda">📖 <span class="help-long">Carta de Ajuda</span><span class="help-short">Ajuda</span></button>
           <button id="btn-toggle-drawer" class="icon-btn" title="Registro e Chat">💬<span id="chat-unread" class="unread-dot hidden"></span></button>
           <button id="btn-exit-game" class="icon-btn" title="Voltar ao início">↩</button>
         </div>

@@ -138,50 +138,423 @@ module.exports = {
 },
 words: function (module, exports, require) {
 module.exports = [
-  { "id": "5L-01", "length": 5, "theme": "PRAIA", "azul": "SUNGA", "amarela": "CALOR", "rosa": "AREIA" },
-  { "id": "5L-02", "length": 5, "theme": "BEBIDA", "azul": "ADEGA", "amarela": "LICOR", "rosa": "SIDRA" },
-  { "id": "5L-03", "length": 5, "theme": "NOME DE ANIMAL", "azul": "COALA", "amarela": "HIENA", "rosa": "LEBRE" },
-  { "id": "5L-04", "length": 5, "theme": "ROUPA", "azul": "GRIFE", "amarela": "LINHO", "rosa": "TERNO" },
-  { "id": "5L-05", "length": 5, "theme": "CULINÁRIA", "azul": "PUDIM", "amarela": "CALDO", "rosa": "CRAVO" },
-  { "id": "5L-06", "length": 5, "theme": "MÚSICA", "azul": "VIOLA", "amarela": "RITMO", "rosa": "CORAL" },
-  { "id": "5L-07", "length": 5, "theme": "NATUREZA", "azul": "GRUTA", "amarela": "BRISA", "rosa": "MOITA" },
-
-  { "id": "6L-01", "length": 6, "theme": "LITERATURA", "azul": "POESIA", "amarela": "AUTORA", "rosa": "ENREDO" },
-  { "id": "6L-02", "length": 6, "theme": "NOME DE PAÍS", "azul": "CANADA", "amarela": "ANGOLA", "rosa": "BRASIL" },
-  { "id": "6L-03", "length": 6, "theme": "OBJETOS DE CASA", "azul": "ABAJUR", "amarela": "CABIDE", "rosa": "TAPETE" },
-  { "id": "6L-04", "length": 6, "theme": "CONSTRUÇÃO", "azul": "REBOCO", "amarela": "PLANTA", "rosa": "TIJOLO" },
-  { "id": "6L-05", "length": 6, "theme": "ESPORTE", "azul": "TATAME", "amarela": "DRIBLE", "rosa": "QUADRA" },
-  { "id": "6L-06", "length": 6, "theme": "JOGO", "azul": "MANUAL", "amarela": "ROLETA", "rosa": "MANETE" },
-  { "id": "6L-07", "length": 6, "theme": "POLÍTICA", "azul": "EMENDA", "amarela": "DEBATE", "rosa": "SENADO" },
-
-  { "id": "7L-01", "length": 7, "theme": "ESPORTE", "azul": "ESGRIMA", "amarela": "HIPISMO", "rosa": "RAQUETE" },
-  { "id": "7L-02", "length": 7, "theme": "FAZENDA", "azul": "VIVEIRO", "amarela": "CASEIRO", "rosa": "REBANHO" },
-  { "id": "7L-03", "length": 7, "theme": "ESCOLA", "azul": "DIPLOMA", "amarela": "DOCENTE", "rosa": "BOLETIM" },
-  { "id": "7L-04", "length": 7, "theme": "ESPAÇO", "azul": "ECLIPSE", "amarela": "METEORO", "rosa": "PLANETA" },
-  { "id": "7L-05", "length": 7, "theme": "HOSPITAL", "azul": "BISTURI", "amarela": "ATADURA", "rosa": "RECEITA" },
-  { "id": "7L-06", "length": 7, "theme": "NOME DE PAÍS", "azul": "NORUEGA", "amarela": "SENEGAL", "rosa": "URUGUAI" },
-  { "id": "7L-07", "length": 7, "theme": "RELIGIÃO", "azul": "PROFETA", "amarela": "BUDISMO", "rosa": "HERESIA" },
-
-  { "id": "8L-01", "length": 8, "theme": "MEIO DE TRANSPORTE", "azul": "BONDINHO", "amarela": "PATINETE", "rosa": "CHARRETE" },
-  { "id": "8L-02", "length": 8, "theme": "MÚSICA", "azul": "FANFARRA", "amarela": "TAMBORIM", "rosa": "SERENATA" },
-  { "id": "8L-03", "length": 8, "theme": "RELIGIÃO", "azul": "VATICANO", "amarela": "LITURGIA", "rosa": "CONVENTO" },
-  { "id": "8L-04", "length": 8, "theme": "ARTE", "azul": "MONALISA", "amarela": "ABSTRATA", "rosa": "AQUARELA" },
-  { "id": "8L-05", "length": 8, "theme": "FAZENDA", "azul": "CISTERNA", "amarela": "COLHEITA", "rosa": "PORTEIRA" },
-  { "id": "8L-06", "length": 8, "theme": "LITERATURA", "azul": "FANTASIA", "amarela": "ESCRITOR", "rosa": "LIVRARIA" },
-  { "id": "8L-07", "length": 8, "theme": "ROUPA", "azul": "ALFAIATE", "amarela": "FIGURINO", "rosa": "MANEQUIM" },
-
-  { "id": "9L-01", "length": 9, "theme": "COMBATE", "azul": "BARRICADA", "amarela": "GUERRILHA", "rosa": "CAVALARIA" },
-  { "id": "9L-02", "length": 9, "theme": "SENTIMENTO", "azul": "DESESPERO", "amarela": "ANTIPATIA", "rosa": "NOSTALGIA" },
-  { "id": "9L-03", "length": 9, "theme": "ÁGUA", "azul": "MANANCIAL", "amarela": "CACHOEIRA", "rosa": "CHUVARADA" },
-
-  { "id": "10L-01", "length": 10, "theme": "INVESTIGAÇÃO", "azul": "TESTEMUNHA", "amarela": "ESPIONAGEM", "rosa": "JULGAMENTO" },
-  { "id": "10L-02", "length": 10, "theme": "PROFISSÃO", "azul": "MARCENEIRO", "amarela": "SONOPLASTA", "rosa": "JORNALISTA" },
-  { "id": "10L-03", "length": 10, "theme": "TEATRO", "azul": "DRAMATURGO", "amarela": "PERSONAGEM", "rosa": "ESPECTADOR" }
+  {"id":"5L-01","length":5,"theme":"FORNO E FOGÃO","azul":"LOMBO","amarela":"CARNE","rosa":"AROMA"},
+  {"id":"5L-02","length":5,"theme":"PIRATA","azul":"SAQUE","amarela":"ADAGA","rosa":"ROUBO"},
+  {"id":"5L-03","length":5,"theme":"FUTEBOL","azul":"LANCE","amarela":"CHUTE","rosa":"FALTA"},
+  {"id":"5L-04","length":5,"theme":"ESCRITÓRIO","azul":"FOLGA","amarela":"CARGO","rosa":"PAPEL"},
+  {"id":"5L-05","length":5,"theme":"FAZENDA","azul":"CASCO","amarela":"SEARA","rosa":"POTRO"},
+  {"id":"5L-06","length":5,"theme":"TEMPERO","azul":"ARDOR","amarela":"SABOR","rosa":"LOURO"},
+  {"id":"5L-07","length":5,"theme":"PRISÃO","azul":"BANDO","amarela":"PRESO","rosa":"VIGIA"},
+  {"id":"5L-08","length":5,"theme":"RODEIO","azul":"COICE","amarela":"TOMBO","rosa":"TROTE"},
+  {"id":"5L-09","length":5,"theme":"LANCHONETE","azul":"COMBO","amarela":"MISTO","rosa":"CHAPA"},
+  {"id":"5L-10","length":5,"theme":"MAL-ESTAR","azul":"ENJOO","amarela":"SARNA","rosa":"BOLHA"},
+  {"id":"5L-11","length":5,"theme":"COSTURA","azul":"PONTO","amarela":"PREGA","rosa":"SARJA"},
+  {"id":"5L-12","length":5,"theme":"CARNAVAL","azul":"FOLIA","amarela":"BAMBA","rosa":"PLUMA"},
+  {"id":"5L-13","length":5,"theme":"FAXINA","azul":"CLORO","amarela":"CESTO","rosa":"BALDE"},
+  {"id":"5L-14","length":5,"theme":"IGREJA","azul":"CLERO","amarela":"BISPO","rosa":"SALMO"},
+  {"id":"5L-15","length":5,"theme":"RINGUE","azul":"RIVAL","amarela":"MURRO","rosa":"GOLPE"},
+  {"id":"5L-16","length":5,"theme":"FUGA","azul":"CAPUZ","amarela":"PLANO","rosa":"SALTO"},
+  {"id":"5L-17","length":5,"theme":"GRAMÁTICA","azul":"TREMA","amarela":"CRASE","rosa":"HIATO"},
+  {"id":"5L-18","length":5,"theme":"BARULHO","azul":"MIADO","amarela":"CHORO","rosa":"RONCO"},
+  {"id":"5L-19","length":5,"theme":"BICHO DE FAZENDA","azul":"BURRO","amarela":"TOURO","rosa":"PORCO"},
+  {"id":"5L-20","length":5,"theme":"PRÉ-HISTÓRIA","azul":"CLAVA","amarela":"TRIBO","rosa":"LASCA"},
+  {"id":"5L-21","length":5,"theme":"CIRCO","azul":"PERNA","amarela":"JAULA","rosa":"GLOBO"},
+  {"id":"5L-22","length":5,"theme":"BEIRA-MAR","azul":"TANGA","amarela":"MOLHE","rosa":"PORTO"},
+  {"id":"5L-23","length":5,"theme":"CALENDÁRIO","azul":"SEXTA","amarela":"JULHO","rosa":"JUNHO"},
+  {"id":"5L-24","length":5,"theme":"FOGO","azul":"CINZA","amarela":"TOCHA","rosa":"CHAMA"},
+  {"id":"5L-25","length":5,"theme":"HOSPITAL","azul":"DRENO","amarela":"PARTO","rosa":"LEITO"},
+  {"id":"5L-26","length":5,"theme":"VETERINÁRIO","azul":"CAUDA","amarela":"PERSA","rosa":"BANHO"},
+  {"id":"5L-27","length":5,"theme":"COMPUTADOR","azul":"FONTE","amarela":"DISCO","rosa":"TECLA"},
+  {"id":"5L-28","length":5,"theme":"FAMÍLIA","azul":"TITIO","amarela":"PAPAI","rosa":"CASAL"},
+  {"id":"5L-29","length":5,"theme":"CORPO","azul":"GOELA","amarela":"NERVO","rosa":"TORSO"},
+  {"id":"5L-30","length":5,"theme":"FEIRA LIVRE","azul":"TOLDO","amarela":"JAMBO","rosa":"CACHO"},
+  {"id":"5L-31","length":5,"theme":"SHOW","azul":"GRADE","amarela":"TIETE","rosa":"FAIXA"},
+  {"id":"5L-32","length":5,"theme":"INTERNET","azul":"GRUPO","amarela":"ANEXO","rosa":"CANAL"},
+  {"id":"5L-33","length":5,"theme":"QUARTEL","azul":"FARDA","amarela":"TOQUE","rosa":"MAJOR"},
+  {"id":"5L-34","length":5,"theme":"UTENSÍLIO","azul":"FORMA","amarela":"BACIA","rosa":"COIFA"},
+  {"id":"5L-35","length":5,"theme":"VELHO OESTE","azul":"FORCA","amarela":"FORTE","rosa":"DUELO"},
+  {"id":"5L-36","length":5,"theme":"SALA DE AULA","azul":"TEXTO","amarela":"TESTE","rosa":"CURSO"},
+  {"id":"5L-37","length":5,"theme":"NOITE DE TERROR","azul":"GRITO","amarela":"VULTO","rosa":"BERRO"},
+  {"id":"5L-38","length":5,"theme":"FESTA JUNINA","azul":"MILHO","amarela":"CHITA","rosa":"PALHA"},
+  {"id":"5L-39","length":5,"theme":"CAIXA DE FERRAMENTAS","azul":"PORCA","amarela":"GOIVA","rosa":"ARAME"},
+  {"id":"5L-40","length":5,"theme":"PESCARIA","azul":"BAGRE","amarela":"CARPA","rosa":"PEIXE"},
+  {"id":"5L-41","length":5,"theme":"JARDIM","azul":"ADUBO","amarela":"CAULE","rosa":"BROTO"},
+  {"id":"5L-42","length":5,"theme":"DANÇA","azul":"PASSO","amarela":"TANGO","rosa":"RUMBA"},
+  {"id":"5L-43","length":5,"theme":"MONTANHA","azul":"MORRO","amarela":"ROCHA","rosa":"CABRA"},
+  {"id":"5L-44","length":5,"theme":"TEATRO","azul":"TRUPE","amarela":"GESTO","rosa":"COXIA"},
+  {"id":"5L-45","length":5,"theme":"GEOGRAFIA","azul":"OESTE","amarela":"NORTE","rosa":"LESTE"},
+  {"id":"5L-46","length":5,"theme":"ACADEMIA","azul":"MUQUE","amarela":"JEJUM","rosa":"BARRA"},
+  {"id":"5L-47","length":5,"theme":"JORNAL","azul":"RUMOR","amarela":"PAUTA","rosa":"BANCA"},
+  {"id":"5L-48","length":5,"theme":"TRÂNSITO","azul":"SINAL","amarela":"RADAR","rosa":"FUSCA"},
+  {"id":"5L-49","length":5,"theme":"SUPERSTIÇÃO","azul":"PRAGA","amarela":"TREVO","rosa":"BRUXO"},
+  {"id":"5L-50","length":5,"theme":"ACAMPAMENTO","azul":"BICHO","amarela":"BRASA","rosa":"TENDA"},
+  {"id":"5L-51","length":5,"theme":"HOTEL","azul":"ANDAR","amarela":"SAUNA","rosa":"VISTA"},
+  {"id":"5L-52","length":5,"theme":"BANHEIRO","azul":"PINGO","amarela":"DUCHA","rosa":"VAPOR"},
+  {"id":"5L-53","length":5,"theme":"FLORESTA","azul":"SAGUI","amarela":"LENHA","rosa":"SELVA"},
+  {"id":"5L-54","length":5,"theme":"TREM","azul":"ACENO","amarela":"FERRO","rosa":"CARGA"},
+  {"id":"5L-55","length":5,"theme":"SUPERMERCADO","azul":"LISTA","amarela":"CESTA","rosa":"VALOR"},
+  {"id":"5L-56","length":5,"theme":"INSTRUMENTO","azul":"GONGO","amarela":"BUMBO","rosa":"SURDO"},
+  {"id":"6L-01","length":6,"theme":"MONTANHA","azul":"PENEDO","amarela":"CONDOR","rosa":"SUBIDA"},
+  {"id":"6L-02","length":6,"theme":"CAFÉ DA MANHÃ","azul":"CEREAL","amarela":"RICOTA","rosa":"GELEIA"},
+  {"id":"6L-03","length":6,"theme":"RESTAURANTE","azul":"COZIDO","amarela":"TALHER","rosa":"ESPERA"},
+  {"id":"6L-04","length":6,"theme":"IGREJA","azul":"DEVOTO","amarela":"ABADIA","rosa":"CRISMA"},
+  {"id":"6L-05","length":6,"theme":"LOJA","azul":"FILIAL","amarela":"OFERTA","rosa":"TABELA"},
+  {"id":"6L-06","length":6,"theme":"EGITO ANTIGO","azul":"CHACAL","amarela":"RITUAL","rosa":"PAPIRO"},
+  {"id":"6L-07","length":6,"theme":"MODA","azul":"DECOTE","amarela":"CROQUI","rosa":"LISTRA"},
+  {"id":"6L-08","length":6,"theme":"CABELO","azul":"TOPETE","amarela":"PERUCA","rosa":"CARECA"},
+  {"id":"6L-09","length":6,"theme":"ATELIÊ","azul":"ESTILO","amarela":"MODELO","rosa":"GUACHE"},
+  {"id":"6L-10","length":6,"theme":"CAÇADA","azul":"FLECHA","amarela":"CHUMBO","rosa":"TOCAIA"},
+  {"id":"6L-11","length":6,"theme":"CONTO DE FADAS","azul":"ALDEIA","amarela":"BONECO","rosa":"CABANA"},
+  {"id":"6L-12","length":6,"theme":"GUERRA","azul":"ATAQUE","amarela":"COLDRE","rosa":"ALIADO"},
+  {"id":"6L-13","length":6,"theme":"AEROPORTO","azul":"HANGAR","amarela":"ATRASO","rosa":"MALETA"},
+  {"id":"6L-14","length":6,"theme":"SALA DE AULA","azul":"ENSINO","amarela":"DITADO","rosa":"ESTUDO"},
+  {"id":"6L-15","length":6,"theme":"PESCARIA","azul":"TRALHA","amarela":"ESCAMA","rosa":"ENGODO"},
+  {"id":"6L-16","length":6,"theme":"SALA DE ESTAR","azul":"LAMBRI","amarela":"REDOMA","rosa":"VISITA"},
+  {"id":"6L-17","length":6,"theme":"GEOGRAFIA","azul":"RELEVO","amarela":"ESTADO","rosa":"ILHOTA"},
+  {"id":"6L-18","length":6,"theme":"ACADEMIA","azul":"HALTER","amarela":"ATLETA","rosa":"ANILHA"},
+  {"id":"6L-19","length":6,"theme":"HOSPITAL","azul":"SUTURA","amarela":"SANGUE","rosa":"DOADOR"},
+  {"id":"6L-20","length":6,"theme":"QUARTEL","azul":"CADETE","amarela":"RANCHO","rosa":"TREINO"},
+  {"id":"6L-21","length":6,"theme":"DOCERIA","azul":"JUJUBA","amarela":"MELADO","rosa":"CHURRO"},
+  {"id":"6L-22","length":6,"theme":"CRIME PERFEITO","azul":"PUNHAL","amarela":"MOTIVO","rosa":"FACADA"},
+  {"id":"6L-23","length":6,"theme":"TREM","azul":"ENGATE","amarela":"CABINE","rosa":"TRILHO"},
+  {"id":"6L-24","length":6,"theme":"DESERTO","azul":"ABUTRE","amarela":"SECURA","rosa":"OSSADA"},
+  {"id":"6L-25","length":6,"theme":"MESA DE JOGO","azul":"BURACO","amarela":"APOSTA","rosa":"VALETE"},
+  {"id":"6L-26","length":6,"theme":"MUSEU","azul":"ACERVO","amarela":"ACHADO","rosa":"QUADRO"},
+  {"id":"6L-27","length":6,"theme":"BEBÊ","azul":"MINGAU","amarela":"MAMADA","rosa":"ARROTO"},
+  {"id":"6L-28","length":6,"theme":"FRUTA","azul":"LICHIA","amarela":"PAPAIA","rosa":"BACURI"},
+  {"id":"6L-29","length":6,"theme":"RODEIO","azul":"GARUPA","amarela":"ESPORA","rosa":"BUFADA"},
+  {"id":"6L-30","length":6,"theme":"FAXINA","azul":"TANQUE","amarela":"ESTOPA","rosa":"MANCHA"},
+  {"id":"6L-31","length":6,"theme":"BICHINHO","azul":"PICADA","amarela":"ENXAME","rosa":"CASULO"},
+  {"id":"6L-32","length":6,"theme":"FUGA","azul":"RASTRO","amarela":"PRESSA","rosa":"ALARME"},
+  {"id":"6L-33","length":6,"theme":"ESPAÇO","azul":"PULSAR","amarela":"POEIRA","rosa":"QUASAR"},
+  {"id":"6L-34","length":6,"theme":"CHURRASCO","azul":"FRANGO","amarela":"PERNIL","rosa":"GRELHA"},
+  {"id":"6L-35","length":6,"theme":"GRAMÁTICA","azul":"ACENTO","amarela":"APOSTO","rosa":"IDIOMA"},
+  {"id":"6L-36","length":6,"theme":"AVE","azul":"JURITI","amarela":"BICUDO","rosa":"JABURU"},
+  {"id":"6L-37","length":6,"theme":"CORPO","azul":"SOVACO","amarela":"GENOMA","rosa":"MAMILO"},
+  {"id":"6L-38","length":6,"theme":"FUTEBOL","azul":"PELADA","amarela":"VEXAME","rosa":"CRAQUE"},
+  {"id":"6L-39","length":6,"theme":"MENTIRA","azul":"ENGANO","amarela":"BALELA","rosa":"LOROTA"},
+  {"id":"6L-40","length":6,"theme":"BARULHO","azul":"GEMIDO","amarela":"LATIDO","rosa":"MUGIDO"},
+  {"id":"6L-41","length":6,"theme":"INSTRUMENTO","azul":"RABECA","amarela":"CLARIM","rosa":"MARACA"},
+  {"id":"6L-42","length":6,"theme":"BOTECO","azul":"CANECO","amarela":"BOEMIA","rosa":"RISADA"},
+  {"id":"6L-43","length":6,"theme":"CAIXA DE FERRAMENTAS","azul":"SOVELA","amarela":"PRENSA","rosa":"CINZEL"},
+  {"id":"6L-44","length":6,"theme":"PIRATA","azul":"CAOLHO","amarela":"PATIFE","rosa":"CATIVO"},
+  {"id":"6L-45","length":6,"theme":"CALENDÁRIO","azul":"QUINTA","amarela":"QUARTA","rosa":"AGOSTO"},
+  {"id":"6L-46","length":6,"theme":"MAL-ESTAR","azul":"DENGUE","amarela":"VIROSE","rosa":"FERIDA"},
+  {"id":"6L-47","length":6,"theme":"QUARTO","azul":"BOCEJO","amarela":"SONECA","rosa":"FRONHA"},
+  {"id":"6L-48","length":6,"theme":"CORREIO","azul":"PACOTE","amarela":"MALOTE","rosa":"POSTAL"},
+  {"id":"6L-49","length":6,"theme":"FARMÁCIA","azul":"FRASCO","amarela":"EFEITO","rosa":"AMPOLA"},
+  {"id":"6L-50","length":6,"theme":"DANÇA","azul":"MOLEJO","amarela":"CATIRA","rosa":"EMBALO"},
+  {"id":"6L-51","length":6,"theme":"TRÂNSITO","azul":"PARADA","amarela":"DESVIO","rosa":"SIRENE"},
+  {"id":"6L-52","length":6,"theme":"OBRA","azul":"MESTRE","amarela":"TAPUME","rosa":"LAJOTA"},
+  {"id":"6L-53","length":6,"theme":"FOTOGRAFIA","azul":"BRILHO","amarela":"SOMBRA","rosa":"CARETA"},
+  {"id":"6L-54","length":6,"theme":"LUZ","azul":"POENTE","amarela":"FULGOR","rosa":"LUSTRE"},
+  {"id":"6L-55","length":6,"theme":"JARDIM","azul":"ESTUFA","amarela":"CAPINA","rosa":"BABOSA"},
+  {"id":"6L-56","length":6,"theme":"LABORATÓRIO","azul":"PIPETA","amarela":"COLETA","rosa":"COBAIA"},
+  {"id":"7L-01","length":7,"theme":"CASTELO","azul":"DUQUESA","amarela":"REINADO","rosa":"CORTEJO"},
+  {"id":"7L-02","length":7,"theme":"LIVRARIA","azul":"LEITORA","amarela":"RESENHA","rosa":"POETISA"},
+  {"id":"7L-03","length":7,"theme":"PESCARIA","azul":"LAMBARI","amarela":"SURUBIM","rosa":"FISGADA"},
+  {"id":"7L-04","length":7,"theme":"JOALHERIA","azul":"GARIMPO","amarela":"GRANADA","rosa":"QUILATE"},
+  {"id":"7L-05","length":7,"theme":"CABELO","azul":"RABICHO","amarela":"TINTURA","rosa":"MOICANO"},
+  {"id":"7L-06","length":7,"theme":"SUPERMERCADO","azul":"PRODUTO","amarela":"FIAMBRE","rosa":"AMOSTRA"},
+  {"id":"7L-07","length":7,"theme":"JARDIM","azul":"FLORADA","amarela":"HIBISCO","rosa":"RASTELO"},
+  {"id":"7L-08","length":7,"theme":"MENTIRA","azul":"EXAGERO","amarela":"INTRIGA","rosa":"TRAMOIA"},
+  {"id":"7L-09","length":7,"theme":"BEBÊ","azul":"GOLFADA","amarela":"ANDADOR","rosa":"DESMAME"},
+  {"id":"7L-10","length":7,"theme":"TEATRO","azul":"FALSETE","amarela":"OPERETA","rosa":"TABLADO"},
+  {"id":"7L-11","length":7,"theme":"ESPIONAGEM","azul":"INIMIGO","amarela":"CAPANGA","rosa":"DELATOR"},
+  {"id":"7L-12","length":7,"theme":"CORREIO","azul":"REMESSA","amarela":"ENTREGA","rosa":"CAIXOTE"},
+  {"id":"7L-13","length":7,"theme":"SHOW","azul":"ENTRADA","amarela":"CANTORA","rosa":"SOLISTA"},
+  {"id":"7L-14","length":7,"theme":"CEMITÉRIO","azul":"DEFUNTO","amarela":"COVEIRO","rosa":"FUNERAL"},
+  {"id":"7L-15","length":7,"theme":"CLIMA","azul":"NEVASCA","amarela":"UMIDADE","rosa":"FRIAGEM"},
+  {"id":"7L-16","length":7,"theme":"CHURRASCO","azul":"PICANHA","amarela":"ALCATRA","rosa":"MAMINHA"},
+  {"id":"7L-17","length":7,"theme":"BRIGA","azul":"INSULTO","amarela":"DISPUTA","rosa":"PANCADA"},
+  {"id":"7L-18","length":7,"theme":"CIRCO","azul":"MALABAR","amarela":"CAMARIM","rosa":"APLAUSO"},
+  {"id":"7L-19","length":7,"theme":"SALÃO DE BELEZA","azul":"ACETONA","amarela":"NAVALHA","rosa":"APLIQUE"},
+  {"id":"7L-20","length":7,"theme":"NAMORO","azul":"APELIDO","amarela":"SELINHO","rosa":"CANTADA"},
+  {"id":"7L-21","length":7,"theme":"RESTAURANTE","azul":"COPEIRA","amarela":"TEMPERO","rosa":"FERVURA"},
+  {"id":"7L-22","length":7,"theme":"TELEVISÃO","azul":"VINHETA","amarela":"DOMINGO","rosa":"REPRISE"},
+  {"id":"7L-23","length":7,"theme":"PROFISSÃO","azul":"TAXISTA","amarela":"PINTORA","rosa":"PADEIRA"},
+  {"id":"7L-24","length":7,"theme":"CORPO","azul":"CANGOTE","amarela":"FALANGE","rosa":"MOLEIRA"},
+  {"id":"7L-25","length":7,"theme":"BARULHO","azul":"ASSOBIO","amarela":"RANGIDO","rosa":"TUMULTO"},
+  {"id":"7L-26","length":7,"theme":"TRUQUE DE MÁGICA","azul":"HIPNOSE","amarela":"CADEADO","rosa":"ESPANTO"},
+  {"id":"7L-27","length":7,"theme":"DOCERIA","azul":"CAMAFEU","amarela":"GLICOSE","rosa":"MARIOLA"},
+  {"id":"7L-28","length":7,"theme":"POLÍTICA","azul":"PARTIDO","amarela":"REFORMA","rosa":"MANDATO"},
+  {"id":"7L-29","length":7,"theme":"CALENDÁRIO","azul":"OUTUBRO","amarela":"SEGUNDA","rosa":"JANEIRO"},
+  {"id":"7L-30","length":7,"theme":"MALA DE VIAGEM","azul":"TURISMO","amarela":"FERIADO","rosa":"RODINHA"},
+  {"id":"7L-31","length":7,"theme":"CRIME PERFEITO","azul":"RESGATE","amarela":"DISPARO","rosa":"SUBORNO"},
+  {"id":"7L-32","length":7,"theme":"MÚSICA CLÁSSICA","azul":"CORISTA","amarela":"MINUETO","rosa":"SOPRANO"},
+  {"id":"7L-33","length":7,"theme":"FOTOGRAFIA","azul":"MOMENTO","amarela":"SORRISO","rosa":"CLAREZA"},
+  {"id":"7L-34","length":7,"theme":"RODEIO","azul":"CORCOVA","amarela":"SELARIA","rosa":"PEONADA"},
+  {"id":"7L-35","length":7,"theme":"DENTISTA","azul":"ENXAGUE","amarela":"LIMPEZA","rosa":"MORDIDA"},
+  {"id":"7L-36","length":7,"theme":"PRISÃO","azul":"SOLTURA","amarela":"INDULTO","rosa":"CASTIGO"},
+  {"id":"7L-37","length":7,"theme":"BEIRA-MAR","azul":"GUARITA","amarela":"REMANSO","rosa":"RESSACA"},
+  {"id":"7L-38","length":7,"theme":"LANCHONETE","azul":"SALGADO","amarela":"GORDURA","rosa":"FRITURA"},
+  {"id":"7L-39","length":7,"theme":"JORNAL","azul":"FOLHETO","amarela":"CENSURA","rosa":"TIRAGEM"},
+  {"id":"7L-40","length":7,"theme":"LUXO","azul":"JATINHO","amarela":"RIQUEZA","rosa":"MORDOMO"},
+  {"id":"7L-41","length":7,"theme":"VIDEOGAME","azul":"TORNEIO","amarela":"BATALHA","rosa":"CONSOLE"},
+  {"id":"7L-42","length":7,"theme":"BICHINHO","azul":"LACRAIA","amarela":"ZUMBIDO","rosa":"COLMEIA"},
+  {"id":"7L-43","length":7,"theme":"RIO","azul":"RIBEIRA","amarela":"MARRECA","rosa":"JUSANTE"},
+  {"id":"7L-44","length":7,"theme":"GEOGRAFIA","azul":"LITORAL","amarela":"CAPITAL","rosa":"TERRENO"},
+  {"id":"7L-45","length":7,"theme":"BÍBLIA","azul":"CRIADOR","amarela":"FARISEU","rosa":"TRAIDOR"},
+  {"id":"7L-46","length":7,"theme":"PADARIA","azul":"MIGALHA","amarela":"CENTEIO","rosa":"BRIOCHE"},
+  {"id":"7L-47","length":7,"theme":"BANHEIRO","azul":"CORTINA","amarela":"GOTEIRA","rosa":"REJUNTE"},
+  {"id":"7L-48","length":7,"theme":"BICHO DE FAZENDA","azul":"BEZERRO","amarela":"NOVILHA","rosa":"JUMENTO"},
+  {"id":"7L-49","length":7,"theme":"RINGUE","azul":"ESQUIVA","amarela":"MANOPLA","rosa":"ASSALTO"},
+  {"id":"7L-50","length":7,"theme":"INTERNET","azul":"INVASOR","amarela":"AMIZADE","rosa":"CURTIDA"},
+  {"id":"7L-51","length":7,"theme":"EGITO ANTIGO","azul":"AMULETO","amarela":"ESFINGE","rosa":"ESCRIBA"},
+  {"id":"7L-52","length":7,"theme":"SALA DE ESTAR","azul":"VITROLA","amarela":"CARPETE","rosa":"ENCOSTO"},
+  {"id":"7L-53","length":7,"theme":"CONTO DE FADAS","azul":"MOLEIRO","amarela":"MALDADE","rosa":"CASARIO"},
+  {"id":"7L-54","length":7,"theme":"DELEGACIA","azul":"BANDIDO","amarela":"DETENTO","rosa":"BATEDOR"},
+  {"id":"7L-55","length":7,"theme":"NAVEGAR","azul":"MARINHA","amarela":"FRAGATA","rosa":"GRUMETE"},
+  {"id":"7L-56","length":7,"theme":"AVE","azul":"COTOVIA","amarela":"JANDAIA","rosa":"SERIEMA"},
+  {"id":"8L-01","length":8,"theme":"INTERNET","azul":"POSTAGEM","amarela":"CADASTRO","rosa":"FAVORITO"},
+  {"id":"8L-02","length":8,"theme":"OLIMPÍADA","azul":"NADADORA","amarela":"BASQUETE","rosa":"ESTAFETA"},
+  {"id":"8L-03","length":8,"theme":"SHOW","azul":"ROQUEIRO","amarela":"ESTRONDO","rosa":"GRITARIA"},
+  {"id":"8L-04","length":8,"theme":"PROFISSÃO","azul":"CORRETOR","amarela":"TATUADOR","rosa":"FERREIRO"},
+  {"id":"8L-05","length":8,"theme":"ACAMPAMENTO","azul":"CANTORIA","amarela":"ALVORADA","rosa":"CAMPISTA"},
+  {"id":"8L-06","length":8,"theme":"CAÇADA","azul":"PREDADOR","amarela":"ESPREITA","rosa":"CARABINA"},
+  {"id":"8L-07","length":8,"theme":"BÍBLIA","azul":"SEMEADOR","amarela":"OLIVEIRA","rosa":"CORDEIRO"},
+  {"id":"8L-08","length":8,"theme":"FOGO","azul":"EXTINTOR","amarela":"CALDEIRA","rosa":"QUENTURA"},
+  {"id":"8L-09","length":8,"theme":"COSTURA","azul":"FRANZIDO","amarela":"BASTIDOR","rosa":"ALINHAVO"},
+  {"id":"8L-10","length":8,"theme":"EMOÇÃO","azul":"ASSOMBRO","amarela":"DESPEITO","rosa":"TORMENTO"},
+  {"id":"8L-11","length":8,"theme":"DOCERIA","azul":"CHICLETE","amarela":"QUEIJADA","rosa":"AMBROSIA"},
+  {"id":"8L-12","length":8,"theme":"CHURRASCO","azul":"CARNEIRO","amarela":"ABANADOR","rosa":"MAIONESE"},
+  {"id":"8L-13","length":8,"theme":"PADARIA","azul":"FORNEIRO","amarela":"FORNALHA","rosa":"MASSEIRA"},
+  {"id":"8L-14","length":8,"theme":"RINGUE","azul":"REVANCHE","amarela":"BANDAGEM","rosa":"BOXEADOR"},
+  {"id":"8L-15","length":8,"theme":"CAFÉ DA MANHÃ","azul":"COALHADA","amarela":"EXPRESSO","rosa":"LEITEIRA"},
+  {"id":"8L-16","length":8,"theme":"CLIMA","azul":"TROVOADA","amarela":"TEMPORAL","rosa":"VENDAVAL"},
+  {"id":"8L-17","length":8,"theme":"LABORATÓRIO","azul":"SOLVENTE","amarela":"REAGENTE","rosa":"CLONAGEM"},
+  {"id":"8L-18","length":8,"theme":"SALÃO DE BELEZA","azul":"MANICURE","amarela":"CONVERSA","rosa":"CHAPINHA"},
+  {"id":"8L-19","length":8,"theme":"MUSEU","azul":"RARIDADE","amarela":"ORIGINAL","rosa":"MONITORA"},
+  {"id":"8L-20","length":8,"theme":"MENTIRA","azul":"DESCULPA","amarela":"FINGIDOR","rosa":"PRETEXTO"},
+  {"id":"8L-21","length":8,"theme":"SALA DE ESTAR","azul":"ASSOALHO","amarela":"CONTROLE","rosa":"CINZEIRO"},
+  {"id":"8L-22","length":8,"theme":"TRIBUNAL","azul":"DEFENSOR","amarela":"ADVOGADA","rosa":"BACHAREL"},
+  {"id":"8L-23","length":8,"theme":"POLÍTICA","azul":"PROTESTO","amarela":"SUPLENTE","rosa":"PREFEITA"},
+  {"id":"8L-24","length":8,"theme":"COMPUTADOR","azul":"CARTUCHO","amarela":"GABINETE","rosa":"CONECTOR"},
+  {"id":"8L-25","length":8,"theme":"JEITO DE SER","azul":"SENSATEZ","amarela":"CORTESIA","rosa":"VALENTIA"},
+  {"id":"8L-26","length":8,"theme":"AEROPORTO","azul":"ALTITUDE","amarela":"DESPACHO","rosa":"COPILOTO"},
+  {"id":"8L-27","length":8,"theme":"VIDEOGAME","azul":"EMULADOR","amarela":"CAMPANHA","rosa":"TIROTEIO"},
+  {"id":"8L-28","length":8,"theme":"BANCO","azul":"COFRINHO","amarela":"ECONOMIA","rosa":"HIPOTECA"},
+  {"id":"8L-29","length":8,"theme":"CINEMA","azul":"PROJETOR","amarela":"FILMAGEM","rosa":"FAROESTE"},
+  {"id":"8L-30","length":8,"theme":"EGITO ANTIGO","azul":"PEDREIRA","amarela":"DINASTIA","rosa":"OBELISCO"},
+  {"id":"8L-31","length":8,"theme":"CASAMENTO","azul":"DESQUITE","amarela":"TERNINHO","rosa":"PASTORAL"},
+  {"id":"8L-32","length":8,"theme":"RIO","azul":"CASCALHO","amarela":"AFLUENTE","rosa":"VERTENTE"},
+  {"id":"8L-33","length":8,"theme":"JORNAL","azul":"FOLHETIM","amarela":"EXEMPLAR","rosa":"CRONISTA"},
+  {"id":"8L-34","length":8,"theme":"BRIGA","azul":"CONFLITO","amarela":"DESAFETO","rosa":"BOFETADA"},
+  {"id":"8L-35","length":8,"theme":"BICHO DE FAZENDA","azul":"PINTINHO","amarela":"CACHORRO","rosa":"POEDEIRA"},
+  {"id":"8L-36","length":8,"theme":"QUARTO","azul":"PESADELO","amarela":"ROUPEIRO","rosa":"SONHADOR"},
+  {"id":"8L-37","length":8,"theme":"FOTOGRAFIA","azul":"MONTAGEM","amarela":"NEGATIVO","rosa":"OBJETIVA"},
+  {"id":"8L-38","length":8,"theme":"FRUTA","azul":"ARATICUM","amarela":"JENIPAPO","rosa":"CASTANHA"},
+  {"id":"8L-39","length":8,"theme":"LANCHONETE","azul":"REFRESCO","amarela":"PIZZARIA","rosa":"CROQUETE"},
+  {"id":"8L-40","length":8,"theme":"LIVRARIA","azul":"TRILOGIA","amarela":"CONTISTA","rosa":"LIVREIRO"},
+  {"id":"8L-41","length":8,"theme":"BRINCADEIRA","azul":"FANTOCHE","amarela":"MOLECADA","rosa":"BARBANTE"},
+  {"id":"8L-42","length":8,"theme":"BICHINHO","azul":"LOMBRIGA","amarela":"MOSQUITO","rosa":"CARUNCHO"},
+  {"id":"8L-43","length":8,"theme":"ANIVERSÁRIO","azul":"FESTEIRO","amarela":"FESTINHA","rosa":"PIPOCADA"},
+  {"id":"8L-44","length":8,"theme":"PRISÃO","azul":"FORAGIDO","amarela":"FUGITIVO","rosa":"CHAVEIRO"},
+  {"id":"8L-45","length":8,"theme":"CARNAVAL","azul":"MARACATU","amarela":"RITMISTA","rosa":"SAMBISTA"},
+  {"id":"8L-46","length":8,"theme":"LUXO","azul":"MORDOMIA","amarela":"LIMUSINE","rosa":"PALACETE"},
+  {"id":"8L-47","length":8,"theme":"RESTAURANTE","azul":"AMBIENTE","amarela":"GRELHADO","rosa":"FAQUEIRO"},
+  {"id":"8L-48","length":8,"theme":"AVE","azul":"ALBATROZ","amarela":"ARARINHA","rosa":"PATATIVA"},
+  {"id":"8L-49","length":8,"theme":"OFICINA","azul":"ELEVADOR","amarela":"GARANTIA","rosa":"CONSERTO"},
+  {"id":"8L-50","length":8,"theme":"BEBÊ","azul":"TROCADOR","amarela":"PLACENTA","rosa":"BERREIRO"},
+  {"id":"8L-51","length":8,"theme":"FUGA","azul":"DESERTOR","amarela":"RETIRADA","rosa":"ESCAPADA"},
+  {"id":"8L-52","length":8,"theme":"ESTRADA","azul":"ATOLEIRO","amarela":"BARRANCO","rosa":"GASOLINA"},
+  {"id":"8L-53","length":8,"theme":"MÚSICA CLÁSSICA","azul":"HARPISTA","amarela":"QUINTETO","rosa":"SINFONIA"},
+  {"id":"8L-54","length":8,"theme":"MATEMÁTICA","azul":"INFINITO","amarela":"CONTAGEM","rosa":"EXPOENTE"},
+  {"id":"8L-55","length":8,"theme":"CASTELO","azul":"HERDEIRA","amarela":"ARQUEIRO","rosa":"LINHAGEM"},
+  {"id":"8L-56","length":8,"theme":"LUZ","azul":"HOLOFOTE","amarela":"PENUMBRA","rosa":"REFLETOR"},
+  {"id":"9L-01","length":9,"theme":"ESPIONAGEM","azul":"ANONIMATO","amarela":"SABOTAGEM","rosa":"EXPLOSIVO"},
+  {"id":"9L-02","length":9,"theme":"ANIVERSÁRIO","azul":"JUVENTUDE","amarela":"MESADINHA","rosa":"DECORADOR"},
+  {"id":"9L-03","length":9,"theme":"DENTISTA","azul":"DENTADURA","amarela":"PORCELANA","rosa":"ANESTESIA"},
+  {"id":"9L-04","length":9,"theme":"TELEVISÃO","azul":"NOVELEIRO","amarela":"HUMORISTA","rosa":"COMERCIAL"},
+  {"id":"9L-05","length":9,"theme":"NAMORO","azul":"AFINIDADE","amarela":"GALANTEIO","rosa":"CONQUISTA"},
+  {"id":"9L-06","length":9,"theme":"ACADEMIA","azul":"TREINADOR","amarela":"ABDOMINAL","rosa":"REGATINHA"},
+  {"id":"9L-07","length":9,"theme":"FAMÍLIA","azul":"MATRIARCA","amarela":"VOVOZINHA","rosa":"SOBRENOME"},
+  {"id":"9L-08","length":9,"theme":"HOTEL","azul":"CAMAREIRA","amarela":"DESPERTAR","rosa":"VERANISTA"},
+  {"id":"9L-09","length":9,"theme":"DANÇA","azul":"SAPATEADO","amarela":"BAMBOLEIO","rosa":"BAILARINO"},
+  {"id":"9L-10","length":9,"theme":"BANHEIRO","azul":"ESCOVINHA","amarela":"TOALHEIRO","rosa":"PAPELEIRA"},
+  {"id":"9L-11","length":9,"theme":"OFICINA","azul":"FUNILEIRO","amarela":"VAZAMENTO","rosa":"TAPECEIRO"},
+  {"id":"9L-12","length":9,"theme":"CONTO DE FADAS","azul":"CAMPONESA","amarela":"CINDERELA","rosa":"PORQUINHO"},
+  {"id":"9L-13","length":9,"theme":"JEITO DE SER","azul":"FRANQUEZA","amarela":"ESPERTEZA","rosa":"GROSSERIA"},
+  {"id":"9L-14","length":9,"theme":"BRINCADEIRA","azul":"CARROSSEL","amarela":"CARIMBADA","rosa":"DOBRADURA"},
+  {"id":"9L-15","length":9,"theme":"LIVRARIA","azul":"ANTOLOGIA","amarela":"AUTOAJUDA","rosa":"ESCRITORA"},
+  {"id":"9L-16","length":9,"theme":"NAVEGAR","azul":"ESTALEIRO","amarela":"TRAINEIRA","rosa":"REBOCADOR"},
+  {"id":"9L-17","length":9,"theme":"ESPAÇO","azul":"METEORITO","amarela":"SUPERNOVA","rosa":"ESTRELATO"},
+  {"id":"9L-18","length":9,"theme":"ESCRITÓRIO","azul":"COPIADORA","amarela":"PROTOCOLO","rosa":"CONSULTOR"},
+  {"id":"9L-19","length":9,"theme":"JOALHERIA","azul":"BRILHANTE","amarela":"AVALIADOR","rosa":"BIJUTERIA"},
+  {"id":"9L-20","length":9,"theme":"QUARTEL","azul":"REGIMENTO","amarela":"ARMAMENTO","rosa":"SENTINELA"},
+  {"id":"9L-21","length":9,"theme":"FEIRA LIVRE","azul":"TOMATEIRO","amarela":"GARAPEIRO","rosa":"BANANEIRA"},
+  {"id":"9L-22","length":9,"theme":"IGREJA","azul":"RELIGIOSA","amarela":"SACERDOTE","rosa":"SACRISTIA"},
+  {"id":"9L-23","length":9,"theme":"VELHO OESTE","azul":"MINERADOR","amarela":"FERRADURA","rosa":"RANCHEIRO"},
+  {"id":"9L-24","length":9,"theme":"BEIRA-MAR","azul":"FAROLEIRO","amarela":"FRESCOBOL","rosa":"COQUEIRAL"},
+  {"id":"9L-25","length":9,"theme":"TEATRO","azul":"PANTOMIMA","amarela":"CORTINADO","rosa":"MARIONETE"},
+  {"id":"9L-26","length":9,"theme":"CARNAVAL","azul":"MASCARADO","amarela":"BLOQUINHO","rosa":"PURPURINA"},
+  {"id":"9L-27","length":9,"theme":"TRIBUNAL","azul":"PENALISTA","amarela":"VEREDICTO","rosa":"JURAMENTO"},
+  {"id":"9L-28","length":9,"theme":"FARMÁCIA","azul":"EMPLASTRO","amarela":"GARGAREJO","rosa":"ATENDENTE"},
+  {"id":"9L-29","length":9,"theme":"MÚSICA CLÁSSICA","azul":"MAESTRINA","amarela":"CONTRALTO","rosa":"FLAUTISTA"},
+  {"id":"9L-30","length":9,"theme":"SALA DE AULA","azul":"INTERVALO","amarela":"LANCHEIRA","rosa":"CADERNETA"},
+  {"id":"9L-31","length":9,"theme":"MATEMÁTICA","azul":"GEOMETRIA","amarela":"ALGARISMO","rosa":"QUOCIENTE"},
+  {"id":"9L-32","length":9,"theme":"LOJA","azul":"PROMOTORA","amarela":"VENDEDORA","rosa":"VAREJISTA"},
+  {"id":"9L-33","length":9,"theme":"CINEMA","azul":"FIGURANTE","amarela":"PRODUTORA","rosa":"ESTATUETA"},
+  {"id":"9L-34","length":9,"theme":"CRIME PERFEITO","azul":"FALCATRUA","amarela":"SEQUESTRO","rosa":"CHANTAGEM"},
+  {"id":"9L-35","length":9,"theme":"VIDEOGAME","azul":"SIMULADOR","amarela":"LABIRINTO","rosa":"FLIPERAMA"},
+  {"id":"9L-36","length":9,"theme":"CEMITÉRIO","azul":"CATACUMBA","amarela":"SEPULTURA","rosa":"DESPEDIDA"},
+  {"id":"9L-37","length":9,"theme":"MUSEU","azul":"ESQUELETO","amarela":"DOCUMENTO","rosa":"EXPOSITOR"},
+  {"id":"9L-38","length":9,"theme":"NOITE DE TERROR","azul":"EXORCISTA","amarela":"MACHADADA","rosa":"ASSASSINO"},
+  {"id":"9L-39","length":9,"theme":"CLIMA","azul":"SOMBRINHA","amarela":"INVERNADA","rosa":"AMANHECER"},
+  {"id":"9L-40","length":9,"theme":"PIRATA","azul":"ABORDAGEM","amarela":"EMBOSCADA","rosa":"AMOTINADO"},
+  {"id":"9L-41","length":9,"theme":"MALA DE VIAGEM","azul":"SACOLEIRO","amarela":"ADAPTADOR","rosa":"TRADUTORA"},
+  {"id":"9L-42","length":9,"theme":"FAXINA","azul":"LAVADEIRA","amarela":"LUSTRADOR","rosa":"ALVEJANTE"},
+  {"id":"9L-43","length":9,"theme":"MONTANHA","azul":"AVALANCHE","amarela":"ESCALADOR","rosa":"ALPINISTA"},
+  {"id":"9L-44","length":9,"theme":"FUTEBOL","azul":"PELADEIRO","amarela":"TABELINHA","rosa":"TORCEDORA"},
+  {"id":"9L-45","length":9,"theme":"LUZ","azul":"CANDEEIRO","amarela":"PIRILAMPO","rosa":"CLARIDADE"},
+  {"id":"9L-46","length":9,"theme":"UTENSÍLIO","azul":"AMASSADOR","amarela":"SALADEIRA","rosa":"PALITEIRO"},
+  {"id":"9L-47","length":9,"theme":"EMOÇÃO","azul":"DESAGRADO","amarela":"DESAMPARO","rosa":"DESALENTO"},
+  {"id":"9L-48","length":9,"theme":"LABORATÓRIO","azul":"CIENTISTA","amarela":"INVENTORA","rosa":"FILTRAGEM"},
+  {"id":"9L-49","length":9,"theme":"DESERTO","azul":"NOMADISMO","amarela":"CAMELEIRO","rosa":"TAMAREIRA"},
+  {"id":"9L-50","length":9,"theme":"CIRCO","azul":"COLARINHO","amarela":"BAILARINA","rosa":"ACROBACIA"},
+  {"id":"9L-51","length":9,"theme":"MODA","azul":"SAPATARIA","amarela":"MINISSAIA","rosa":"ALGIBEIRA"},
+  {"id":"9L-52","length":9,"theme":"OBRA","azul":"ESTRUTURA","amarela":"DEMOLIDOR","rosa":"GUINDASTE"},
+  {"id":"9L-53","length":9,"theme":"ATELIÊ","azul":"ESCULTORA","amarela":"CONTRASTE","rosa":"CERAMISTA"},
+  {"id":"9L-54","length":9,"theme":"AEROPORTO","azul":"FUSELAGEM","amarela":"CARGUEIRO","rosa":"DECOLAGEM"},
+  {"id":"9L-55","length":9,"theme":"FESTA JUNINA","azul":"CASADINHO","amarela":"TRANCINHA","rosa":"ESTALINHO"},
+  {"id":"9L-56","length":9,"theme":"CAIXA DE FERRAMENTAS","azul":"MARRETADA","amarela":"NIVELADOR","rosa":"MARTELETE"},
+  {"id":"10L-01","length":10,"theme":"OLIMPÍADA","azul":"ESGRIMISTA","amarela":"COMPETIDOR","rosa":"RECORDISTA"},
+  {"id":"10L-02","length":10,"theme":"MALA DE VIAGEM","azul":"HOSPEDEIRO","amarela":"CHAPELEIRA","rosa":"FRASQUEIRA"},
+  {"id":"10L-03","length":10,"theme":"TEMPERO","azul":"CONDIMENTO","amarela":"ESPECIARIA","rosa":"PIMENTEIRO"},
+  {"id":"10L-04","length":10,"theme":"NAVEGAR","azul":"PETROLEIRO","amarela":"CORRENTEZA","rosa":"GONDOLEIRO"},
+  {"id":"10L-05","length":10,"theme":"TRIBUNAL","azul":"TESTEMUNHO","amarela":"PROMOTORIA","rosa":"PROCURADOR"},
+  {"id":"10L-06","length":10,"theme":"FLORESTA","azul":"CAMUFLAGEM","amarela":"EXPLORADOR","rosa":"MADEIREIRO"},
+  {"id":"10L-07","length":10,"theme":"FARMÁCIA","azul":"ANTIGRIPAL","amarela":"HOMEOPATIA","rosa":"PENICILINA"},
+  {"id":"10L-08","length":10,"theme":"CASAMENTO","azul":"CERIMONIAL","amarela":"FIDELIDADE","rosa":"CELEBRANTE"},
+  {"id":"10L-09","length":10,"theme":"NOITE DE TERROR","azul":"MOTOSSERRA","amarela":"VAMPIRISMO","rosa":"GARGALHADA"},
+  {"id":"10L-10","length":10,"theme":"SALÃO DE BELEZA","azul":"DEPILADORA","amarela":"MAQUIADORA","rosa":"PERMANENTE"},
+  {"id":"10L-11","length":10,"theme":"LOJA","azul":"FORNECEDOR","amarela":"ATACADISTA","rosa":"MERCADORIA"},
+  {"id":"10L-12","length":10,"theme":"ESTRADA","azul":"LANCHONETE","amarela":"CARRETEIRO","rosa":"PEDREGULHO"},
+  {"id":"10L-13","length":10,"theme":"POLÍTICA","azul":"PARLAMENTO","amarela":"DEMOCRACIA","rosa":"ELEITORADO"},
+  {"id":"10L-14","length":10,"theme":"ATELIÊ","azul":"GRAFITEIRO","amarela":"GRAVURISTA","rosa":"CARICATURA"},
+  {"id":"10L-15","length":10,"theme":"MATEMÁTICA","azul":"HIPOTENUSA","amarela":"ESTIMATIVA","rosa":"TRAPEZOIDE"},
+  {"id":"10L-16","length":10,"theme":"GUERRA","azul":"COMBATENTE","amarela":"BOMBARDEIO","rosa":"TRINCHEIRA"},
+  {"id":"10L-17","length":10,"theme":"OBRA","azul":"EMPREITADA","amarela":"MARMORARIA","rosa":"BRITADEIRA"},
+  {"id":"10L-18","length":10,"theme":"PROFISSÃO","azul":"MASSAGISTA","amarela":"DESENHISTA","rosa":"RELOJOEIRO"},
+  {"id":"10L-19","length":10,"theme":"TELEVISÃO","azul":"PROPAGANDA","amarela":"TELEJORNAL","rosa":"JORNALISMO"},
+  {"id":"10L-20","length":10,"theme":"BRINCADEIRA","azul":"CASTELINHO","amarela":"CHICOTINHO","rosa":"SOLDADINHO"},
+  {"id":"10L-21","length":10,"theme":"EMOÇÃO","azul":"ENTUSIASMO","amarela":"NERVOSISMO","rosa":"SAUDOSISMO"},
+  {"id":"10L-22","length":10,"theme":"ESCRITÓRIO","azul":"PRESIDENTE","amarela":"TELEFONEMA","rosa":"EXPEDIENTE"},
+  {"id":"10L-23","length":10,"theme":"RIO","azul":"RIBANCEIRA","amarela":"CORREDEIRA","rosa":"REDEMOINHO"},
+  {"id":"10L-24","length":10,"theme":"FEIRA LIVRE","azul":"ALCACHOFRA","amarela":"PIMENTEIRA","rosa":"LARANJEIRA"},
+  {"id":"10L-25","length":10,"theme":"COSTURA","azul":"ALFINETADA","amarela":"CERZIDEIRA","rosa":"BORDADEIRA"},
+  {"id":"10L-26","length":10,"theme":"DESERTO","azul":"FORASTEIRO","amarela":"CAMINHANTE","rosa":"ISOLAMENTO"},
+  {"id":"10L-27","length":10,"theme":"HOTEL","azul":"MENSAGEIRO","amarela":"HOSPEDEIRA","rosa":"MANOBRISTA"},
+  {"id":"10L-28","length":10,"theme":"BOTECO","azul":"SERESTEIRO","amarela":"TAVERNEIRO","rosa":"DOBRADINHA"},
+  {"id":"10L-29","length":10,"theme":"TRUQUE DE MÁGICA","azul":"ASSISTENTE","amarela":"HIPNOTISMO","rosa":"HABILIDADE"},
+  {"id":"10L-30","length":10,"theme":"NAMORO","azul":"GALANTERIA","amarela":"CAVALHEIRO","rosa":"PAQUERADOR"},
+  {"id":"10L-31","length":10,"theme":"ESPIONAGEM","azul":"DECIFRADOR","amarela":"INFILTRADO","rosa":"MICROFILME"},
+  {"id":"10L-32","length":10,"theme":"BÍBLIA","azul":"TESTAMENTO","amarela":"PENTATEUCO","rosa":"APOCALIPSE"},
+  {"id":"10L-33","length":10,"theme":"DELEGACIA","azul":"CARCEREIRO","amarela":"DEPOIMENTO","rosa":"DISTINTIVO"},
+  {"id":"10L-34","length":10,"theme":"INSTRUMENTO","azul":"CONCERTINA","amarela":"VIOLONCELO","rosa":"CASTANHOLA"},
+  {"id":"10L-35","length":10,"theme":"FAZENDA","azul":"CARRAPICHO","amarela":"CHOCADEIRA","rosa":"CARROCEIRO"},
+  {"id":"10L-36","length":10,"theme":"BANCO","azul":"FINANCEIRA","amarela":"ASSINATURA","rosa":"CONSIGNADO"},
+  {"id":"10L-37","length":10,"theme":"ANIVERSÁRIO","azul":"FELICIDADE","amarela":"DECORADORA","rosa":"MAIORIDADE"},
+  {"id":"10L-38","length":10,"theme":"MODA","azul":"VITRINISTA","amarela":"JARDINEIRA","rosa":"LANTEJOULA"},
+  {"id":"10L-39","length":10,"theme":"DENTISTA","azul":"ORTODONTIA","amarela":"MOTORZINHO","rosa":"ESPELHINHO"},
+  {"id":"10L-40","length":10,"theme":"FORNO E FOGÃO","azul":"CALDEIRADA","amarela":"BACALHOADA","rosa":"DOURADINHO"},
+  {"id":"10L-41","length":10,"theme":"VETERINÁRIO","azul":"ADESTRADOR","amarela":"FOCINHEIRA","rosa":"PASSARINHO"},
+  {"id":"10L-42","length":10,"theme":"JEITO DE SER","azul":"PESSIMISMO","amarela":"DELICADEZA","rosa":"SEVERIDADE"},
+  {"id":"10L-43","length":10,"theme":"SUPERMERCADO","azul":"ESTOQUISTA","amarela":"DEGUSTADOR","rosa":"DETERGENTE"},
+  {"id":"10L-44","length":10,"theme":"FAMÍLIA","azul":"CONCUNHADO","amarela":"GENEALOGIA","rosa":"TATARANETO"},
+  {"id":"10L-45","length":10,"theme":"OFICINA","azul":"MARTELINHO","amarela":"ACABAMENTO","rosa":"CARROCERIA"},
+  {"id":"10L-46","length":10,"theme":"UTENSÍLIO","azul":"FARINHEIRA","amarela":"CUSCUZEIRA","rosa":"SORVETEIRA"},
+  {"id":"10L-47","length":10,"theme":"CASTELO","azul":"IMPERATRIZ","amarela":"CANDELABRO","rosa":"PRINCIPADO"},
+  {"id":"10L-48","length":10,"theme":"VELHO OESTE","azul":"RECOMPENSA","amarela":"BANDOLEIRO","rosa":"PISTOLEIRO"},
+  {"id":"10L-49","length":10,"theme":"ESPAÇO","azul":"ASTRONOMIA","amarela":"COSMOLOGIA","rosa":"VELOCIDADE"},
+  {"id":"10L-50","length":10,"theme":"PRÉ-HISTÓRIA","azul":"MACHADINHA","amarela":"DINOSSAURO","rosa":"DESCOBERTA"},
+  {"id":"10L-51","length":10,"theme":"ACAMPAMENTO","azul":"COLCHONETE","amarela":"MADRUGADOR","rosa":"MANTIMENTO"},
+  {"id":"10L-52","length":10,"theme":"BRIGA","azul":"XINGAMENTO","amarela":"PROVOCADOR","rosa":"PANCADARIA"},
+  {"id":"10L-53","length":10,"theme":"JOALHERIA","azul":"RELOJOARIA","amarela":"ABOTOADURA","rosa":"GARIMPEIRO"},
+  {"id":"10L-54","length":10,"theme":"MESA DE JOGO","azul":"TRAPACEIRO","amarela":"ENXADRISTA","rosa":"PASSATEMPO"},
+  {"id":"10L-55","length":10,"theme":"CINEMA","azul":"BILHETEIRO","amarela":"PROJETISTA","rosa":"ROTEIRISTA"},
+  {"id":"10L-56","length":10,"theme":"SUPERSTIÇÃO","azul":"BENZEDEIRA","amarela":"CURANDEIRO","rosa":"CARTOMANTE"}
 ]
 ;
 },
-gameEngine: function (module, exports, require) {
+wordDeck: function (module, exports, require) {
+// Sorteio sem repetição: cada palavra do banco só volta depois que todas as do mesmo tamanho saíram.
+// O histórico de um jogador é um texto hexadecimal com 1 bit por palavra e fica guardado no navegador dele.
 const wordsData = require('./data/words.json');
+
+const BANDS = ['azul', 'amarela', 'rosa']; // a ordem em que o jogo gasta as palavras
+const TOTAL = wordsData.length * BANDS.length;
+const HEX_SIZE = Math.ceil(TOTAL / 4);
+
+const indexesByLength = new Map();
+wordsData.forEach((card, c) => {
+  if (!indexesByLength.has(card.length)) indexesByLength.set(card.length, []);
+  BANDS.forEach((_, b) => indexesByLength.get(card.length).push(c * BANDS.length + b));
+});
+
+function decode(text) {
+  const seen = new Set();
+  if (typeof text !== 'string' || text.length !== HEX_SIZE || !/^[0-9a-f]+$/.test(text)) return seen;
+  for (let i = 0; i < TOTAL; i++) {
+    if (parseInt(text[i >> 2], 16) & (1 << (i & 3))) seen.add(i);
+  }
+  return seen;
+}
+
+function encode(seen) {
+  const digits = new Array(HEX_SIZE).fill(0);
+  for (const i of seen) digits[i >> 2] |= 1 << (i & 3);
+  return digits.map((d) => d.toString(16)).join('');
+}
+
+// Anota as palavras da partida. Quando um tamanho se esgota, ele recomeça do zero (menos as que acabaram de sair).
+function remember(text, dealt) {
+  const seen = decode(text);
+  dealt.forEach((i) => seen.add(i));
+  for (const all of indexesByLength.values()) {
+    if (all.every((i) => seen.has(i))) all.forEach((i) => { if (!dealt.includes(i)) seen.delete(i); });
+  }
+  return encode(seen);
+}
+
+function forget(text, hidden) {
+  const seen = decode(text);
+  hidden.forEach((i) => seen.delete(i));
+  return encode(seen);
+}
+
+/**
+ * Escolhe uma palavra para cada tamanho pedido. Ordem de preferência:
+ * a que menos gente da mesa já viu, depois a faixa (azul, amarela, rosa), depois uma dica ainda não usada na partida.
+ */
+function pickWords(lengths, histories = [], rng = Math.random) {
+  const seenBy = histories.map(decode);
+  const themes = new Set();
+  return lengths.map((length) => {
+    let best = [];
+    let bestScore = Infinity;
+    for (const index of indexesByLength.get(length)) {
+      const card = wordsData[Math.floor(index / BANDS.length)];
+      const views = seenBy.filter((s) => s.has(index)).length;
+      const score = views * 100 + (index % BANDS.length) * 10 + (themes.has(card.theme) ? 1 : 0);
+      if (score < bestScore) {
+        bestScore = score;
+        best = [];
+      }
+      if (score === bestScore) best.push(index);
+    }
+    const index = best[Math.floor(rng() * best.length)];
+    const card = wordsData[Math.floor(index / BANDS.length)];
+    themes.add(card.theme);
+    return { card, band: BANDS[index % BANDS.length], index };
+  });
+}
+
+module.exports = { BANDS, TOTAL, decode, encode, remember, forget, pickWords };
+
+},
+gameEngine: function (module, exports, require) {
+const { BANDS, pickWords } = require('./wordDeck');
 // Só existe um suporte de cada tamanho, então nenhuma palavra repete o tamanho de outra (2 jogadores: 5+8 e 6+7)
 const WORD_LENGTHS = { 3: [6, 7, 8], 4: [5, 6, 7, 8], 5: [5, 6, 7, 8, 9], 6: [5, 6, 7, 8, 9, 10] };
 const {
@@ -240,6 +613,12 @@ function buildLetterDeck(rng = Math.random) {
   return shuffle(deck, rng);
 }
 
+const countOpen = (rack) => rack.slots.filter((s) => s.type === 'letter').length;
+
+function noteStats(rack, data) {
+  rack.stats = { ...rack.stats, ...data };
+}
+
 function drawCard(state) {
   if (state.deck.length === 0) return null;
   return state.deck.shift();
@@ -260,7 +639,7 @@ function addLog(state, type, message, meta = {}) {
   return entry;
 }
 
-function createRackFromCard(card, { rackId, ownerId, colorId, label, band }) {
+function createRackFromCard({ card, band, index }, { rackId, ownerId, colorId, label }) {
   const secretWord = normalizeWord(card[band]);
   const length = secretWord.length;
   const slots = [];
@@ -279,6 +658,8 @@ function createRackFromCard(card, { rackId, ownerId, colorId, label, band }) {
     colorId,
     label,
     cardId: card.id,
+    band,
+    wordIndex: index,
     theme: card.theme,
     secretWord,
     length,
@@ -287,7 +668,8 @@ function createRackFromCard(card, { rackId, ownerId, colorId, label, band }) {
     hintRevealed: false,
     vowelCountRevealed: null,
     espiaLetters: [],
-    decoded: false
+    decoded: false,
+    stats: { hintTurn: null, decodedTurn: null, decodedBy: null, lettersOpen: null, wrongGuesses: 0 } // para a avaliação no fim
   };
 }
 
@@ -296,24 +678,21 @@ function createRackFromCard(card, { rackId, ownerId, colorId, label, band }) {
  * @param {Object} options
  * @param {Array<{id: string, name: string, specialistId?: string}>} options.players
  * @param {'facil'|'medio'|'dificil'} options.difficulty
- * @param {'azul'|'amarela'|'rosa'} options.colorBand
  * @param {'aleatorio'|'manual'} options.specialistMode
- * @param {Array} [options.customWords] Optional word deck override
+ * @param {string[]} [options.histories] Palavras que cada pessoa da mesa já jogou (ver wordDeck.js)
  * @param {Function} [options.rng] Optional PRNG for deterministic tests
  */
 function createGameState({
   players,
   difficulty = 'medio',
-  colorBand = 'azul',
   specialistMode = 'aleatorio',
-  customWords = null,
+  histories = [],
   rng = Math.random
 }) {
   if (!Array.isArray(players) || players.length < 2 || players.length > 6) {
     throw new Error('O jogo requer de 2 a 6 jogadores.');
   }
   const diff = DIFFICULTIES[difficulty] || DIFFICULTIES.medio;
-  const band = COLOR_BANDS[colorBand] ? colorBand : 'azul';
   const playerCount = players.length;
   const baseHandLimit = getInitialHandLimit(playerCount);
   const activeSlotsCount = getActiveSlotsCount(playerCount);
@@ -363,65 +742,21 @@ function createGameState({
   });
 
   // Deal secret word cards
-  const wordPool = Array.isArray(customWords) && customWords.length >= 4 ? customWords.slice() : wordsData.slice();
-  const racks = [];
-  const pickByLength = (len) => {
-    const candidates = shuffle(wordPool.filter((c) => c.length === len), rng);
-    if (candidates.length === 0) throw new Error(`Sem cartas de ${len} letras disponíveis.`);
-    return candidates[0];
-  };
-
-  if (playerCount === 2) {
-    const c5 = pickByLength(5);
-    const c8 = pickByLength(8);
-    const c6 = pickByLength(6);
-    const c7 = pickByLength(7);
-
-    racks.push(
-      createRackFromCard(c5, {
-        rackId: 'R1',
-        ownerId: gamePlayers[0].id,
-        colorId: colorOf[0],
-        label: `${gamePlayers[0].name} (5L)`,
-        band
-      }),
-      createRackFromCard(c8, {
-        rackId: 'R2',
-        ownerId: gamePlayers[0].id,
-        colorId: secondColor[0],
-        label: `${gamePlayers[0].name} (8L)`,
-        band
-      }),
-      createRackFromCard(c6, {
-        rackId: 'R3',
-        ownerId: gamePlayers[1].id,
-        colorId: colorOf[1],
-        label: `${gamePlayers[1].name} (6L)`,
-        band
-      }),
-      createRackFromCard(c7, {
-        rackId: 'R4',
-        ownerId: gamePlayers[1].id,
-        colorId: secondColor[1],
-        label: `${gamePlayers[1].name} (7L)`,
-        band
-      })
-    );
-  } else {
-    const lengths = shuffle(WORD_LENGTHS[playerCount], rng);
-    gamePlayers.forEach((p, idx) => {
-      racks.push(
-        createRackFromCard(pickByLength(lengths[idx]), {
-          rackId: `R${idx + 1}`,
-          ownerId: p.id,
-          colorId: colorOf[idx],
-          label: p.name,
-          band
-        })
-      );
-    });
-  }
-
+  // (em 2 jogadores, cada um tem dois suportes: 5+8 e 6+7)
+  const seats = playerCount === 2
+    ? [[0, 5, colorOf[0]], [0, 8, secondColor[0]], [1, 6, colorOf[1]], [1, 7, secondColor[1]]]
+    : shuffle(WORD_LENGTHS[playerCount], rng).map((length, idx) => [idx, length, colorOf[idx]]);
+  const picks = pickWords(seats.map((s) => s[1]), histories, rng);
+  const racks = seats.map(([idx, length, colorId], i) =>
+    createRackFromCard(picks[i], {
+      rackId: `R${i + 1}`,
+      ownerId: gamePlayers[idx].id,
+      colorId,
+      label: playerCount === 2 ? `${gamePlayers[idx].name} (${length}L)` : gamePlayers[idx].name
+    })
+  );
+  // a faixa da partida é a mais adiantada que saiu (na virada, um suporte pode já estar na próxima cor)
+  const band = BANDS[Math.max(...picks.map((p) => BANDS.indexOf(p.band)))];
   const deck = buildLetterDeck(rng);
   const state = {
     phase: 'setup_reveal', // 'setup_reveal' | 'playing' | 'won' | 'lost'
@@ -516,6 +851,7 @@ function openNextPendingHint(state, events) {
     if (eligibleIds.length === 1) {
       const r = getRack(state, eligibleIds[0]);
       r.hintRevealed = true;
+      noteStats(r, { hintTurn: state.turnNumber });
       const msg =
         next.source === 'linguista'
           ? `Linguista revelou a única dica disponível (${r.label}): "${r.theme}".`
@@ -574,6 +910,7 @@ function advanceSignal(state, steps, deciderId, events) {
       state.endTurnAfterPending = false;
       // Reveal all words on defeat so players can see the answers
       for (const r of state.racks) {
+        if (!r.decoded) noteStats(r, { lettersOpen: countOpen(r) });
         r.hintRevealed = true;
         for (let pos = 0; pos < r.length; pos++) {
           r.slots[pos] = { type: 'letter', letter: r.secretWord[pos] };
@@ -1007,6 +1344,7 @@ function actionDecodificar(state, playerId, { targetRackId, guess }) {
   state.decodePreview = null;
   const events = [];
   if (normalizedGuess === targetRack.secretWord) {
+    noteStats(targetRack, { decodedTurn: state.turnNumber, decodedBy: active.id, lettersOpen: countOpen(targetRack) });
     targetRack.decoded = true;
     targetRack.hintRevealed = true;
     for (let i = 0; i < targetRack.length; i++) {
@@ -1048,6 +1386,7 @@ function actionDecodificar(state, playerId, { targetRackId, guess }) {
       `Decodificação FALHOU! ${active.name} arriscou "${normalizedGuess}" para ${targetRack.label} — Sinal avança 2 espaços.`,
       { rackId: targetRack.id, guess: normalizedGuess }
     );
+    noteStats(targetRack, { wrongGuesses: (targetRack.stats?.wrongGuesses || 0) + 1 });
     events.push({ type: 'action_failed', action: 'decodificar', rackId: targetRack.id, guess: normalizedGuess });
     advanceSignal(state, 2, active.id, events);
   }
@@ -1247,6 +1586,7 @@ function resolvePendingAction(state, playerId, payload = {}) {
         return { ok: false, error: 'Escolha um dos suportes elegíveis.' };
       }
       rack.hintRevealed = true;
+      noteStats(rack, { hintTurn: state.turnNumber });
       addLog(state, 'hint', `Dica revelada (${rack.label}): "${rack.theme}"!`, { rackId: rack.id, theme: rack.theme });
       events.push({ type: 'hint_revealed', rackId: rack.id, theme: rack.theme });
 
@@ -1371,6 +1711,7 @@ function getClientState(state, viewerId) {
         ownerId: r.ownerId,
         colorId: r.colorId,
         label: r.label,
+        band: r.band,
         length: r.length,
         slots: r.slots.map((s) => ({ ...s })),
         initialRevealed: r.initialRevealed,
@@ -1379,6 +1720,7 @@ function getClientState(state, viewerId) {
         espiaLetters: r.espiaLetters.slice(),
         misses: (r.misses || []).slice(),
         decoded: r.decoded,
+        stats: isEnd ? { ...r.stats } : null,
         secretWord: canSeeWord ? r.secretWord : null,
         theme: canSeeTheme ? r.theme : null
       };
@@ -1425,33 +1767,129 @@ lexicon: function (module, exports, require) {
 // Vocabulário dos BOTs: o que "uma pessoa comum" lembraria para cada tema.
 // É bem maior que o baralho de propósito, para o BOT não adivinhar só pelo tamanho ou pela dica.
 module.exports = {
-  'PRAIA': 'AREIA CONCHA BARRACA BOMBORDO MERGULHO CANGA BIQUINI SORVETE QUIOSQUE PRANCHA PICOLE MARESIA VERANISTA COQUEIRO BRONZEADO GAIVOTA SANDALIA CADEIRA PROTETOR ENSEADA FALESIA CARANGUEJO',
-  'BEBIDA': 'SUCOS CERVEJA VINHO CACHACA VODCA CONHAQUE BATIDA VITAMINA LIMONADA LARANJADA REFRESCO ESPUMANTE CHAMPANHE CAIPIRINHA LEITE COQUETEL AGUARDENTE CHOPE QUENTAO GARAPA TEQUILA',
-  'NOME DE ANIMAL': 'TIGRE ZEBRA CAMELO MACACO JACARE GIRAFA ELEFANTE CAVALO COELHO OVELHA RAPOSA BALEIA GOLFINHO TARTARUGA PANTERA LAGARTO PINGUIM CORUJA GAVIAO JAVALI TAMANDUA CAPIVARA CROCODILO LEOPARDO',
-  'ROUPA': 'CAMISA CALCA BLUSA VESTIDO BERMUDA CASACO JAQUETA COLETE PIJAMA SAIAS SUNGA CUECA UNIFORME GRAVATA SAPATO COSTURA BOTAO TECIDO ALGODAO MODELO VITRINE CAMISETA MACACAO AGASALHO',
-  'CULINÁRIA': 'BOLOS MASSA TEMPERO MOLHO RECEITA PANELA FORNO ASSADO FRITURA COZIDO RECHEIO CANJA SOPAS PIRAO FAROFA TORTA COCADA CANELA ALECRIM OREGANO COMINHO CHEFE GOURMET BRIGADEIRO FEIJOADA MOQUECA',
-  'MÚSICA': 'SAMBA FORRO PIANO FLAUTA VIOLAO VIOLINO BATERIA GUITARRA MELODIA HARMONIA CANTOR PARTITURA SANFONA PANDEIRO TROMPETE CLARINETE ORQUESTRA MAESTRO REFRAO BALADA CANTIGA SINFONIA ACORDE COMPASSO',
-  'NATUREZA': 'FLORA FAUNA CAMPO BOSQUE FLORESTA MONTANHA COLINA PENHASCO CAVERNA ORVALHO SERENO ARVORE FOLHAGEM SEMENTE MUSGO RIACHO PLANICIE DESERTO PANTANO RELVA NEBLINA VENTANIA CERRADO',
-  'LITERATURA': 'LIVRO CONTO VERSO RIMAS PROSA POEMA ROMANCE CRONICA FABULA NOVELA AUTOR POETA LEITOR LEITURA CAPITULO EDITORA NARRADOR BIOGRAFIA ESTROFE METAFORA BIBLIOTECA PROLOGO PARAGRAFO EPOPEIA',
-  'NOME DE PAÍS': 'CHILE CHINA JAPAO INDIA ITALIA FRANCA MEXICO CUBA EGITO GRECIA SUECIA RUSSIA ALEMANHA ESPANHA PORTUGAL ARGENTINA COLOMBIA PARAGUAI BOLIVIA MARROCOS NIGERIA QUENIA CANADA HOLANDA BELGICA POLONIA TURQUIA',
-  'OBJETOS DE CASA': 'SOFAS MESAS CADEIRA ARMARIO ESTANTE CORTINA ESPELHO LUSTRE PANELA TALHER VASSOURA ALMOFADA TRAVESSEIRO GAVETA COBERTOR TOALHA RELOGIO QUADRO BANQUETA GUARDANAPO FOGAO GELADEIRA CHALEIRA CESTO',
-  'CONSTRUÇÃO': 'OBRAS MUROS PAREDE TELHA TELHADO CIMENTO AREIA PEDRA BRITA VIGAS PILAR ALICERCE ANDAIME PEDREIRO ARGAMASSA AZULEJO LADRILHO MADEIRA JANELA PORTAO ESCADA LAJES MARTELO REFORMA PROJETO',
-  'ESPORTE': 'JUDOS KARATE FUTEBOL VOLEI TENIS NATACAO CORRIDA CICLISMO BOXEADOR ATLETA JOGADOR TORCIDA ARBITRO MEDALHA TROFEU ESTADIO PISCINA GINASTICA HANDEBOL BASQUETE ATLETISMO SURFISTA REMADOR PETECA',
-  'JOGO': 'DADOS CARTA BARALHO XADREZ DAMAS DOMINO BINGO PEOES TABULEIRO PARTIDA JOGADA RODADA APOSTA FICHAS CONTROLE BOTAO REGRAS PLACAR PONTOS CASSINO SINUCA BOLICHE GAMAO PIMBOLIM CHARADA',
-  'POLÍTICA': 'VOTOS URNAS PARTIDO GOVERNO ELEICAO CAMARA DEPUTADO SENADOR PREFEITO VEREADOR MINISTRO COMICIO CAMPANHA DECRETO REFORMA PLEITO MANDATO PLENARIO OPOSICAO DISCURSO PROJETO CANDIDATO ASSEMBLEIA',
-  'FAZENDA': 'CURRAL CELEIRO ESTABULO PASTO GADOS CAVALO PORCO GALINHA TRATOR ARADO PLANTIO LAVOURA SAFRA ESTERCO CERCA POCOS HORTA POMAR PEAO VAQUEIRO BOIADA ORDENHA CHIQUEIRO GRANJA MOINHO',
-  'ESCOLA': 'AULAS PROVA LAPIS CADERNO LIVRO MOCHILA ALUNO PROFESSOR LOUSA QUADRO RECREIO MATRICULA DIRETOR MERENDA UNIFORME BORRACHA CANETA APOSTILA FORMATURA COLEGIO CARTEIRA TAREFA CHAMADA',
-  'ESPAÇO': 'ASTRO COMETA ESTRELA GALAXIA FOGUETE SATELITE ORBITA LUNAR MARTE VENUS SATURNO JUPITER NETUNO URANO NEBULOSA COSMOS UNIVERSO ASTEROIDE ASTRONAUTA SONDA CRATERA GRAVIDADE',
-  'HOSPITAL': 'MEDICO ENFERMEIRA PACIENTE REMEDIO INJECAO SERINGA CURATIVO CIRURGIA CONSULTA EXAMES LEITO MACAS GESSO VACINA PLANTAO EMERGENCIA AMBULANCIA TERMOMETRO ANESTESIA DIAGNOSTICO GAZES SUTURA',
-  'RELIGIÃO': 'IGREJA TEMPLO PADRE PASTOR BISPO MONGE FREIRA BIBLIA ORACAO MISSA CULTO SANTO MILAGRE PECADO BATISMO ALTAR CAPELA MOSTEIRO ROMARIA PROCISSAO DEVOTO SACERDOTE PARAISO JEJUM',
-  'MEIO DE TRANSPORTE': 'CARRO BARCO NAVIO AVIAO TRENS METRO ONIBUS CAMINHAO BICICLETA MOTOCICLETA CARROCA CANOA JANGADA BALSA LANCHA FOGUETE TELEFERICO HELICOPTERO DIRIGIVEL SKATE TRICICLO LOCOMOTIVA',
-  'ARTE': 'TELAS PINCEL TINTA QUADRO PINTOR ESCULTOR ESCULTURA GALERIA MUSEU DESENHO GRAVURA MOSAICO RETRATO PAISAGEM MOLDURA CAVALETE ESBOCO MURAL VITRAL OBRAS CERAMICA COLAGEM ARTISTA',
-  'COMBATE': 'GUERRA LUTAS BATALHA EXERCITO SOLDADO ESPADA ESCUDO CANHAO TRINCHEIRA EMBOSCADA TANQUE FUZIL GRANADA ARMADURA GENERAL CAPITAO SARGENTO INFANTARIA ARTILHARIA DUELO CONFRONTO TROPA ASSALTO',
-  'SENTIMENTO': 'AMORES ODIOS MEDOS RAIVA ALEGRIA TRISTEZA SAUDADE CIUME INVEJA ORGULHO VERGONHA ANSIEDADE CARINHO PAIXAO TERNURA ESPERANCA ANGUSTIA EUFORIA MAGOA REMORSO EMPATIA SIMPATIA GRATIDAO',
-  'ÁGUA': 'CHUVA LAGOA RIACHO CORREGO NASCENTE CASCATA OCEANO MARES POCOS FONTE REPRESA ACUDE GAROA TEMPESTADE ENCHENTE VERTENTE CORRENTEZA AQUEDUTO GELEIRA ORVALHO LAGOS DILUVIO',
-  'INVESTIGAÇÃO': 'PISTA CRIME PROVA SUSPEITO DETETIVE DELEGADO INQUERITO DIGITAL ALIBI CONFISSAO DENUNCIA PERITO PERICIA FLAGRANTE VITIMA CULPADO SENTENCA TRIBUNAL ESCUTA SIGILO AGENTE DOSSIE',
-  'PROFISSÃO': 'MEDICO PADEIRO PINTOR BOMBEIRO POLICIAL ADVOGADO ENGENHEIRO PEDREIRO MECANICO DENTISTA ARQUITETO COZINHEIRO MOTORISTA PROFESSOR VENDEDOR CARTEIRO FOTOGRAFO ELETRICISTA ENCANADOR ACOUGUEIRO ALFAIATE BARBEIRO',
-  'TEATRO': 'PALCO CENAS ATRIZ ATORES PECAS ENSAIO ROTEIRO CENARIO PLATEIA CORTINA COXIA DIRETOR FIGURINO COMEDIA TRAGEDIA MONOLOGO DIALOGO ESTREIA APLAUSO MASCARA CAMARIM BILHETE ELENCO'
+  'ACADEMIA': 'BARRA JEJUM MUQUE TREINO ANILHA HALTER SUPINO ATLETA ESTEIRA HALTERE PERNADA CANSEIRA MALHADOR TANQUINHO TREINADOR INSTRUTOR ABDOMINAL REGATINHA CAMINHADA BATIMENTO COLCHONETE INSTRUTORA TREINADORA',
+  'ACAMPAMENTO': 'LENHA TENDA BICHO BRASA MOSQUITO GRAVETO MATILHA MONITORA ESCOTISMO ALVORADA CAMPISTA CANTORIA LAMPARINA MACHADINHA MANTIMENTO COLCHONETE MADRUGADOR',
+  'AEROPORTO': 'POUSO RADAR VISTO CABINE HANGAR MALETA ATRASO ESTEIRA TURBINA AVIADOR RASANTE COPILOTO ALTITUDE DESPACHO DECOLAGEM FUSELAGEM CARGUEIRO TRIPULANTE COMANDANTE PASSAGEIRA',
+  'ANIVERSÁRIO': 'IDADE PACOTE VELHICE FESTINHA FESTEIRO EMBRULHO CONVIDADA PIPOCADA ANIMADORA DECORADOR JUVENTUDE MESADINHA FELICIDADE DECORADORA MAIORIDADE',
+  'ATELIÊ': 'BUSTO PAPEL MODELO GUACHE CINZEL ESTILO PINTORA TALENTO NANQUIM TEXTURA CRIADOR PIGMENTO SOLVENTE CERAMISTA ESCULTORA PINCELADA DESENHISTA SOMBREADO TERRACOTA DOBRADURA CONTRASTE GRAVURISTA ARTESANATO CARICATURA GRAFITEIRO ENTALHADOR AZULEJARIA',
+  'AVE': 'CORVO POMBA JURITI PERDIZ GRALHA CONDOR JABURU ABUTRE URUTAU BICUDO SERIEMA COTOVIA JANDAIA CARDEAL ARARINHA MARITACA ALBATROZ PATATIVA GARRINCHA JACUTINGA',
+  'BANCO': 'CONTA SALDO SAQUE CREDOR FIADOR TARIFA MILHAR CALOTE MALOTE EXTRATO ASSALTO DEVEDOR PENHORA HIPOTECA COFRINHO ECONOMIA INVESTIDOR CADERNETA DUPLICATA PAGAMENTO BANQUEIRO CALOTEIRO DIVIDENDO TESOURARIA ASSALTANTE FINANCEIRA ASSINATURA CONSIGNADO',
+  'BANHEIRO': 'DUCHA SAUNA PINGO VAPOR LAVABO CORTINA GOTEIRA REJUNTE DESCARGA APARELHO ESCOVINHA TOALHEIRO PAPELEIRA CHUVEIRADA',
+  'BARULHO': 'GRITO BERRO MIADO CHORO RONCO ESTALO GEMIDO CHIADO MUGIDO LATIDO ZUMBIDO ASSOBIO TUMULTO RANGIDO ESTRONDO RELINCHO BADALADA GRITARIA SUSSURRO TROVOADA ALGAZARRA GARGALHADA',
+  'BEBÊ': 'CHORO BANHO ARROTO MAMADA SONECA MINGAU ANDADOR DESMAME GOLFADA MORDEDOR PARTEIRA TROCADOR PLACENTA BERREIRO PEDIATRIA BARRIGUDA ULTRASSOM CHUPETINHA INCUBADORA',
+  'BEIRA-MAR': 'MOLHE PORTO TANGA MAROLA MARUJO RESSACA GUARITA REMANSO SURFISTA RESTINGA CALMARIA BANHISTA COQUEIRAL AMBULANTE BARQUEIRO FAROLEIRO VERANISTA FRESCOBOL SALVAMENTO CASTELINHO BRONZEADOR',
+  'BÍBLIA': 'SERVO PRAGA SALMO PECADOR CRIADOR TRAIDOR FARISEU PROFECIA CORDEIRO SEMEADOR SALVADOR LEPROSO TENTADOR APOCALIPSE EVANGELHO TESTAMENTO MANDAMENTO OLIVEIRA SAMARITANO PENTATEUCO QUARENTENA',
+  'BICHINHO': 'LARVA ENXAME CASULO PICADA LACRAIA COLMEIA ZUMBIDO MOSQUITO TANAJURA FERROADA LOMBRIGA CARUNCHO PERCEVEJO GAFANHOTO VAREJEIRA BORRACHUDO MARIMBONDO TATUZINHO',
+  'BICHO DE FAZENDA': 'CABRA PORCO BURRO TOURO POTRO LEITOA CABRITA JUMENTO BEZERRA BEZERRO NOVILHA PATINHO CARNEIRO CORDEIRO PINTINHO CACHORRO POEDEIRA GALINHOLA PORQUINHO GARROTE',
+  'BOTECO': 'PINGA PORRE TRAGO MOELA RISADA CANECO BEBUM PETISCO GARGALO RESSACA BOEMIA SERESTA TAVERNA CONVERSA TORRESMO CARTEADO BOTEQUIM SAIDEIRA AZEITONA AMENDOIM ALAMBIQUE CALABRESA GOROROBA GARGALHADA CERVEJARIA DOBRADINHA AGUARDENTE TAVERNEIRO SERESTEIRO',
+  'BRIGA': 'MURRO GOLPE RIVAL BIRRA INSULTO PANCADA TUMULTO DISPUTA CONFLITO BOFETADA DESAFETO DESACATO INIMIZADE REVIDE PANCADARIA PROVOCADOR AGRESSOR XINGAMENTO',
+  'BRINCADEIRA': 'PIQUE TROTE BONECO CIRANDA CASINHA FANTOCHE PARLENDA BARBANTE CASTELINHO CARROSSEL DOBRADURA CARIMBADA SOLDADINHO MOLECADA CHICOTINHO',
+  'CABELO': 'COQUE MECHA CACHO CARECA TOPETE PERUCA MOICANO TINTURA PENTEADO CHAPINHA RABICHO FRANJINHA COSTELETA',
+  'CAÇADA': 'PRESA TOCAIA RASTRO FLECHA ESPINGARDA ARMADILHA RIFLE CARABINA PREDADOR ESPREITA MATEIRO CARTUCHO CHUMBO',
+  'CAFÉ DA MANHÃ': 'AVEIA GELEIA CEREAL PAPAIA MINGAU MELADO RICOTA COALHADA DESJEJUM EXPRESSO LEITEIRA',
+  'CAIXA DE FERRAMENTAS': 'PORCA GOIVA ARAME FERRO CINZEL PRENSA SOVELA CADEADO ESMERIL VERRUMA FURADOR SILICONE SERRINHA ESTILETE CHAVEIRO MARTELETE NIVELADOR MARRETADA MARTELINHO',
+  'CALENDÁRIO': 'ABRIL JUNHO JULHO SEXTA AGOSTO QUARTA QUINTA JANEIRO OUTUBRO DOMINGO FERIADO SEGUNDA SETEMBRO NOVEMBRO TRIMESTRE FEVEREIRO',
+  'CARNAVAL': 'FOLIA PLUMA BAMBA BRILHO BAIANA BATUQUE ENTRUDO SAMBISTA RITMISTA DESTAQUE MARACATU BATUQUEIRO PURPURINA MASCARADO BLOQUINHO SOMBRINHA LANTEJOULA',
+  'CASAMENTO': 'CASAL NOIVO ESPOSO NUBENTE CONSORTE DESQUITE PASTORAL NOIVINHA TERNINHO CELEBRANTE TESTEMUNHO CERIMONIAL FIDELIDADE CORTEJO',
+  'CASTELO': 'PAJEM TOCHA ALTEZA LACAIO REINADO DUQUESA CORTEJO FIDALGO MORDOMO NOBREZA INFANTA VASSALO MARQUESA CONDESSA LINHAGEM DINASTIA HERDEIRA VISCONDE SOBERANO SUCESSOR ARQUEIRO CRIADAGEM CORTINADO MAJESTADE MONARQUIA BARONESA SENTINELA PRINCIPADO CANDELABRO IMPERATRIZ CARCEREIRO CURANDEIRO',
+  'CEMITÉRIO': 'TUMBA COVEIRO FUNERAL JAZIGO CRIPTA MORTALHA DEFUNTO SEPULTURA DESPEDIDA CATACUMBA',
+  'CHURRASCO': 'BRASA CARNE GRELHA FRANGO PERNIL PICANHA MAMINHA ALCATRA ABANADOR CARNEIRO CORDEIRO MAIONESE TORRESMO GRELHADO GORDURA FRALDINHA COSTELINHA VINAGRETE PAGODEIRO DOMINGO',
+  'CINEMA': 'CURTA PLANO ELENCO CINEASTA CLAQUETE DIRETORA PROJETOR FILMAGEM ANIMADOR PRODUTOR FAROESTE ESTATUETA PRODUTORA FIGURANTE ESTRELATO ROTEIRISTA BILHETEIRO PROJETISTA',
+  'CIRCO': 'PERNA TENDA GLOBO SALTO FOLIA JAULA PERUCA RISADA CARETA TRUQUE MALABAR CAMARIM APLAUSO DOMADORA CARAVANA SALTADOR HOLOFOTE ACROBACIA BAILARINA TRAMPOLIM MACACADA COLARINHO PIPOQUEIRO GARGALHADA AMESTRADOR',
+  'CLIMA': 'ESTIO BRUMA FRENTE RAJADA UMIDADE NEVASCA CICLONE FRIAGEM GOTEIRA TEMPORAL VENDAVAL TROVOADA INVERNADA CLARIDADE ALAGAMENTO TERMOSTATO SOMBRINHA AMANHECER TEMPORADA',
+  'COMPUTADOR': 'TECLA DISCO FONTE CURSOR ATALHO SISTEMA COMANDO CORRETOR CARTUCHO DISQUETE GABINETE CONECTOR PIRATARIA ADAPTADOR VENTOINHA DIGITADORA TRAVAMENTO',
+  'CONTO DE FADAS': 'BEIJO CAPUZ VALSA DESEJO CABANA BONECO ALDEIA SONECA PATINHO MALDADE MOLEIRO BRUXARIA PALACETE CAMPONESA CINDERELA MARIONETE PORQUINHO FEITICEIRA CASARIO',
+  'CORPO': 'PERNA PEITO GOELA TORSO GLOTE NERVO SOVACO MAMILO GENOMA MOLEIRA FALANGE CANGOTE COCURUTO TRAQUEIA ESQUELETO CARTILAGEM',
+  'CORREIO': 'REMESSA LACRE POSTAL MALOTE PACOTE ENTREGA CAIXOTE EMBRULHO POSTAGEM REMETENTE ENCOMENDA MENSAGEIRO',
+  'COSTURA': 'PONTO PREGA CHITA SARJA AJUSTE COLCHETE ALINHAVO FRANZIDO ARREMATE ENTRETELA AGULHEIRO TECELAGEM OVERLOQUE BASTIDOR AVIAMENTO BORDADEIRA CERZIDEIRA ALFINETADA',
+  'CRIME PERFEITO': 'ROUBO GOLPE PLANO FACADA PUNHAL VENENO SANGUE MOTIVO MORDOMO DISPARO TRAMOIA RESGATE CAPANGA VINGADOR ATENTADO SUBORNO SEQUESTRO ASSASSINO CHANTAGEM FALCATRUA TESTAMENTO TESTEMUNHO',
+  'DANÇA': 'TANGO SALSA PASSO POLCA RUMBA GINGA JONGO MOLEJO EMBALO CATIRA XAXADO GINGADO LAMBADA RODOPIO COLANTE POLAINA BAILADO FANDANGO REBOLADO REMELEXO GAFIEIRA BAILARINO SAPATEADO BAMBOLEIO REQUEBRADO',
+  'DELEGACIA': 'FURTO ROUBO BUSCA PRESO LADRA QUEIXA SIRENE TOCAIA ALARME FLAGRA RELATO ESCRIVA VIATURA BANDIDO CAPTURA BATEDOR DETENTO POLICIAL COMPARSA GOLPISTA PATRULHA MELIANTE CRIMINOSO CASSETETE DISTINTIVO CARCEREIRO DEPOIMENTO TRAFICANTE',
+  'DENTISTA': 'CANAL MOLAR CANINO LIMPEZA ENXAGUE SORRISO MORDIDA RANGIDO APARELHO INCISIVO BRUXISMO IMPLANTE RESTAURO DENTADURA ANESTESIA PORCELANA ORTODONTIA MOTORZINHO ESPELHINHO',
+  'DESERTO': 'AREAL TENDA CHACAL ABUTRE SECURA OSSADA POEIRA MIRAGEM CORCOVA PLANURA QUENTURA CARAVANA CALMARIA TURBANTE MERCADOR CORCUNDA PEREGRINA TUAREGUE CAMELEIRO FORASTEIRO NOMADISMO ISOLAMENTO TAMAREIRA CAMINHANTE',
+  'DOCERIA': 'CREME TRUFA JUJUBA CHURRO MARIOLA PASTILHA BALEIRO MELADO CONFEITO QUEIJADA BAUNILHA CHICLETE TORTINHA CASQUINHA GULOSEIMA DOCEIRA BOLEIRA GLICOSE AMBROSIA CAMAFEU SORVETERIA',
+  'EGITO ANTIGO': 'TUMBA DEUSA PAPIRO RITUAL CHACAL ESCRIBA AMULETO ESFINGE DINASTIA PEDREIRA OBELISCO SACERDOTE SEPULTURA DIVINDADE',
+  'EMOÇÃO': 'SUSTO CULPA FERVOR PRAZER SAUDOSISMO DESEJO RANCOR AGONIA ESPANTO REVOLTA VONTADE TORMENTO TIMIDEZ CHATICE CONFORTO DESPREZO DESPEITO DESANIMO CALMARIA ASSOMBRO AMARGURA DESALENTO DESAMPARO DESAGRADO ENTUSIASMO MELANCOLIA FELICIDADE NERVOSISMO DELEITE',
+  'ESCRITÓRIO': 'RAMAL CARGO PAPEL FOLGA CHEFIA COLEGA EMPRESA EMPREGO AUDITOR PAPELADA ASSESSOR LEMBRETE CARTUCHO CONTADOR COPIADORA PROTOCOLO CONSULTOR DIGITADOR EXPEDIENTE ASSISTENTE TELEFONEMA PRESIDENTE',
+  'ESPAÇO': 'TRAJE QUASAR PULSAR POEIRA MARCIANO INFINITO CONTAGEM METEORITO SUPERNOVA ASTRONOMIA VELOCIDADE COSMOLOGIA ESTRELATO',
+  'ESPIONAGEM': 'CIFRA VIGIA AGENTE VENENO TOCAIA CAPOTE PERUCA CONTATO INTRIGA CAPANGA DELATOR SUBORNO INIMIGO TRAIDOR SUSSURRO RASTREIO CODINOME ESPREITA SABOTADOR ANONIMATO INFILTRADO DECIFRADOR EMBAIXADOR MICROFILME SEDUTORA EXPLOSIVO SABOTAGEM',
+  'ESTRADA': 'CURVA POSTO TREVO DIESEL ATALHO BURACO CARONA PARADA DESVIO POEIRA CAMINHO JAMANTA LADEIRA ASFALTO DESCIDA MIRANTE COMBOIO CARRETO GUARITA GASOLINA ATOLEIRO BARRANCO FRENTISTA CAMINHADA CARRETEIRO LANCHONETE RIBANCEIRA PEDREGULHO',
+  'FAMÍLIA': 'PRIMA TITIA TITIO PAPAI PROLE CASAL TUTOR ESPOSO NINHADA BISNETA MANINHO AFILHADA HERDEIRA LINHAGEM ANCESTRAL MATRIARCA PATRIARCA SOBRENOME PARENTELA IRMANDADE VOVOZINHA TATARANETO GENEALOGIA CONCUNHADO',
+  'FARMÁCIA': 'TARJA DROGA FRASCO AMPOLA EFEITO TINTURA PLACEBO LAXANTE DOSAGEM ADESIVO INSULINA UNGUENTO PASTILHA CALMANTE INALADOR EMPLASTRO DROGARIA PENICILINA GARGAREJO HOMEOPATIA SUPLEMENTO ATENDENTE ANTIGRIPAL',
+  'FAXINA': 'BALDE CLORO BRILHO VAPOR CESTO POEIRA ESTOPA TANQUE MANCHA SUJEIRA LIMPEZA LAVAGEM LIXEIRO GORDURA VARREDOR RESTOLHO DIARISTA VASSOURA LIMPADOR LAVADEIRA LUSTRADOR ESPANADOR AMACIANTE ALVEJANTE VARREDURA DETERGENTE INSETICIDA VASSOURADA PASSADEIRA',
+  'FAZENDA': 'POTRO PORCO SEARA CASCO ARAME LEITOA CEVADA MUGIDO COLONO ESTERCO ORDENHA BEZERRO NOVILHA CAPATAZ GARROTE POCILGA VACARIA JUMENTO POLEIRO MONTARIA TROPEIRO TERREIRO CANAVIAL MILHARAL LAVRADOR PASTAGEM FORRAGEM CABRESTO CAFEZAL CHOCADEIRA CARRAPICHO TRATORISTA BOIADEIRO VAQUEJADA COMEDOURO SEMEADURA GRANJEIRO CARROCEIRO PASTOREIO',
+  'FEIRA LIVRE': 'MILHO CESTO TOLDO CACHO JAMBO PIMENTA ESPIGA CAIXOTE QUITUTE ASPARGO TABULETA PECHINCHA FRUTEIRA BANANADA VERDUREIRO GARAPEIRO PASTELEIRO TOMATEIRO BANANEIRA LARANJEIRA ALCACHOFRA PIMENTEIRA JURUBEBA FREGUESA FRUTARIA',
+  'FESTA JUNINA': 'MILHO CHITA PALHA PRENDA MANJAR CASADINHO NOIVINHA ESTALINHO TRANCINHA FORROZEIRO VESTIDINHO',
+  'FLORESTA': 'SELVA LENHA SAGUI MORADA SOMBRA VEREDA RUGIDO RASTRO PEROBA IMBUIA TOCAIA CIPOAL MATAGAL UMIDADE MATEIRO SERINGAL ARVOREDO ANACONDA PREDADOR MADEIREIRO BICHARADA CAMUFLAGEM EXPLORADOR PALMEIRAL',
+  'FOGO': 'CHAMA BRASA CINZA TOCHA QUEIMA CALDEIRA FAGULHA FORNALHA EXTINTOR LENHA QUENTURA',
+  'FORNO E FOGÃO': 'CHAMA FORMA CARNE LOMBO AROMA PITADA ASSADO COZIDO CHIADO RABADA PERNIL FRITURA FRITADA FERVURA TEMPERO GUISADO CROSTA ENSOPADO GRATINADO BORBULHA CALDINHO REFOGADO MARINADA PANELADA PURURUCA ESPAGUETE DOURADINHO CALDEIRADA BACALHOADA',
+  'FOTOGRAFIA': 'LENTE OLHAR CARETA MODELO BRILHO SOMBRA SORRISO RECORTE REFLEXO CLAREZA NITIDEZ MOMENTO NEGATIVO MONTAGEM DESFOQUE PANORAMA CONTRASTE REVELADOR AMPLIADOR OBTURADOR OBJETIVA DISPARADOR',
+  'FRUTA': 'LICHIA BACURI SAPOTI PAPAIA TORANJA BERGAMOTA JENIPAPO GABIROBA CASTANHA ARATICUM',
+  'FUGA': 'SALTO PLANO CAPUZ ATALHO ESCAPE DESVIO ABRIGO ALARME CARONA PRESSA RASTRO CAMINHO PASSADA DESPISTE CORRERIA RETIRADA ESCAPADA DESERTOR FUGITIVO BARREIRA FORAGIDO DISPARADA DEBANDADA RECAPTURA ESCAPULIDA ARROMBADOR',
+  'FUTEBOL': 'CHUTE FALTA RIVAL CLUBE LANCE PASSE CRAQUE PELADA REBOTE VEXAME FRANGO GOLEADA TITULAR RETRANCA GOLEADOR CANELADA TORCEDOR BARREIRA PELADEIRO TABELINHA TORCEDORA MASSAGISTA ARTILHEIRA ARTILHARIA',
+  'GEOGRAFIA': 'NORTE LESTE OESTE ESTADO RELEVO ILHOTA CAPITAL LITORAL TERRENO ALTITUDE PLANALTO LATITUDE PARALELO LONGITUDE MERIDIANO CONTINENTE',
+  'GRAMÁTICA': 'VERBO CRASE FRASE VOGAL SIGLA LETRA TREMA HIATO ARTIGO PLURAL ACENTO AFIXO APOSTO IDIOMA PRONOME SUJEITO PREFIXO SUFIXO DITONGO PALAVRA DIALETO SOTAQUE CEDILHA NUMERAL ADJETIVO VOCATIVO ALFABETO SINGULAR PREDICADO CONSOANTE MASCULINO PLEONASMO INFINITIVO ORTOGRAFIA IMPERATIVO DIMINUTIVO NEOLOGISMO FEMININO',
+  'GUERRA': 'TROPA FUZIL CERCO TANQUE ALIADO ATAQUE COLDRE FERIDO BATALHA GRANADA INVASOR REVOLTA GENERAL TORPEDO DISPARO BRAVURA INIMIGO CARTUCHO MORTEIRO PATRULHA CONFLITO BLINDADO COVARDIA ARTILHARIA REFUGIADO EMBOSCADA GRANADEIRO COMBATENTE BOMBARDEIO TRINCHEIRA',
+  'HOSPITAL': 'LEITO PARTO DRENO SUTURA DOADOR PLASMA SANGUE TRIAGEM CATETER SOCORRO BANDAGEM PARTEIRA OBSTETRA MAQUEIRO ULTRASSOM CESARIANA INTERNADO TOMOGRAFIA SOCORRISTA MAMOGRAFIA',
+  'HOTEL': 'SAUNA ANDAR VISTA QUARTO DIARISTA ESTADIA MALEIRO PERNOITE FRIGOBAR ROUPARIA MORDOMIA CONFORTO ELEVADOR COPEIRA HOSPEDEIRA CAMAREIRA DESPERTAR VERANISTA MENSAGEIRO HOSPEDARIA MANOBRISTA CAMAREIRO',
+  'IGREJA': 'MISSA BISPO SANTA SALMO CLERO DEVOTO CRISMA PAPADO ABADIA INCENSO CARDEAL ROMEIRO SACRISTIA PREGADOR COROINHA QUARESMA SACERDOTE CONFESSOR CAPELINHA RELIGIOSA CATECISMO PADROEIRO EVANGELHO BENZEDEIRA SACRAMENTO PAROQUIANO CASTIDADE',
+  'INSTRUMENTO': 'SURDO BUMBO GONGO CLARIM MARACA RABECA FLAUTIM REALEJO REPIQUE CORNETIM XILOFONE CASTANHOLA CONCERTINA VIOLONCELO',
+  'INTERNET': 'ANEXO GRUPO CANAL VIRAL GOLPE PERFIL CURTIDA AMIZADE INVASOR CADASTRO POSTAGEM SEGUIDOR PESQUISA BUSCADOR FAVORITO ASSINANTE NAVEGADOR ALGORITMO FIGURINHA MODERADOR ANONIMATO FOFOQUEIRO',
+  'JARDIM': 'BROTO ADUBO CAULE BABOSA ESTUFA CAPINA AZALEIA HIBISCO COLIBRI FLORADA CERCADO RASTELO ALFAZEMA FLORISTA CAMOMILA FLOREIRA ROSEIRAL CORTADOR CASCALHO PERGOLADO SUCULENTA PAISAGISTA BORRIFADOR',
+  'JEITO DE SER': 'HUMOR MANIA CHARME PUREZA LEVEZA RUDEZA AVAREZA VAIDADE BRAVURA TALENTO FIRMEZA CARISMA OUSADIA ENERGIA BOBEIRA RIGIDEZ ALTIVEZ LERDEZA CORTESIA SENSATEZ VALENTIA MEIGUICE OTIMISMO TEIMOSIA LEALDADE HUMILDADE GENTILEZA COVARDIA SOVINICE GROSSERIA FRANQUEZA ESPERTEZA SABEDORIA FALSIDADE MALUQUICE DELICADEZA PESSIMISMO SERIEDADE SEVERIDADE',
+  'JOALHERIA': 'OPALA QUILATE GRANADA CAMAFEU GARIMPO PENHOR PEDRARIA LAPIDADOR AVALIADOR BRILHANTE ENGASTE RELOJOEIRO RELOJOARIA GARIMPEIRO BIJUTERIA ABOTOADURA',
+  'JORNAL': 'BANCA PAUTA RUMOR CHARGE EDITOR LEITORA TIRAGEM CENSURA RESENHA FOLHETO REDATOR CRUZADA CRONISTA IMPRENSA EXEMPLAR COLUNISTA CHARGISTA FOLHETIM ASSINANTE EDITORIAL CRUZADINHA ASSINATURA',
+  'LABORATÓRIO': 'CLONE FRASCO ESTUFA PIPETA COBAIA COLETA ACHADO MISTURA PROVETA AMOSTRA REAGENTE COMPOSTO INVENTOR ANALISTA SOLVENTE CLONAGEM ELEMENTO BIOLOGIA CIENTISTA INVENTORA FILTRAGEM DESCOBERTA CENTRIFUGA ALQUIMISTA',
+  'LANCHONETE': 'MISTO CHAPA COMBO FATIA FRITURA SALGADO PASTELEIRO PASTELARIA PIZZARIA MAIONESE CROQUETE REFRESCO SANDUICHE CALABRESA LARANJADA ATENDENTE ENTREGA GORDURA',
+  'LIVRARIA': 'POETA PAPEL RESUMO POETISA LEITORA RESENHA CONTISTA TRILOGIA LIVREIRO CRONISTA EXEMPLAR BROCHURA CARTILHA ROMANCISTA NOVELISTA ANTOLOGIA ESCRITORA ALMANAQUE QUADRINHO CONTRACAPA AUTOAJUDA',
+  'LOJA': 'TROCA MARCA BAZAR OFERTA FILIAL COMPRA TABELA PACOTE PRODUTO LETREIRO PROVADOR GARANTIA NOVIDADE FREGUESA EMBRULHO FACHADA BARGANHA CLIENTELA COMPRADOR VENDEDORA PECHINCHA ATACADISTA VAREJISTA CONSUMIDOR FORNECEDOR PROMOTORA MERCADORIA ATENDENTE',
+  'LUXO': 'CAVIAR CHOFER JATINHO MORDOMO RIQUEZA LIMUSINE MORDOMIA PALACETE BRILHANTE',
+  'LUZ': 'CHAMA BRASA TOCHA FULGOR BRILHO LUSTRE POENTE LAMPEJO REFLEXO CLAREZA HOLOFOTE REFLETOR PENUMBRA FAGULHA CLARIDADE LAMPARINA CANDEEIRO PIRILAMPO',
+  'MAL-ESTAR': 'ENJOO SARNA BOLHA RINITE FERIDA VIROSE DENGUE FADIGA TONTURA CAXUMBA CATARRO COCEIRA DESMAIO VERRUGA SINUSITE GASTRITE CALAFRIO FRAQUEZA HEMATOMA ENXAQUECA RESFRIADO BRONQUITE TORCICOLO QUEIMADURA AMIGDALITE DESARRANJO',
+  'MALA DE VIAGEM': 'FECHO VISTO POSTAL IDIOMA CADEADO TURISMO EXCESSO RODINHA FERIADO DESCANSO EXTRAVIO TRADUTORA SACOLEIRO ADAPTADOR FRASQUEIRA CHAPELEIRA HOSPEDEIRO',
+  'MATEMÁTICA': 'CONTA RESTO PRISMA CATETO MATRIZ DIVISOR TABUADA UNIDADE DECIMAL TRIPLO QUARTO INFINITO EXPOENTE CONTAGEM GEOMETRIA ALGARISMO LOGARITMO QUOCIENTE NUMERADOR AMPLITUDE HIPOTENUSA ESTIMATIVA SEMIRRETA TRAPEZOIDE',
+  'MENTIRA': 'FARSA BLEFE LOROTA BALELA ENGANO TRAMOIA INTRIGA EXAGERO PRETEXTO FARSANTE DESCULPA FINGIDOR FALSIDADE FALCATRUA GOLPISTA FINGIMENTO TRAPACEIRO',
+  'MESA DE JOGO': 'BINGO TRUCO NAIPE SUECA BLEFE PONTO APOSTA RODADA TRINCA VALETE BURACO CASSINO PALPITE JOGADOR SORTEIO CARTELA CURINGA MANILHA CARTEADO PARCEIRO JOGATINA DESCARTE CANASTRA APOSTADOR PONTUADOR PASSATEMPO ENXADRISTA TRAPACEIRO',
+  'MODA': 'CINTA SALTO MALHA LISTRA ESTILO CROQUI DECOTE MODELO JAPONA BUTIQUE ESTAMPA COSTUREIRO MINISSAIA ESTILISTA CASIMIRA CAMBRAIA CAMISETE ROUPEIRO OMBREIRA COLARINHO ALGIBEIRA SAPATARIA CAMISARIA GABARDINE JARDINEIRA VITRINISTA LANTEJOULA',
+  'MONTANHA': 'MORRO ROCHA CABRA RAPEL SUBIDA PENEDO CONDOR EREMITA LADEIRA DESCIDA FRIAGEM MIRANTE DECLIVE ALTITUDE VERTIGEM VERTENTE SERRANIA PEDREIRA CUMEEIRA ALPINISTA AVALANCHE ESCALADOR ESQUIADOR PEDREGULHO',
+  'MUSEU': 'BUSTO VIGIA QUADRO ACERVO ACHADO CURADOR ESFINGE CULTURA RARIDADE PEDESTAL ARTEFATO MONITORA ORIGINAL DOCUMENTO VISITANTE EXPOSITOR ESQUELETO CURADORIA PERGAMINHO DINOSSAURO MACHADINHA PORCELANA',
+  'MÚSICA CLÁSSICA': 'TENOR SONATA SOPRANO REGENTE MINUETO BARROCO CORISTA NOTURNO SINFONIA PIANISTA HARPISTA QUARTETO QUINTETO CONTRALTO FLAUTISTA MAESTRINA COMPOSITOR VIOLINISTA',
+  'NAMORO': 'BEIJO BRIGA CASAL DENGO CUPIDO FLERTE XAVECO AMANTE PAQUERA CANTADA APELIDO CHAMEGO TRAIDOR SELINHO BEIJOCA AMASSO JANTAR ENCONTRO DESCULPA CONQUISTA COMPANHIA AFINIDADE ROMANTISMO ROMPIMENTO GALANTEIO PAQUERADOR GALANTERIA CAVALHEIRO',
+  'NAVEGAR': 'CASCO QUILHA CALADO MARUJO GALERA FRAGATA MARINHA GRUMETE TORMENTA CARAVELA ESQUADRA BOMBORDO TIMONEIRO ESCOTILHA ALMIRANTE MARUJADA GONDOLEIRO CORRENTEZA VELEJADOR REBOCADOR ESTALEIRO PETROLEIRO CARGUEIRO TRAINEIRA CAPITANIA',
+  'NOITE DE TERROR': 'SUSTO GRITO TUMBA VULTO TREVA BERRO GARRA SOMBRA CRIPTA SANGUE MONSTRO ARREPIO COVEIRO CAVEIRA FUNERAL VAMPIRA ALARIDO RANGIDO MORTALHA PESADELO CRIATURA ASSOMBRO CALAFRIO CARRASCO CATACUMBA EXORCISTA ESQUELETO SEPULTURA ASSASSINO MOTOSSERRA MACHADADA GARGALHADA VAMPIRISMO',
+  'OBRA': 'PRUMO BRITA LAJOTA MESTRE TAPUME ENTULHO REBOQUE TERRENO REFORMA GRANITO MARQUISE LADRILHO GESSEIRO SERVENTE CARRIOLA PILASTRA CAPACETE MEZANINO CUMEEIRA CASCALHO GUINDASTE ESTRUTURA CONSTRUTOR EMPREITADA ALVENARIA DEMOLIDOR CALCETEIRO AZULEJISTA MARMORARIA BRITADEIRA TERRAPLENO',
+  'OFICINA': 'BIELA CUSTO CHASSI CALOTA SUCATA REPARO TANQUE ENGATE LATARIA GUINCHO REBOQUE SUPORTE RETOQUE ESTOPA ELEVADOR CONSERTO GARANTIA VAZAMENTO TAPECEIRO FUNILEIRO MARTELINHO CARROCERIA ACABAMENTO',
+  'OLIMPÍADA': 'DARDO TOCHA DISCO SALTO FLECHA ATLETA JUDOCA GINASTA NADADOR LUTADOR RECORDE TORNEIO LARGADA CICLISTA ARQUEIRA ESTAFETA NADADORA BASQUETE HANDEBOL PATINADOR VELOCISTA CORREDORA ARREMESSO TRIATLETA RECORDISTA PATINADORA TRAMPOLIM COMPETIDOR ESGRIMISTA',
+  'PADARIA': 'FATIA CROSTA BISNAGA BRIOCHE CONFEITO MIGALHA FORNALHA FORNEIRO GERGELIM CENTEIO SALGADO MASSEIRA ENROLADO',
+  'PESCARIA': 'PEIXE CARPA TRUTA BAGRE ESCAMA TAINHA ENGODO CHUMBO TRALHA PEIXADA FISGADA REPRESA LAMBARI MOLUSCO PINTADO SURUBIM MERLUZA MENTIRA BARRANCO PESQUEIRO NADADEIRA BARBATANA MALHADEIRA RIBANCEIRA',
+  'PIRATA': 'SAQUE ADAGA ROUBO PATIFE CATIVO CAOLHO CAVEIRA PERNETA RIQUEZA MALDADE ESPADIM RESGATE CARIBE MOSQUETE PILHAGEM GARRUCHA MALFEITOR ABORDAGEM CIMITARRA SAQUEADOR EMBOSCADA ESPADACHIM CANHONEIRO TRAPACEIRO AMOTINADO',
+  'POLÍTICA': 'GREVE VERBA PLEITO ORADOR DECRETO ELEITOR SENADOR GOVERNO PARTIDO MANDATO DITADOR TRIBUNA REFORMA PREFEITO MINISTRO DEPUTADO DITADURA PROTESTO SUPLENTE DISCURSO GABINETE CONCHAVO CONGRESSO CAMPANHA SENADORA PREFEITA EMBAIXADA CANDIDATO PASSEATA GOVERNADOR PLEBISCITO PARLAMENTO CIDADANIA DEMOCRACIA PRESIDENTE ELEITORADO MILITANTE',
+  'PRÉ-HISTÓRIA': 'CLAVA TRIBO LASCA MAMUTE ALDEIA FAGULHA COLETOR PREDADOR COLETORA ANCESTRAL ESCAVADOR DESCOBERTA MACHADINHA DINOSSAURO',
+  'PRISÃO': 'GRADE VIGIA BANDO PRESO VISITA DELITO DETENTO GUARITA CASTIGO INDULTO SOLTURA RESGATE CADEADO DETENTOR FORAGIDO FUGITIVO CHAVEIRO CATIVEIRO ALAMBRADO CONDENADO LIBERDADE SENTINELA CARCEREIRO',
+  'PROFISSÃO': 'OLEIRO PINTORA TAXISTA LIXEIRO PADEIRA FERREIRO TATUADOR CORRETOR MANICURE LEILOEIRO ENGRAXATE MASSAGISTA RELOJOEIRO DESENHISTA CAMAREIRA MAQUIADOR FRENTISTA',
+  'QUARTEL': 'MAJOR TOQUE FARDA CADETE RANCHO DIVISA TREINO CORONEL TENENTE RECRUTA PATENTE MILITAR CASERNA BRIGADA COMANDO SARGENTO REGIMENTO ARMAMENTO ALMOXARIFE ALVORADA MARECHAL BRIGADISTA ALOJAMENTO SUBTENENTE INFANTARIA FARDAMENTO CORNETEIRO DISCIPLINA COMANDANTE SENTINELA',
+  'QUARTO': 'RONCO COLCHA FRONHA SONECA BOCEJO PELEGO COBERTA CORTINA EDREDOM ROUPEIRO PESADELO PENUMBRA DESORDEM SONHADOR LAMPARINA ACOLCHOADO COLCHONETE DORMINHOCO',
+  'RESTAURANTE': 'CONTA ESPERA JANTAR TALHER ASSADO COZIDO CANTINA PETISCO PICANHA ENTRADA TEMPERO COPEIRA FERVURA FAQUEIRO AMBIENTE GRELHADO ESPAGUETE MANOBRISTA',
+  'RINGUE': 'GOLPE MURRO GONGO RIVAL MANOPLA NOCAUTE ASSALTO LUTADOR DESAFIO PESAGEM ESQUIVA BOXEADOR CRUZADO REVANCHE CONTAGEM BANDAGEM PUGILISTA PUGILISMO TREINADOR HEMATOMA DESAFIANTE',
+  'RIO': 'LEITO CURVA BARRO SEIXO CANAL FLUXO CAPIM DELTA MARGEM CAUDAL REPRESA RIBEIRA MARRECA REMANSO JUSANTE BARRANCO CASCALHO AFLUENTE VERTENTE CORREDEIRA CORRENTEZA PINGUELA LAVADEIRA RIBANCEIRA REDEMOINHO',
+  'RODEIO': 'LOMBO COICE ARENA TOURO TROTE TOMBO QUEDA BUFADA GARUPA GALOPE PATADA CHIFRE ARREIO ESPORA CHICOTE RABICHO SELARIA CORCOVA PEONADA MONTADOR RELINCHO TOUREIRO CHIFRADA FERRADURA CAVALGADA',
+  'SALA DE AULA': 'TEXTO TESTE CURSO DITADO MESTRE ESTUDO ENSINO QUADRO TABUADA GINCANA CANTINA CHAMADA LEITURA CALOURO CASTIGO CARTILHA ALFABETO GABARITO PESQUISA VETERANO CADERNETA LANCHEIRA LAPISEIRA INTERVALO DISCIPLINA ORIENTADOR VESTIBULAR',
+  'SALA DE ESTAR': 'LUSTRE VISITA QUADRO REDOMA LAMBRI ENCOSTO CARPETE VITROLA CORTINA DESCANSO PERSIANA ALMOFADA ARANDELA ASSOALHO ESTOFADO CINZEIRO CONFORTO CONVERSA CONTROLE DECORADOR ESTATUETA CANDEEIRO ACONCHEGO QUADRINHO CORTINADO REVISTEIRO',
+  'SALÃO DE BELEZA': 'MECHA CREME TOPETE PERUCA APLIQUE TINTURA NAVALHA ACETONA LAVAGEM CHAPINHA MANICURE PENTEADO CONVERSA CABELEIRA DEPILADORA BARBEARIA PERMANENTE MODELADOR MAQUIADOR ALISAMENTO FRANJINHA MAQUIADORA',
+  'SHOW': 'GRADE FAIXA TIETE CANTORA TUMULTO SOLISTA ENTRADA CAMARIM APLAUSO CANTORIA CAMBISTA ESTRONDO GRITARIA HOLOFOTE ROQUEIRO TIETAGEM PALANQUE BATERISTA VOCALISTA',
+  'SUPERMERCADO': 'CESTA LISTA CUPOM VALOR GRANEL OFERTA FIAMBRE AMOSTRA PRODUTO VALIDADE EMBUTIDO REPOSITOR VASILHAME ESTOQUISTA EMBALADOR DEGUSTADOR DETERGENTE',
+  'SUPERSTIÇÃO': 'TREVO PRAGA BRUXO AGOURO VIDENTE AMULETO MANDINGA BRUXARIA FERRADURA CARTOMANTE BENZEDEIRA CURANDEIRO',
+  'TEATRO': 'PONTO FARSA TRUPE COXIA LEQUE GESTO ELENCO PAPEL CORTINA TABLADO OPERETA CAMARIM APLAUSO TALENTO FALSETE BASTIDOR FANTOCHE DIRETORA MAQUIADOR FIGURANTE IMPROVISO PANTOMIMA CORTINADO MARIONETE TEMPORADA BILHETEIRO ROTEIRISTA COMEDIANTE CENOGRAFIA SAPATEADO COMPANHIA',
+  'TELEVISÃO': 'CANAL PAUTA SINAL DOMINGO VINHETA REPRISE CALOURO CONTROLE NOVELISTA COMERCIAL NOVELEIRO TELEJORNAL JORNALISMO PROPAGANDA HUMORISTA',
+  'TEMPERO': 'LOURO SALSA SABOR GOSTO AROMA ARDOR PITADA AZEITE URUCUM ALECRIM COMINHO COLORAU TOMILHO VINAGRE AMARGOR AZEDUME GENGIBRE MARINADA SALMOURA MAIONESE MANJERONA CARDAMOMO MALAGUETA CONDIMENTO ESPECIARIA VINAGRETE PIMENTEIRO',
+  'TRÂNSITO': 'RADAR SINAL FAIXA PRESSA FUSCA BALIZA FISCAL DESVIO CARONA SIRENE FREADA PARADA BURACO BUEIRO CICLISTA CONDUTOR ARRANQUE INFRATOR ROTATIVA BUZINADA GUINCHO TAXISTA ASFALTO ESTRESSE MOTOQUEIRO VELOCIDADE FLANELINHA BATEDOR',
+  'TREM': 'CARGA FERRO VAPOR ACENO TRILHO CABINE ENGATE CANCELA COMBOIO TRAJETO CALDEIRA VAGONETE VIAJANTE FERROVIA DORMENTE FOGUISTA DESPEDIDA PASSAGEIRA BILHETEIRO MAQUINISTA',
+  'TRIBUNAL': 'CULPA APELO MANDADO DEFESA JURADA PERITO RELATOR LIMINAR JURISTA LEGISTA ACORDO DEFENSOR ACUSADOR BACHAREL DEPOENTE PROMOTORA ADVOGADA VEREDICTO PENALISTA JURAMENTO PROMOTORIA PROCURADOR MAGISTRADO TESTEMUNHO DEPOIMENTO',
+  'TRUQUE DE MÁGICA': 'POMBA ENGANO GAIOLA ESPANTO CADEADO HIPNOSE APLAUSO DESTREZA AJUDANTE ESCAPISTA ARTIMANHA HIPNOTISMO ASSISTENTE HABILIDADE',
+  'UTENSÍLIO': 'COIFA BACIA FORMA TALHER PALITO SALEIRO SOPEIRA FURADOR LEITEIRA MOLHEIRA CALDEIRA AMASSADOR SALADEIRA PALITEIRO CUSCUZEIRA FARINHEIRA BATEDOR MOEDEIRA AFIADOR SORVETEIRA',
+  'VELHO OESTE': 'DUELO TOTEM FORTE FORCA XERIFE RANCHO COLDRE PEPITA APACHE FLECHA ESPORA MANADA GALOPE ARREIO GATILHO PISTOLA CHARUTO DINAMITE PRADARIA CARABINA TIROTEIO CARAVANA DESAFORO FERRADURA RANCHEIRO MINERADOR PISTOLEIRO JUSTICEIRO BANDOLEIRO FORASTEIRO RECOMPENSA GARIMPEIRO ASSALTANTE',
+  'VETERINÁRIO': 'BANHO CAUDA PERSA CADELA MIADO LATIDO GAIOLA FILHOTE COLEIRA FOCINHO GATINHO PETISCO TOSADOR PELAGEM CACHORRO BULDOGUE LABRADOR ADESTRADOR FOCINHEIRA PASSARINHO',
+  'VIDEOGAME': 'COMBO PAUSA JOGADA ATALHO CONSOLE JOGADOR DESAFIO TORNEIO MANOPLA RECORDE CONTROLE CARTUCHO BATALHA TIROTEIO CAMPANHA LABIRINTO SIMULADOR FLIPERAMA ARMADILHA EMULADOR ESTRELINHA'
 };
 
 },
@@ -1468,10 +1906,12 @@ const VOWELS = ['A', 'E', 'I', 'O', 'U'];
 // decodeAt: certeza mínima para arriscar · minShown: fração de letras já abertas · tuneAt: certeza para Sintonizar
 // slip: chance de escolher a 2ª melhor jogada (erro "humano") · recall: fração do vocabulário que o BOT lembra
 // attention: fração das pistas de cubos que o BOT realmente cruza de cabeça, como uma pessoa
+// insight: a partir de que fração de letras abertas ele começa a "enxergar" a palavra ao Sintonizar [começa, sempre];
+// antes disso palpita só pela posição em que a letra costuma aparecer
 const LEVELS = {
-  iniciante: { decodeAt: 0.9, minShown: 0.75, tuneAt: 0.4, slip: 0.4, recall: 0.55, attention: 0.35 },
-  normal: { decodeAt: 0.8, minShown: 0.7, tuneAt: 0.4, slip: 0.3, recall: 0.65, attention: 0.45 },
-  experiente: { decodeAt: 0.7, minShown: 0.55, tuneAt: 0.4, slip: 0.12, recall: 0.85, attention: 0.7 }
+  iniciante: { decodeAt: 0.9, minShown: 0.75, tuneAt: 0.4, slip: 0.4, recall: 0.55, attention: 0.35, insight: [0.25, 0.9] },
+  normal: { decodeAt: 0.8, minShown: 0.7, tuneAt: 0.4, slip: 0.3, recall: 0.65, attention: 0.45, insight: [0.15, 0.8] },
+  experiente: { decodeAt: 0.7, minShown: 0.55, tuneAt: 0.4, slip: 0.12, recall: 0.85, attention: 0.7, insight: [0.15, 0.7] }
 };
 
 const clean = (w) => String(w).normalize('NFD').replace(/[^a-zA-Z]/g, '').toUpperCase();
@@ -1487,12 +1927,23 @@ function learn(word, theme) {
 for (const card of wordsData) for (const band of ['azul', 'amarela', 'rosa']) learn(card[band], card.theme);
 for (const [theme, list] of Object.entries(lexicon)) for (const w of list.split(' ')) learn(w, theme);
 
-// O que cada BOT "não lembrou" nesta partida (fixo durante o jogo)
-function remembers(seed, word, recall) {
-  let h = 2166136261;
-  for (const ch of seed + word) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
-  return ((h >>> 0) % 1000) / 1000 < recall;
+// Em que casas cada letra costuma cair, por tamanho de palavra: a noção geral de português de qualquer pessoa
+const HABIT = {};
+for (const word of VOCABULARY.keys()) {
+  const table = (HABIT[word.length] = HABIT[word.length] || Array.from({ length: word.length }, () => ({})));
+  [...word].forEach((c, i) => { table[i][c] = (table[i][c] || 0) + 1; });
 }
+
+// Número fixo de 0 a 1 para cada coisa, durante a partida inteira
+function chance(text) {
+  let h = 2166136261;
+  for (const ch of text) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
+  h = Math.imul(h ^ (h >>> 15), 2246822507);
+  return ((h ^ (h >>> 13)) >>> 0) / 4294967296;
+}
+
+// O que cada BOT "não lembrou" nesta partida (fixo durante o jogo)
+const remembers = (seed, word, recall) => chance(seed + word) < recall;
 
 // Tudo o que a mesa já sabe sobre um suporte -> palavras que ainda cabem
 function candidatesFor(view, rack, seed, level) {
@@ -1552,9 +2003,9 @@ function analyse(view, botId, seed, level) {
     });
 }
 
-function tuneOptions(view, table) {
+function tuneOptions(view, table, seed, level) {
   const options = [];
-  for (const { rack, words } of table) {
+  for (const { rack, words, shown } of table) {
     for (const slot of view.scanSlots) {
       if (!slot || !(slot.cubes[rack.id] > 0)) continue;
       const open = [];
@@ -1563,9 +2014,13 @@ function tuneOptions(view, table) {
         if (rack.slots[i].type === 'marker' && VOWELS.includes(slot.letter) !== (rack.slots[i].marker === 'VOGAL')) continue;
         open.push(i);
       }
+      // quanto mais letras abertas (e com a dica), maior a chance de ter uma palavra em mente
+      const [from, to] = level.insight;
+      const sees = words.length > 0 && chance(`${seed}${rack.id}?${slot.letter}`) < (shown - from) / (to - from);
+      const habit = open.map((pos) => (1 + (HABIT[rack.length][pos][slot.letter] || 0)) * (0.6 + 0.8 * chance(`${seed}${rack.id}${slot.letter}${pos}`)));
+      const total = habit.reduce((a, b) => a + b, 0);
       for (const pos of open) {
-        // sem palavra em mente, o palpite é só "quantos cubos / quantas casas abertas"
-        const p = words.length ? share(words, (w) => w[pos] === slot.letter) : slot.cubes[rack.id] / open.length;
+        const p = sees ? share(words, (w) => w[pos] === slot.letter) : (slot.cubes[rack.id] * habit[open.indexOf(pos)]) / total;
         options.push({ rackId: rack.id, letter: slot.letter, pos, p: Math.min(1, p) });
       }
     }
@@ -1667,7 +2122,7 @@ function playTurn(state, player, level, rng) {
   if (sure) return { decode: { rackId: sure.rack.id, word: sure.best } };
 
   // 2. Sintonizar, quando a chance compensa
-  const tunes = tuneOptions(view, table);
+  const tunes = tuneOptions(view, table, seed, level);
   const best = pick(tunes, level, rng);
   if (best && best.p >= level.tuneAt) {
     const res = engine.actionSintonizar(state, player.id, { targetRackId: best.rackId, letter: best.letter, positions: [best.pos] });
@@ -1835,7 +2290,8 @@ const {
   resolvePendingAction,
   getClientState
 } = require('./gameEngine');
-const { DIFFICULTIES, COLOR_BANDS, SPECIALISTS, PLAYER_COLORS } = require('./data/constants');
+const { DIFFICULTIES, SPECIALISTS, PLAYER_COLORS } = require('./data/constants');
+const { remember, forget } = require('./wordDeck');
 
 const { botStep, LEVELS } = require('./bot');
 
@@ -1880,7 +2336,7 @@ class RoomManager {
     }
   }
 
-  createOnlineRoom(socketId, { playerName, difficulty = 'medio', colorBand = 'azul', specialistMode = 'aleatorio' }) {
+  createOnlineRoom(socketId, { playerName, difficulty = 'medio', specialistMode = 'aleatorio', played = '' }) {
     this.cleanupStaleRooms();
     const code = this.generateCode();
     const playerId = 'P1';
@@ -1902,7 +2358,6 @@ class RoomManager {
       ownerSocketId: socketId,
       settings: {
         difficulty: DIFFICULTIES[difficulty] ? difficulty : 'medio',
-        colorBand: COLOR_BANDS[colorBand] ? colorBand : 'azul',
         specialistMode: specialistMode === 'manual' ? 'manual' : 'aleatorio',
         botLevel: 'normal'
       },
@@ -1910,6 +2365,7 @@ class RoomManager {
       game: null,
       chat: [],
       chatSeq: 0,
+      played: { P1: played }, // histórico de palavras de cada pessoa (ver wordDeck.js)
       lastActivity: Date.now()
     };
 
@@ -1918,8 +2374,9 @@ class RoomManager {
     return { ok: true, room, playerId, sessionToken };
   }
 
-  createLocalRoom(socketId, { playerNames, difficulty = 'medio', colorBand = 'azul', specialistMode = 'aleatorio', specialistIds = [], colorIds = [], bots = [], botLevel = 'normal' }) {
+  createLocalRoom(socketId, { playerNames, difficulty = 'medio', specialistMode = 'aleatorio', played = '', specialistIds = [], colorIds = [], bots = [], botLevel = 'normal' }) {
     this.cleanupStaleRooms();
+    this.leaveRoom(socketId); // começar outra partida encerra a anterior
     const names = Array.isArray(playerNames) ? playerNames : [];
     const count = Math.min(6, Math.max(2, names.length || 3));
     const code = this.generateCode();
@@ -1947,7 +2404,6 @@ class RoomManager {
       ownerSocketId: socketId,
       settings: {
         difficulty: DIFFICULTIES[difficulty] ? difficulty : 'medio',
-        colorBand: COLOR_BANDS[colorBand] ? colorBand : 'azul',
         specialistMode: specialistMode === 'manual' ? 'manual' : 'aleatorio',
         botLevel: LEVELS[botLevel] ? botLevel : 'normal'
       },
@@ -1955,28 +2411,18 @@ class RoomManager {
       game: null,
       chat: [],
       chatSeq: 0,
+      played: { P1: played }, // histórico de palavras de cada pessoa (ver wordDeck.js)
       lastActivity: Date.now()
     };
 
-    room.game = createGameState({
-      players: room.lobbyPlayers.map((p) => ({
-        id: p.id,
-        name: p.name,
-        colorId: p.colorId,
-        specialistId: p.specialistId,
-        connected: true
-      })),
-      difficulty: room.settings.difficulty,
-      colorBand: room.settings.colorBand,
-      specialistMode: room.settings.specialistMode
-    });
+    this.deal(room);
 
     this.rooms.set(code, room);
     this.socketToRoom.set(socketId, { code, playerId: 'P1' });
     return { ok: true, room, playerId: 'P1', sessionToken };
   }
 
-  joinOnlineRoom(socketId, { code, playerName, sessionToken }) {
+  joinOnlineRoom(socketId, { code, playerName, sessionToken, played = '' }) {
     const cleanCode = String(code || '').trim().toUpperCase();
     const room = this.rooms.get(cleanCode);
     if (!room) return { ok: false, error: `Sala "${cleanCode}" não encontrada.` };
@@ -2030,6 +2476,7 @@ class RoomManager {
     };
 
     room.lobbyPlayers.push(player);
+    room.played = { ...room.played, [playerId]: played };
     this.socketToRoom.set(socketId, { code: room.code, playerId });
     return { ok: true, room, playerId, sessionToken: newToken, reconnected: false };
   }
@@ -2095,7 +2542,11 @@ class RoomManager {
     if (!room) return null;
     room.lastActivity = Date.now();
 
-    if (room.mode === 'online' && !room.game) {
+    if (room.mode === 'local') {
+      this.rooms.delete(room.code); // sem isto os BOTs seguiriam jogando a partida abandonada
+      return { roomDeleted: true, code: info.code };
+    }
+    if (!room.game) {
       room.lobbyPlayers = room.lobbyPlayers.filter((p) => p.id !== info.playerId);
       if (room.lobbyPlayers.every((p) => p.bot)) {
         this.rooms.delete(room.code);
@@ -2104,7 +2555,7 @@ class RoomManager {
       if (room.hostId === info.playerId) {
         room.hostId = room.lobbyPlayers.find((p) => !p.bot).id;
       }
-    } else if (room.mode === 'online') {
+    } else {
       const lp = room.lobbyPlayers.find((p) => p.id === info.playerId);
       if (lp) this.standIn(room, lp);
     }
@@ -2138,9 +2589,6 @@ class RoomManager {
 
     if (payload.difficulty && DIFFICULTIES[payload.difficulty]) {
       room.settings.difficulty = payload.difficulty;
-    }
-    if (payload.colorBand && COLOR_BANDS[payload.colorBand]) {
-      room.settings.colorBand = payload.colorBand;
     }
     if (payload.specialistMode === 'aleatorio' || payload.specialistMode === 'manual') {
       room.settings.specialistMode = payload.specialistMode;
@@ -2208,10 +2656,16 @@ class RoomManager {
     if (room.game) return { ok: false, error: 'A partida já começou.' };
     const me = room.lobbyPlayers.find((p) => p.id === playerId);
     if (!me || !PLAYER_COLORS.some((c) => c.id === colorId)) return { ok: false, error: 'Cor inválida.' };
-    if (room.lobbyPlayers.some((p) => p.id !== playerId && p.colorId === colorId)) {
-      return { ok: false, error: 'Outro agente já escolheu esta cor.' };
-    }
+    const owner = room.lobbyPlayers.find((p) => p.id !== playerId && p.colorId === colorId);
+    if (owner && !owner.bot) return { ok: false, error: 'Outro agente já escolheu esta cor.' };
     me.colorId = colorId;
+    if (owner) {
+      // o BOT cede a cor e pula para a próxima livre (com a mesa cheia, sobra a que a pessoa deixou)
+      const ids = PLAYER_COLORS.map((c) => c.id);
+      const from = ids.indexOf(colorId);
+      const next = [...ids.slice(from + 1), ...ids.slice(0, from)];
+      owner.colorId = next.find((id) => !room.lobbyPlayers.some((p) => p !== owner && p.colorId === id));
+    }
     room.lastActivity = Date.now();
     return { ok: true, room };
   }
@@ -2239,6 +2693,36 @@ class RoomManager {
     return { ok: true, room };
   }
 
+  // Cria a partida com palavras que ninguém da mesa jogou e já as anota no histórico de cada pessoa
+  deal(room) {
+    const people = room.lobbyPlayers.filter((p) => !p.bot || p.standIn).map((p) => p.id);
+    const played = room.played || {};
+    room.game = createGameState({
+      players: room.lobbyPlayers.map((p) => ({
+        id: p.id,
+        name: p.name,
+        colorId: p.colorId,
+        specialistId: p.specialistId,
+        connected: p.connected
+      })),
+      difficulty: room.settings.difficulty,
+      specialistMode: room.settings.specialistMode,
+      histories: people.map((id) => played[id])
+    });
+    const dealt = room.game.racks.map((r) => r.wordIndex);
+    room.played = Object.fromEntries(people.map((id) => [id, remember(played[id], dealt)]));
+  }
+
+  // O navegador guarda este histórico. As palavras ainda secretas só entram quando a pessoa pode vê-las;
+  // o anfitrião recebe tudo de uma vez, porque é o navegador dele que sorteia a próxima partida.
+  playedBy(room, playerId) {
+    const mine = room.played?.[playerId];
+    if (!mine || !room.game) return null;
+    if (playerId === room.hostId) return mine;
+    const over = room.game.phase === 'won' || room.game.phase === 'lost';
+    return forget(mine, room.game.racks.filter((r) => !over && !r.decoded && r.ownerId !== playerId).map((r) => r.wordIndex));
+  }
+
   startGame(socketId) {
     const ctx = this.getSocketContext(socketId);
     if (!ctx) return { ok: false, error: 'Você não está em uma sala.' };
@@ -2250,18 +2734,7 @@ class RoomManager {
       return { ok: false, error: 'Aguarde ao menos 2 agentes para iniciar.' };
     }
 
-    room.game = createGameState({
-      players: room.lobbyPlayers.map((p) => ({
-        id: p.id,
-        name: p.name,
-        colorId: p.colorId,
-        specialistId: p.specialistId,
-        connected: p.connected
-      })),
-      difficulty: room.settings.difficulty,
-      colorBand: room.settings.colorBand,
-      specialistMode: room.settings.specialistMode
-    });
+    this.deal(room);
     room.lastActivity = Date.now();
     return { ok: true, room };
   }
@@ -2277,25 +2750,11 @@ class RoomManager {
       if (nextSettings.difficulty && DIFFICULTIES[nextSettings.difficulty]) {
         room.settings.difficulty = nextSettings.difficulty;
       }
-      if (nextSettings.colorBand && COLOR_BANDS[nextSettings.colorBand]) {
-        room.settings.colorBand = nextSettings.colorBand;
-      }
       if (nextSettings.specialistMode === 'aleatorio' || nextSettings.specialistMode === 'manual') {
         room.settings.specialistMode = nextSettings.specialistMode;
       }
     }
-    room.game = createGameState({
-      players: room.lobbyPlayers.map((p) => ({
-        id: p.id,
-        name: p.name,
-        colorId: p.colorId,
-        specialistId: p.specialistId,
-        connected: p.connected
-      })),
-      difficulty: room.settings.difficulty,
-      colorBand: room.settings.colorBand,
-      specialistMode: room.settings.specialistMode
-    });
+    this.deal(room);
     room.lastActivity = Date.now();
     return { ok: true, room };
   }
@@ -2408,6 +2867,7 @@ class RoomManager {
       hostId: room.hostId,
       youId: playerId,
       settings: { ...room.settings },
+      played: this.playedBy(room, playerId),
       lobbyPlayers: room.lobbyPlayers.map((p) => ({
         id: p.id,
         name: p.name,
@@ -2430,7 +2890,16 @@ handlers: function (module, exports, require) {
 // `send(socketId, evento, dados)` entrega uma mensagem a um jogador conectado.
 function createHandlers(roomManager, send) {
   const BOT_TEMPO = 0.94; // quanto maior, mais devagar os BOTs jogam
+  const SETUP_SPLASH = 3400; // duração do letreiro "Preparação" (announcePhase, em main.js)
+
+  // Preparação: o 1º BOT revela 1,5 s depois que o letreiro sai; os outros, um de cada vez, em ritmo de gente
+  function setupPause(game) {
+    const first = game.startedAt + SETUP_SPLASH + 1500 - Date.now();
+    return Math.max(first, 600 + Math.round(Math.random() * 700));
+  }
+
   function botPause(room, events) {
+    if (room.game.phase === 'setup_reveal') return setupPause(room.game);
     const full = Math.round(basePause(room, events) * BOT_TEMPO);
     const game = room.game;
     // voto na dica: o BOT responde na metade do tempo
@@ -2453,9 +2922,9 @@ function createHandlers(roomManager, send) {
     const types = new Set(events.map((e) => e.type));
     if (!events.length) {
       if (room.game.botIntent) return 2600; // o BOT "digitando" o Decodificar
-      return room.game.phase === 'setup_reveal' ? 700 : 3000;
+      return 3000;
     }
-    if (types.has('setup_started') || types.has('initial_revealed')) return 700;
+    if (types.has('initial_revealed')) return 700;
     if (types.has('hint_rated')) return 900;
     let ms = types.has('decode_success') ? 11000 : types.has('action_failed') || types.has('tune_success') ? 7500 : types.has('scan_played') ? 4000 : 2500;
     if (types.has('lamp_triggered') || types.has('hint_revealed')) ms += 3000;

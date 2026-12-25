@@ -326,7 +326,7 @@ export function renderMyRacks(container, game, viewerId, meta, uiState, callback
     // Secret word dossier card
     if (!isHidden) {
       const secretBox = document.createElement('div');
-      secretBox.className = `secret-word-box band-${game.colorBand}`;
+      secretBox.className = `secret-word-box band-${rack.band || game.colorBand}`;
       secretBox.innerHTML = `
         <div>
           <div class="secret-theme-tag">Dica: ${rack.theme} ${rack.hintRevealed ? '(REVELADA)' : '(OCULTA)'}</div>

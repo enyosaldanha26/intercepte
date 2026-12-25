@@ -14,6 +14,8 @@ const {
   getClientState,
   normalizeWord
 } = require('../server/gameEngine');
+const { remember, decode } = require('../server/wordDeck');
+const RoomManager = require('../server/roomManager');
 
 let passed = 0;
 function test(name, fn) {
@@ -46,15 +48,22 @@ function finishSetup(state) {
 
 console.log('\n--- INTERCEPTE v2.0 Engine Tests ---');
 
-test('words.json has 34 cards (102 words) with valid lengths & no K/W/Y/accents', () => {
-  assert.strictEqual(words.length, 34, 'Esperado 34 cartas');
+test('words.json has 336 cards (1008 words), 56 per length, no repeats, at most 3 cards per hint', () => {
+  assert.strictEqual(words.length, 336, 'Esperado 336 cartas');
+  for (const len of [5, 6, 7, 8, 9, 10]) assert.strictEqual(words.filter((c) => c.length === len).length, 56);
+  const seenWords = new Set();
+  const cardsPerHint = {};
   const seenIds = new Set();
   for (const card of words) {
     assert(!seenIds.has(card.id), `ID duplicado: ${card.id}`);
     seenIds.add(card.id);
+    cardsPerHint[card.theme] = (cardsPerHint[card.theme] || 0) + 1;
+    assert(cardsPerHint[card.theme] <= 3, `Dica em mais de 3 cartas: ${card.theme}`);
     assert(card.length >= 5 && card.length <= 10, `Tamanho inválido em ${card.id}`);
     for (const band of ['azul', 'amarela', 'rosa']) {
       const w = card[band];
+      assert(!seenWords.has(w), `Palavra repetida: ${w}`);
+      seenWords.add(w);
       assert.strictEqual(w, normalizeWord(w), `${card.id}.${band} contém acentos ou inválidos: ${w}`);
       assert.strictEqual(w.length, card.length, `${card.id}.${band} (${w}) não tem ${card.length} letras`);
       for (const ch of w) {
@@ -64,12 +73,114 @@ test('words.json has 34 cards (102 words) with valid lengths & no K/W/Y/accents'
   }
 });
 
+test('dealing never repeats a word: 56 blue games, then yellow, then pink, then starts over', () => {
+  for (const count of [2, 3, 4, 5, 6]) {
+    const players = Array.from({ length: count }, (_, i) => ({ id: `P${i + 1}`, name: `J${i + 1}` }));
+    const seen = new Set();
+    let history = '';
+    for (let match = 0; match < 168; match++) {
+      const state = createGameState({ players, histories: [history] });
+      const band = ['azul', 'amarela', 'rosa'][Math.floor(match / 56)];
+      assert.strictEqual(state.colorBand, band, `${count} jogadores, partida ${match + 1}`);
+      for (const r of state.racks) {
+        assert.strictEqual(r.band, band);
+        assert(!seen.has(r.secretWord), `${r.secretWord} repetiu na partida ${match + 1}`);
+        seen.add(r.secretWord);
+      }
+      history = remember(history, state.racks.map((r) => r.wordIndex));
+    }
+    assert.strictEqual(createGameState({ players, histories: [history] }).colorBand, 'azul', 'recomeça na azul');
+  }
+});
+
+test('all 1008 words come out before any repeat (6 players)', () => {
+  const players = Array.from({ length: 6 }, (_, i) => ({ id: `P${i + 1}`, name: `J${i + 1}` }));
+  const seen = new Set();
+  let history = '';
+  for (let match = 0; match < 168; match++) {
+    const state = createGameState({ players, histories: [history] });
+    state.racks.forEach((r) => seen.add(r.secretWord));
+    history = remember(history, state.racks.map((r) => r.wordIndex));
+  }
+  assert.strictEqual(seen.size, 1008);
+});
+
+test('dealing respects every player at the table and survives bad history', () => {
+  const players = [{ id: 'P1', name: 'Ana' }, { id: 'P2', name: 'Bruno' }, { id: 'P3', name: 'Carla' }];
+  let ana = '';
+  let bruno = '';
+  const seen = new Set();
+  for (let i = 0; i < 40; i++) {
+    const a = createGameState({ players, histories: [ana] });
+    const b = createGameState({ players, histories: [bruno] });
+    ana = remember(ana, a.racks.map((r) => r.wordIndex));
+    bruno = remember(bruno, b.racks.map((r) => r.wordIndex));
+    for (const r of [...a.racks, ...b.racks]) seen.add(r.secretWord);
+  }
+  const together = createGameState({ players, histories: [ana, bruno, undefined] });
+  for (const r of together.racks) assert(!seen.has(r.secretWord), `${r.secretWord} já foi vista por alguém`);
+  assert.strictEqual(createGameState({ players, histories: ['lixo', null, 'z'.repeat(252), 7] }).colorBand, 'azul');
+});
+
+test('room keeps each history, hides secrets from guests and skips words a guest already played', () => {
+  const manager = new RoomManager();
+  const played = remember('', Array.from({ length: 168 }, (_, i) => i * 6)); // metade das azuis e das rosas
+  const { room } = manager.createOnlineRoom('s1', { playerName: 'Ana' });
+  manager.joinOnlineRoom('s2', { code: room.code, playerName: 'Bruno', played });
+  const dealtBefore = decode(played);
+  const seen = new Set();
+  for (let i = 0; i < 20; i++) {
+    assert.strictEqual((i ? manager.restartGame('s1') : manager.startGame('s1')).ok, true);
+    const guest = decode(manager.getSnapshotForPlayer(room, 'P2').played);
+    for (const r of room.game.racks) {
+      assert(!dealtBefore.has(r.wordIndex) && !seen.has(r.wordIndex), 'palavra repetida para alguém da mesa');
+      assert.strictEqual(guest.has(r.wordIndex), r.ownerId === 'P2', 'convidado só recebe a própria palavra');
+      seen.add(r.wordIndex);
+    }
+    room.game.phase = 'lost';
+    const end = decode(manager.getSnapshotForPlayer(room, 'P2').played);
+    for (const r of room.game.racks) assert(end.has(r.wordIndex), 'no fim, o convidado guarda todas');
+  }
+});
+
+test('starting or leaving a solo game ends the previous one', () => {
+  const manager = new RoomManager();
+  const first = manager.createLocalRoom('s1', { playerNames: ['Ana', '', ''], bots: [false, true, true] });
+  const second = manager.createLocalRoom('s1', { playerNames: ['Ana', '', ''], bots: [false, true, true], played: first.room.played.P1 });
+  assert.deepStrictEqual([...manager.rooms.keys()], [second.room.code]);
+  assert.strictEqual(decode(second.room.played.P1).size, 6);
+  manager.leaveRoom('s1');
+  assert.strictEqual(manager.rooms.size, 0);
+});
+
+test('a person can take a BOT color, never another person color', () => {
+  const m = new RoomManager();
+  const { room } = m.createOnlineRoom('s1', { playerName: 'Ana' });
+  m.joinOnlineRoom('s2', { code: room.code, playerName: 'Bruno' });
+  m.addBot('s1');
+  m.addBot('s1');
+  const colors = () => room.lobbyPlayers.map((p) => p.colorId);
+  const before = colors();
+  assert.strictEqual(m.selectLobbyColor('s1', before[1]).ok, false);
+  assert.deepStrictEqual(colors(), before);
+  assert.strictEqual(m.selectLobbyColor('s1', before[2]).ok, true);
+  assert.strictEqual(colors()[0], before[2]);
+  assert.ok(!before.includes(colors()[2]), 'o BOT vai para a próxima cor livre');
+  assert.strictEqual(new Set(colors()).size, 4);
+  m.addBot('s1');
+  m.addBot('s1');
+  const full = colors();
+  assert.strictEqual(m.selectLobbyColor('s2', full[5]).ok, true);
+  assert.strictEqual(colors()[1], full[5]);
+  assert.strictEqual(colors()[5], full[1], 'mesa cheia: troca de cor com o BOT');
+  assert.strictEqual(new Set(colors()).size, 6);
+});
+
 test('setup matrix for 2-6 players across difficulties', () => {
   // 2 players: 4 words (5, 8 / 6, 7), 5 slots, hand limit 5, lamps [6,4,2]
   const s2 = createGameState({
     players: [{ id: 'P1', name: 'Ana' }, { id: 'P2', name: 'Bruno' }],
     difficulty: 'facil',
-    colorBand: 'rosa',
     rng: makeDeterministicRng(1)
   });
   assert.strictEqual(s2.racks.length, 4);
@@ -106,7 +217,6 @@ test('Varredura counts only unrevealed occurrences, handles failure +1 & slot di
       { id: 'P3', name: 'Carla', specialistId: 'validador' }
     ],
     difficulty: 'medio',
-    colorBand: 'azul',
     specialistMode: 'manual',
     rng: makeDeterministicRng(7)
   });
@@ -355,6 +465,48 @@ test('BOT anuncia a ação antes de fazer e faz exatamente a anunciada', () => {
   assert.ok(checked > 100);
 });
 
+test('BOT joga igual quando a palavra secreta é trocada por outra: ele não sabe a resposta', () => {
+  const { botStep } = require('../server/bot');
+  let compared = 0;
+  let tunes = 0;
+  let wrong = 0;
+  for (let seed = 1; seed <= 25; seed++) {
+    const rng = makeDeterministicRng(seed);
+    const state = createGameState({ players: ['P1', 'P2', 'P3', 'P4'].map((id) => ({ id, name: id })), rng });
+    state.startedAt = seed * 1000;
+    const ids = state.players.map((p) => p.id);
+    for (let k = 0; k < 1200 && state.phase !== 'won' && state.phase !== 'lost'; k++) {
+      if (state.phase === 'playing' && !state.pendingAction && !state.botPlan && !state.botIntent) {
+        const active = state.players[state.activePlayerIndex].id;
+        const play = (fake) => {
+          const s = JSON.parse(JSON.stringify(state));
+          if (fake) {
+            for (const r of s.racks) {
+              if (r.ownerId === active || r.decoded) continue;
+              r.secretWord = [...r.secretWord].map((c, i) => (r.slots[i].type === 'letter' ? c : 'X')).join('');
+              if (!r.hintRevealed) r.theme = 'OUTRA DICA';
+            }
+          }
+          const same = makeDeterministicRng(seed * 5000 + k);
+          botStep(s, ids, 'normal', same); // anuncia
+          const res = botStep(s, ids, 'normal', same); // age
+          const tune = res.events.find((e) => e.type === 'tune_success' || (e.type === 'action_failed' && e.action === 'sintonizar'));
+          return JSON.stringify([s.botIntent, tune && [tune.rackId, tune.letter, [...(tune.hits || []), ...(tune.misses || [])].sort()], state.players.find((p) => p.id === active).hand.map((c) => c.id).filter((id) => !s.players.find((p) => p.id === active).hand.some((c) => c.id === id)), tune ? '' : s.lastAction.text]);
+        };
+        assert.strictEqual(play(true), play(false));
+        compared++;
+      }
+      for (const e of botStep(state, ids, 'normal', rng).events) {
+        if (e.type === 'tune_success') tunes++;
+        if (e.type === 'action_failed' && e.action === 'sintonizar') wrong++;
+      }
+    }
+  }
+  assert.ok(compared > 300);
+  const rate = tunes / (tunes + wrong);
+  assert.ok(rate > 0.55 && rate < 0.8, 'acerto do Sintonizar no nível Normal: ' + rate);
+});
+
 test('BOTs terminam partidas inteiras usando só o que um jogador veria', () => {
   const { botStep } = require('../server/bot');
   for (let seed = 1; seed <= 30; seed++) {
@@ -576,6 +728,31 @@ test('Pass turn only when there is no possible move', () => {
   assert.strictEqual(getClientState(state, 'P2').canPass, false);
   assert.strictEqual(actionPassar(state, 'P1').ok, true);
   assert.strictEqual(state.activePlayerIndex, 1);
+});
+
+test('Word stats for the end-of-game rating are recorded and hidden until the end', () => {
+  const state = createGameState({
+    players: [{ id: 'P1', name: 'A' }, { id: 'P2', name: 'B' }, { id: 'P3', name: 'C' }],
+    difficulty: 'facil',
+    rng: makeDeterministicRng(8)
+  });
+  finishSetup(state);
+  const rack = state.racks[1];
+  assert.strictEqual(actionDecodificar(state, 'P1', { targetRackId: rack.id, guess: 'Z'.repeat(rack.length) }).ok, true);
+  assert.strictEqual(rack.stats.wrongGuesses, 1);
+  assert.ok(getClientState(state, 'P3').racks.every((r) => r.stats === null));
+
+  state.pendingAction = null;
+  state.pendingHintQueue = [];
+  state.activePlayerIndex = 0;
+  const turn = state.turnNumber;
+  assert.strictEqual(actionDecodificar(state, 'P1', { targetRackId: rack.id, guess: rack.secretWord }).ok, true);
+  assert.strictEqual(rack.stats.decodedBy, 'P1');
+  assert.strictEqual(rack.stats.decodedTurn, turn);
+  assert.strictEqual(rack.stats.lettersOpen, 1); // só a letra inicial, não a palavra já aberta
+
+  state.phase = 'lost';
+  assert.strictEqual(getClientState(state, 'P3').racks[1].stats.wrongGuesses, 1);
 });
 
 console.log(`\nSummary: ${passed} test(s) passed.`);

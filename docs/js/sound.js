@@ -99,8 +99,17 @@ export function playSfx(eventName) {
     case 'victory':
       [523, 659, 784, 1046].forEach((f, i) => tone(f, 0.32, 'triangle', 0.09, i * 0.11));
       break;
-    case 'defeat':
-      [300, 260, 210, 140].forEach((f, i) => tone(f, 0.32, 'sawtooth', 0.07, i * 0.16));
+    // derrota: um bipe por casa perdida, o apito do sinal reto e a TV desligando
+    case 'signal_drop':
+      tone(330, 0.16, 'square', 0.04);
+      tone(247, 0.2, 'square', 0.04, 0.12);
+      break;
+    case 'signal_dead':
+      tone(196, 1.9, 'triangle', 0.09);
+      tone(98, 1.9, 'sawtooth', 0.035);
+      break;
+    case 'power_off':
+      [1400, 900, 500, 240, 110].forEach((f, i) => tone(f, 0.09, 'sine', 0.05, i * 0.05));
       break;
     case 'click':
       tone(680, 0.05, 'sine', 0.04);

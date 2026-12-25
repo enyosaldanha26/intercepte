@@ -10,10 +10,12 @@ const VOWELS = ['A', 'E', 'I', 'O', 'U'];
 // decodeAt: certeza mínima para arriscar · minShown: fração de letras já abertas · tuneAt: certeza para Sintonizar
 // slip: chance de escolher a 2ª melhor jogada (erro "humano") · recall: fração do vocabulário que o BOT lembra
 // attention: fração das pistas de cubos que o BOT realmente cruza de cabeça, como uma pessoa
+// insight: a partir de que fração de letras abertas ele começa a "enxergar" a palavra ao Sintonizar [começa, sempre];
+// antes disso palpita só pela posição em que a letra costuma aparecer
 const LEVELS = {
-  iniciante: { decodeAt: 0.9, minShown: 0.75, tuneAt: 0.4, slip: 0.4, recall: 0.55, attention: 0.35 },
-  normal: { decodeAt: 0.8, minShown: 0.7, tuneAt: 0.4, slip: 0.3, recall: 0.65, attention: 0.45 },
-  experiente: { decodeAt: 0.7, minShown: 0.55, tuneAt: 0.4, slip: 0.12, recall: 0.85, attention: 0.7 }
+  iniciante: { decodeAt: 0.9, minShown: 0.75, tuneAt: 0.4, slip: 0.4, recall: 0.55, attention: 0.35, insight: [0.25, 0.9] },
+  normal: { decodeAt: 0.8, minShown: 0.7, tuneAt: 0.4, slip: 0.3, recall: 0.65, attention: 0.45, insight: [0.15, 0.8] },
+  experiente: { decodeAt: 0.7, minShown: 0.55, tuneAt: 0.4, slip: 0.12, recall: 0.85, attention: 0.7, insight: [0.15, 0.7] }
 };
 
 const clean = (w) => String(w).normalize('NFD').replace(/[^a-zA-Z]/g, '').toUpperCase();
@@ -29,12 +31,23 @@ function learn(word, theme) {
 for (const card of wordsData) for (const band of ['azul', 'amarela', 'rosa']) learn(card[band], card.theme);
 for (const [theme, list] of Object.entries(lexicon)) for (const w of list.split(' ')) learn(w, theme);
 
-// O que cada BOT "não lembrou" nesta partida (fixo durante o jogo)
-function remembers(seed, word, recall) {
-  let h = 2166136261;
-  for (const ch of seed + word) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
-  return ((h >>> 0) % 1000) / 1000 < recall;
+// Em que casas cada letra costuma cair, por tamanho de palavra: a noção geral de português de qualquer pessoa
+const HABIT = {};
+for (const word of VOCABULARY.keys()) {
+  const table = (HABIT[word.length] = HABIT[word.length] || Array.from({ length: word.length }, () => ({})));
+  [...word].forEach((c, i) => { table[i][c] = (table[i][c] || 0) + 1; });
 }
+
+// Número fixo de 0 a 1 para cada coisa, durante a partida inteira
+function chance(text) {
+  let h = 2166136261;
+  for (const ch of text) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
+  h = Math.imul(h ^ (h >>> 15), 2246822507);
+  return ((h ^ (h >>> 13)) >>> 0) / 4294967296;
+}
+
+// O que cada BOT "não lembrou" nesta partida (fixo durante o jogo)
+const remembers = (seed, word, recall) => chance(seed + word) < recall;
 
 // Tudo o que a mesa já sabe sobre um suporte -> palavras que ainda cabem
 function candidatesFor(view, rack, seed, level) {
@@ -94,9 +107,9 @@ function analyse(view, botId, seed, level) {
     });
 }
 
-function tuneOptions(view, table) {
+function tuneOptions(view, table, seed, level) {
   const options = [];
-  for (const { rack, words } of table) {
+  for (const { rack, words, shown } of table) {
     for (const slot of view.scanSlots) {
       if (!slot || !(slot.cubes[rack.id] > 0)) continue;
       const open = [];
@@ -105,9 +118,13 @@ function tuneOptions(view, table) {
         if (rack.slots[i].type === 'marker' && VOWELS.includes(slot.letter) !== (rack.slots[i].marker === 'VOGAL')) continue;
         open.push(i);
       }
+      // quanto mais letras abertas (e com a dica), maior a chance de ter uma palavra em mente
+      const [from, to] = level.insight;
+      const sees = words.length > 0 && chance(`${seed}${rack.id}?${slot.letter}`) < (shown - from) / (to - from);
+      const habit = open.map((pos) => (1 + (HABIT[rack.length][pos][slot.letter] || 0)) * (0.6 + 0.8 * chance(`${seed}${rack.id}${slot.letter}${pos}`)));
+      const total = habit.reduce((a, b) => a + b, 0);
       for (const pos of open) {
-        // sem palavra em mente, o palpite é só "quantos cubos / quantas casas abertas"
-        const p = words.length ? share(words, (w) => w[pos] === slot.letter) : slot.cubes[rack.id] / open.length;
+        const p = sees ? share(words, (w) => w[pos] === slot.letter) : (slot.cubes[rack.id] * habit[open.indexOf(pos)]) / total;
         options.push({ rackId: rack.id, letter: slot.letter, pos, p: Math.min(1, p) });
       }
     }
@@ -209,7 +226,7 @@ function playTurn(state, player, level, rng) {
   if (sure) return { decode: { rackId: sure.rack.id, word: sure.best } };
 
   // 2. Sintonizar, quando a chance compensa
-  const tunes = tuneOptions(view, table);
+  const tunes = tuneOptions(view, table, seed, level);
   const best = pick(tunes, level, rng);
   if (best && best.p >= level.tuneAt) {
     const res = engine.actionSintonizar(state, player.id, { targetRackId: best.rackId, letter: best.letter, positions: [best.pos] });

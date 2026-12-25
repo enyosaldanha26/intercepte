@@ -38,8 +38,12 @@ O servidor exibirá no terminal:
 npm.cmd test
 ```
 
-- `tests/engine.test.js` — valida as 34 cartas (102 palavras), setups de 2 a 6 jogadores, todas as ações, todos os 8 especialistas e sanitização de privacidade.
+- `tests/engine.test.js` — valida as 336 cartas (1008 palavras), o sorteio sem repetição, setups de 2 a 6 jogadores, todas as ações, todos os 8 especialistas e sanitização de privacidade.
 - `tests/socket.test.js` — valida criação de sala, entrada de jogadores, ações em tempo real via Socket.IO e privacidade entre clientes conectados.
+
+## Avaliação das palavras
+
+No fim da partida, cada jogador pode avaliar as palavras e dicas. As respostas vão para uma planilha Google: veja `planilha/COMO LIGAR.md`. Sem endereço em `public/js/config.js`, a avaliação não aparece.
 
 ## Como Hospedar Grátis (Render / Railway)
 

@@ -18,6 +18,8 @@ import {
 import { isMuted, toggleMute, playSfx } from './sound.js';
 import { playTuneAnimation, playSignalLost, playVictory, cancelEffects } from './effects.js';
 
+import { mountFeedback, closeFeedback } from './feedback.js';
+
 const STORAGE_KEY = 'intercepte_session_v2';
 
 const socket = io();
@@ -118,6 +120,7 @@ function closeZoom() {
 }
 
 function leaveRoom(done) {
+  closeFeedback();
   leftCode = rawSnapshot?.code || null;
   socket.emit('room:leave', {}, () => {
     saveSession(null);
@@ -397,6 +400,23 @@ function saveSession(data) {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
 }
 
+// Palavras que esta pessoa já jogou: vai junto ao criar ou entrar numa sala, e o sorteio pula todas elas
+const PLAYED_KEY = 'intercepte_played';
+const BAND_KEY = 'intercepte_band';
+const playedWords = () => localStorage.getItem(PLAYED_KEY) || '';
+
+// A faixa de cor é do jogo, não do jogador: azul até acabar, depois amarela, depois rosa
+function showBand(band) {
+  for (const id of ['online-band', 'local-band', 'lobby-band']) $(id).value = band;
+}
+
+function savePlayed(snapshot) {
+  if (!snapshot.played) return;
+  localStorage.setItem(PLAYED_KEY, snapshot.played);
+  localStorage.setItem(BAND_KEY, snapshot.game.colorBand);
+  showBand(snapshot.game.colorBand);
+}
+
 function loadSession() {
   try {
     return JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
@@ -533,6 +553,8 @@ function setupHomeUI() {
     });
   });
 
+  showBand(localStorage.getItem(BAND_KEY) || 'azul');
+
   // Restore last player name
   const lastName = localStorage.getItem('intercepte_player_name');
   if (lastName) $('online-name').value = lastName;
@@ -546,7 +568,7 @@ function setupHomeUI() {
       {
         playerName,
         difficulty: $('online-diff').value,
-        colorBand: $('online-band').value
+        played: playedWords()
       },
       (res) => {
         if (!res?.ok) return showToast(res?.error || 'Erro ao criar sala.', 'error');
@@ -562,7 +584,7 @@ function setupHomeUI() {
     if (!code) return showToast('Digite o código da sala.', 'warn');
     const playerName = $('online-name').value.trim() || 'Agente';
     localStorage.setItem('intercepte_player_name', playerName);
-    socket.emit('room:join', { code, playerName }, (res) => {
+    socket.emit('room:join', { code, playerName, played: playedWords() }, (res) => {
       if (!res?.ok) return showToast(res?.error || 'Erro ao entrar na sala.', 'error');
       saveSession({ code: res.code, playerId: res.playerId, sessionToken: res.sessionToken, mode: 'online' });
       showToast(`Conectado à sala ${res.code}!`);
@@ -619,7 +641,7 @@ function setupHomeUI() {
         bots: [false, ...Array(count - 1).fill(true)],
         botLevel: $('local-bot-level').value,
         difficulty: $('local-diff').value,
-        colorBand: $('local-band').value,
+        played: playedWords(),
         specialistMode: spec ? 'manual' : 'aleatorio',
         specialistIds: spec ? [spec] : [],
         colorIds: [color, ...others.slice(0, count - 1)]
@@ -669,7 +691,6 @@ function setupLobbyUI() {
       'lobby:settings',
       {
         difficulty: $('lobby-diff').value,
-        colorBand: $('lobby-band').value,
         specialistMode: $('lobby-spec-mode').value,
         botLevel: $('lobby-bot-level').value
       },
@@ -679,7 +700,6 @@ function setupLobbyUI() {
     );
   };
   $('lobby-diff').addEventListener('change', pushSettings);
-  $('lobby-band').addEventListener('change', pushSettings);
   $('lobby-spec-mode').addEventListener('change', pushSettings);
   $('lobby-bot-level').addEventListener('change', pushSettings);
   const botAction = (event, data) => socket.emit(event, data, (res) => {
@@ -786,6 +806,8 @@ function setupGameUI() {
 socket.on('room:state', (payload) => {
   if (payload.code === leftCode) return;
   rawSnapshot = payload;
+  savePlayed(payload);
+  if (!['won', 'lost'].includes(payload.game?.phase)) closeFeedback();
   if (payload.mode === 'local' && payload.localViews && !payload.localViews[localViewerId]) {
     localViewerId = 'P1';
   }
@@ -904,14 +926,12 @@ function renderLobby(snap) {
   $('btn-add-bot').disabled = snap.lobbyPlayers.length >= 6;
   $('lobby-bot-level').value = snap.settings.botLevel || 'normal';
   $('lobby-diff').value = snap.settings.difficulty;
-  $('lobby-band').value = snap.settings.colorBand;
   $('lobby-spec-mode').value = snap.settings.specialistMode;
   $('lobby-diff').disabled = !isHost;
-  $('lobby-band').disabled = !isHost;
   $('lobby-spec-mode').disabled = !isHost;
 
   const mine = snap.lobbyPlayers.find((p) => p.id === snap.youId);
-  const takenColors = snap.lobbyPlayers.filter((p) => p.id !== snap.youId).map((p) => p.colorId);
+  const takenColors = snap.lobbyPlayers.filter((p) => p.id !== snap.youId && !p.bot).map((p) => p.colorId); // a cor de um BOT pode ser tomada
   $('lobby-my-color').replaceChildren(colorPicker(mine?.colorId, takenColors, (colorId) => {
     socket.emit('lobby:color', { colorId }, (res) => {
       if (!res?.ok && res?.error) showToast(res.error, 'error');
@@ -1305,7 +1325,8 @@ function renderGame(snap) {
         isLocal,
         onRestart: () => socket.emit('game:restart', {}, (r) => !r?.ok && showToast(r?.error, 'error')),
         onReturnLobby: () => socket.emit('game:return_lobby'),
-        onHome: () => leaveRoom()
+        onHome: () => leaveRoom(),
+        onReady: (box) => mountFeedback(box, snap)
       });
       if (game.phase === 'won') {
         playSfx('victory');
@@ -1319,7 +1340,6 @@ function renderGame(snap) {
           if (getActiveSnapshot()?.game?.endedAt === game.endedAt) openEndgame();
         });
       } else {
-        playSfx('defeat');
         closeZoomSilently();
         playSignalLost(() => {
           if (getActiveSnapshot()?.game?.endedAt === game.endedAt) openEndgame();
