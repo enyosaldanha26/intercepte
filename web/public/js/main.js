@@ -776,9 +776,10 @@ function setupGameUI() {
   });
 
   // Collapse side drawer by default on narrow mobile screens
-  if (window.innerWidth <= 980) {
-    $('side-drawer').classList.add('collapsed');
-  }
+  const narrow = window.matchMedia('(max-width: 980px)');
+  const fitDrawer = () => narrow.matches && $('side-drawer').classList.add('collapsed');
+  fitDrawer();
+  narrow.addEventListener('change', fitDrawer);
 }
 
 // --- Socket Updates ---
@@ -891,9 +892,9 @@ function renderLobby(snap) {
       </div>
       <div class="lobby-player-badges">
         ${snap.settings.specialistMode === 'manual' && spec ? `<span class="pill pill-sm">${spec.name}</span>` : ''}
-        ${p.id === snap.hostId ? `<span class="pill pill-sm" style="color:#fde68a;">Anfitrião</span>` : ''}
+        ${p.id === snap.hostId ? `<span class="pill pill-sm">Anfitrião</span>` : ''}
         ${p.bot && isHost ? `<button type="button" class="btn btn-ghost btn-xs" data-remove-bot="${p.id}">✕ Remover</button>` : ''}
-        ${!p.connected ? `<span class="pill pill-sm" style="color:#fecaca;">Offline</span>` : ''}
+        ${!p.connected ? `<span class="pill pill-sm">Offline</span>` : ''}
       </div>
     `;
     list.appendChild(li);
@@ -1352,7 +1353,7 @@ function renderActionBar(game, me, viewerId, isMyTurn) {
   const targets = game.racks.filter((r) => r.ownerId !== viewerId && !r.decoded);
   const canTune = targets.some((r) => game.scanSlots.some((s) => s && s.cubes?.[r.id] > 0));
   const actions = [
-    { id: 'varredura', label: '🔍 Varredura', enabled: (me?.hand?.length || 0) > 0, off: 'Sem cartas na mão', area: '.hand-panel',
+    { id: 'varredura', label: '📡 Varredura', enabled: (me?.hand?.length || 0) > 0, off: 'Sem cartas na mão', area: '.hand-panel',
       hint: 'Escolha uma carta da sua mão e depois um espaço no tabuleiro.' },
     { id: 'sintonizar', label: '🎯 Sintonizar', enabled: canTune, off: 'Nenhum colega tem cubos na Varredura', area: '.board-wrapper',
       hint: 'Toque numa letra do tabuleiro ou escolha direto um colega.' },
@@ -1367,7 +1368,7 @@ function renderActionBar(game, me, viewerId, isMyTurn) {
 
   for (const a of actions) {
     const b = document.createElement('button');
-    b.className = 'action-btn' + (uiState.actionMode === a.id ? ' active' : '');
+    b.className = `action-btn act-${a.id}` + (uiState.actionMode === a.id ? ' active' : '');
     b.textContent = a.label;
     b.disabled = !a.enabled;
     b.title = a.enabled ? a.hint : a.off;
@@ -1637,8 +1638,8 @@ function announcePhase(snap, game) {
   if (key === lastPhaseKey) return;
   const fromSetup = lastPhaseKey === `${snap.code}:setup_reveal`;
   lastPhaseKey = key;
-  if (game.phase === 'setup_reveal') showSplash('Preparação', 'Cada jogador deve revelar uma letra da sua palavra', '#f59e0b', 3400);
-  else if (game.phase === 'playing' && fromSetup) showSplash('Início da Partida', 'Boa sorte, agentes!', '#34d399', 2400);
+  if (game.phase === 'setup_reveal') showSplash('Preparação', 'Cada jogador deve revelar uma letra da sua palavra', '#ffc25a', 3400);
+  else if (game.phase === 'playing' && fromSetup) showSplash('Início da Partida', 'Boa sorte, agentes!', '#cdf0cf', 2400);
 }
 
 function showSplash(title, text, color, ms) {

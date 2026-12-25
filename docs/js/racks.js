@@ -224,11 +224,11 @@ export function renderOpponents(container, game, viewerId, meta, uiState, callba
     header.appendChild(titleGroup);
 
     if (spec) {
-      const chip = document.createElement('span');
+      const chip = document.createElement('button');
       chip.className = 'rack-spec-chip' + (owner.specialistUsed ? ' used' : '');
-      chip.title = 'Clique para ver carta de especialista';
-      chip.textContent = spec.permanent ? `♾ ${spec.name}` : spec.name;
-      chip.addEventListener('click', () => callbacks.onZoomSpecialist(spec.id));
+      chip.type = 'button'; chip.title = 'Clique para ver a carta do especialista';
+      chip.textContent = `🃏 ${spec.name}`;
+      chip.addEventListener('click', (e) => { e.stopPropagation(); callbacks.onZoomSpecialist(spec.id); });
       header.appendChild(chip);
     }
     card.appendChild(header);

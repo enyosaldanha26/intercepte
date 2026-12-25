@@ -6,8 +6,9 @@
   <title>INTERCEPTE v2.0 — Central de Inteligência</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Martian+Mono:wght@500..800&family=Roboto+Condensed:ital,wght@0,400..800;1,700..800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="css/styles.css" />
+  <link rel="stylesheet" href="css/theme.css" />
 </head>
 <body>
   <div id="app">
@@ -18,26 +19,31 @@
     <section id="screen-home" class="screen screen-home">
       <div class="radar-bg" aria-hidden="true"></div>
       <div class="home-shell">
-        <header class="brand-header">
-          <div class="brand-badge">CONFIDENCIAL • v2.0</div>
-          <h1 class="brand-title">INTERCEPTE</h1>
-          <p class="brand-subtitle">
-            Operação cooperativa de decodificação tática · 2 a 6 agentes · 100% em tempo real
-          </p>
+        <div class="console home-console">
+        <header class="home-monitor">
+          <div class="crt"><div class="crt-screen">
+            <div class="crt-top" aria-hidden="true"><span>TRANSMISSÃO INTERCEPTADA</span><span>CANAL 06</span></div>
+            <h1 class="brand-title">INTERCEPTE</h1>
+            <p class="brand-subtitle">Decifre e não perca o sinal</p>
+            <div class="crt-word" aria-hidden="true"><b>C</b><b class="falta"><i>_</i></b><b>D</b><b>I</b><b>G</b><b>O</b></div>
+            <div class="crt-trilha" aria-hidden="true"><i>8</i><i>7</i><i class="aqui">6</i><i>5</i><i>4</i><i>3</i><i class="risco">2</i><i class="risco">1</i></div>
+            <svg class="crt-onda" viewBox="0 0 300 34" preserveAspectRatio="none" aria-hidden="true"><path d="M0 17h18l5-12 7 24 7-20 6 12 5-4h22l6-13 7 25 7-18 5 8 5-2h30l5-9 6 16 6-11 5 4h28l4-6 5 11 5-8 4 3h32l3-3 4 6 4-4 3 1h43"/></svg>
+          </div></div>
+          <div class="morse" aria-hidden="true"><i></i><i></i><i class="t"></i><i></i><i class="t"></i><i></i><i></i><i class="t"></i><i></i><i class="t"></i><i class="t"></i><i></i><i></i><i class="t"></i><i></i><i class="led"></i></div>
         </header>
 
         <div class="dossier-card">
           <div class="tab-bar" role="tablist">
-            <button class="tab-btn active" data-tab="local" role="tab" aria-selected="true">
-              🤖 Jogar com Bot (Offline)
-            </button>
-            <button class="tab-btn" data-tab="online" role="tab" aria-selected="false">
+            <button class="tab-btn active" data-tab="online" role="tab" aria-selected="true">
               🌐 Jogar Online
+            </button>
+            <button class="tab-btn" data-tab="local" role="tab" aria-selected="false">
+              🤖 Jogar com Bot (Offline)
             </button>
           </div>
 
           <!-- ONLINE TAB -->
-          <div id="tab-online" class="tab-panel">
+          <div id="tab-online" class="tab-panel active">
             <div class="form-group">
               <label for="online-name">Codinome do Agente</label>
               <input id="online-name" type="text" maxlength="20" placeholder="Ex.: Ana, Agente Falcão..." autocomplete="off" />
@@ -85,7 +91,7 @@
           </div>
 
           <!-- LOCAL TAB -->
-          <div id="tab-local" class="tab-panel active">
+          <div id="tab-local" class="tab-panel">
             <p class="local-hint">
               Você joga com BOTs como companheiros de equipe.
             </p>
@@ -136,9 +142,11 @@
           </div>
         </div>
 
+        </div>
+
         <footer class="home-footer">
           <button id="btn-home-help" class="btn btn-ghost btn-sm">📖 Ver Regras &amp; Carta de Ajuda</button>
-          <span class="footer-credit">Game Designer: Ênyo Saldanha · INTERCEPTE v2.0</span>
+          <span class="footer-credit">2 a 6 agentes · Um jogo de Ênyo Saldanha · v2.0</span>
         </footer>
       </div>
     </section>
@@ -147,7 +155,7 @@
     <section id="screen-lobby" class="screen screen-lobby hidden">
       <div class="radar-bg" aria-hidden="true"></div>
       <div class="lobby-shell">
-        <div class="dossier-card">
+        <div class="dossier-card console">
           <div class="lobby-header">
             <div>
               <div class="brand-badge">SALA DE BRIEFING</div>
@@ -380,6 +388,7 @@
   <script src="js/peerjs.min.js"></script>
   <script src="js/engine.js"></script>
   <script src="js/p2p.js"></script>
+  <script type="module" src="js/icons.js"></script>
   <script type="module" src="js/main.js"></script>
 </body>
 </html>

@@ -160,7 +160,7 @@ export function playVictory(words, done) {
     });
   });
 
-  const colors = [...new Set(words.map((w) => w.color)), '#34d399', '#f8fafc', '#fbbf24'];
+  const colors = [...new Set(words.map((w) => w.color)), '#cdf0cf', '#efebe1', '#ffc25a'];
   for (let i = 0; i < 140; i++) {
     const piece = document.createElement('i');
     piece.className = 'win-confetti';

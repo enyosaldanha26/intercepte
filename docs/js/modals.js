@@ -28,7 +28,7 @@ export function showHelpModal() {
     </div>
     <div class="modal-body">
       <img src="assets/help-card.webp" alt="Carta de Ajuda Intercepte" class="help-image" />
-      <div style="font-size:0.86rem; line-height:1.5; color:#d1fae5;">
+      <div style="font-size:0.86rem; line-height:1.5;">
         <p><strong>Objetivo:</strong> Decifrar todas as palavras secretas antes que o Marcador de Sinal alcance <em>Sinal Perdido</em> (espaço 0).</p>
         <p><strong>Preparação:</strong> cada palavra secreta tem um tamanho diferente. Cada agente revela 1 letra da própria palavra, nunca a da 1ª posição.</p>
         <p><strong>3 Ações do Turno</strong> (só passe a vez se não houver nenhuma jogada possível):</p>
@@ -56,7 +56,7 @@ export function showSpecialistZoomModal(spec) {
     </div>
     <div class="modal-body" style="text-align:center;">
       <img src="${spec.image}" alt="${spec.name}" class="spec-zoom-img" />
-      <p style="font-size:0.9rem; color:#d1fae5; margin:0;">${spec.description}</p>
+      <p style="font-size:0.9rem; margin:0;">${spec.description}</p>
     </div>
     <div class="modal-footer">
       <button class="btn btn-primary" data-close>Fechar</button>
@@ -504,18 +504,18 @@ export function showEndgameModal(game, { isHost, isLocal, onRestart, onReturnLob
       (r) => `
       <div class="endgame-word-card">
         <div class="muted" style="font-size:0.74rem;">${r.label}</div>
-        <div class="mono" style="font-size:1.1rem; font-weight:800; color:${won ? '#4ade80' : '#fca5a5'}; margin:4px 0;">${r.secretWord || '—'}</div>
-        <div style="font-size:0.75rem; color:#fde68a;">${r.theme || ''}</div>
+        <div class="mono" style="font-size:1.1rem; font-weight:800; color:${won ? 'var(--green)' : 'var(--red)'}; margin:4px 0;">${r.secretWord || '—'}</div>
+        <div style="font-size:0.75rem; color:var(--amber-soft);">${r.theme || ''}</div>
       </div>`
     )
     .join('');
 
   const box = openModal(`
     <div class="endgame-banner">
-      <div class="brand-badge" style="color:${won ? '#4ade80' : '#f87171'}; border-color:${won ? 'rgba(74,222,128,0.5)' : 'rgba(248,113,113,0.5)'};">
+      <div class="brand-badge" style="color:${won ? 'var(--green)' : 'var(--red)'}; border-color:${won ? 'var(--green)' : 'var(--red)'};">
         ${won ? 'TRANSMISSÃO INTERCEPTADA' : 'SINAL PERDIDO'}
       </div>
-      <h2 style="color:${won ? '#4ade80' : '#f87171'};">${won ? '🏆 Vitória da Equipe!' : '📡 Missão Falhou'}</h2>
+      <h2 style="color:${won ? 'var(--green)' : 'var(--red)'};">${won ? '🏆 Vitória da Equipe!' : '📡 Missão Falhou'}</h2>
       <p class="muted" style="margin:0 0 12px;">
         ${won ? `Todas as palavras foram decifradas em ${game.turnNumber} turnos (Sinal restante: ${game.signal}/${game.signalCeiling}).` : `O sinal colapsou no turno ${game.turnNumber}. Veja as palavras secretas da missão:`}
       </p>
