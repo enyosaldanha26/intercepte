@@ -1904,14 +1904,15 @@ const lexicon = require('./data/lexicon');
 const VOWELS = ['A', 'E', 'I', 'O', 'U'];
 
 // decodeAt: certeza mínima para arriscar · minShown: fração de letras já abertas · tuneAt: certeza para Sintonizar
+// clues: quantas pistas do colega precisam estar na mesa antes de Sintonizar (letras abertas, cartas da Varredura, erros e dica)
 // slip: chance de escolher a 2ª melhor jogada (erro "humano") · recall: fração do vocabulário que o BOT lembra
 // attention: fração das pistas de cubos que o BOT realmente cruza de cabeça, como uma pessoa
 // insight: a partir de que fração de letras abertas ele começa a "enxergar" a palavra ao Sintonizar [começa, sempre];
 // antes disso palpita só pela posição em que a letra costuma aparecer
 const LEVELS = {
-  iniciante: { decodeAt: 0.9, minShown: 0.75, tuneAt: 0.4, slip: 0.4, recall: 0.55, attention: 0.35, insight: [0.25, 0.9] },
-  normal: { decodeAt: 0.8, minShown: 0.7, tuneAt: 0.4, slip: 0.3, recall: 0.65, attention: 0.45, insight: [0.15, 0.8] },
-  experiente: { decodeAt: 0.7, minShown: 0.55, tuneAt: 0.4, slip: 0.12, recall: 0.85, attention: 0.7, insight: [0.15, 0.7] }
+  iniciante: { decodeAt: 0.7, minShown: 0.6, tuneAt: 0.36, clues: 6, slip: 0.4, recall: 0.55, attention: 0.35, insight: [0.22, 0.88] },
+  normal: { decodeAt: 0.55, minShown: 0.55, tuneAt: 0.26, clues: 6, slip: 0.3, recall: 0.75, attention: 0.45, insight: [0.15, 0.82] },
+  experiente: { decodeAt: 0.55, minShown: 0.5, tuneAt: 0.26, clues: 6, slip: 0.12, recall: 0.9, attention: 0.7, insight: [0.18, 0.86] }
 };
 
 const clean = (w) => String(w).normalize('NFD').replace(/[^a-zA-Z]/g, '').toUpperCase();
@@ -2005,7 +2006,10 @@ function analyse(view, botId, seed, level) {
 
 function tuneOptions(view, table, seed, level) {
   const options = [];
+  const scanned = view.scanSlots.filter(Boolean).length;
   for (const { rack, words, shown } of table) {
+    const opened = rack.slots.slice(0, rack.length).filter((s) => s.type !== 'empty').length;
+    const ready = scanned + opened + rack.misses.length + (rack.hintRevealed ? 2 : 0) >= level.clues;
     for (const slot of view.scanSlots) {
       if (!slot || !(slot.cubes[rack.id] > 0)) continue;
       const open = [];
@@ -2021,7 +2025,7 @@ function tuneOptions(view, table, seed, level) {
       const total = habit.reduce((a, b) => a + b, 0);
       for (const pos of open) {
         const p = sees ? share(words, (w) => w[pos] === slot.letter) : (slot.cubes[rack.id] * habit[open.indexOf(pos)]) / total;
-        options.push({ rackId: rack.id, letter: slot.letter, pos, p: Math.min(1, p) });
+        options.push({ rackId: rack.id, letter: slot.letter, pos, p: Math.min(1, p), ready });
       }
     }
   }
@@ -2123,13 +2127,14 @@ function playTurn(state, player, level, rng) {
 
   // 2. Sintonizar, quando a chance compensa
   const tunes = tuneOptions(view, table, seed, level);
-  const best = pick(tunes, level, rng);
+  const safe = tunes.filter((t) => t.ready); // com pouca informação na mesa, o BOT prefere a Varredura
+  const best = pick(safe, level, rng);
   if (best && best.p >= level.tuneAt) {
     const res = engine.actionSintonizar(state, player.id, { targetRackId: best.rackId, letter: best.letter, positions: [best.pos] });
     if (res.ok) return { result: res };
   }
   if (best && me.specialistId === 'validador' && !me.specialistUsed) {
-    const second = tunes.find((t) => t.rackId === best.rackId && t.letter === best.letter && t.pos !== best.pos);
+    const second = safe.find((t) => t.rackId === best.rackId && t.letter === best.letter && t.pos !== best.pos);
     if (second && best.p + second.p >= level.tuneAt) {
       const res = engine.actionSintonizar(state, player.id, { targetRackId: best.rackId, letter: best.letter, positions: [best.pos, second.pos], useValidador: true });
       if (res.ok) return { result: res };
@@ -2140,7 +2145,7 @@ function playTurn(state, player, level, rng) {
   const plays = varreduraOptions(view, table, myRacks, hand);
   const chosen = pick(plays, level, rng);
   // com letra ruim na mão, um Sintonizar razoável vale mais
-  if (chosen && !(chosen.score < 0 && tunes[0] && tunes[0].p >= 0.34)) {
+  if (chosen && !(chosen.score < 0 && safe[0] && safe[0].p >= 0.34)) {
     const play = { cardId: chosen.cardId, slotIndex: chosen.slotIndex, chosenVowel: chosen.chosenVowel };
     if (me.specialistId === 'tecnico' && !me.specialistUsed && chosen.risk > 0.15) {
       const second = plays.find((p) => p.cardId !== chosen.cardId && !p.chosenVowel);

@@ -1473,6 +1473,10 @@ function renderHand(me, game, isMyTurn) {
     $('tecnico-status').textContent = `Técnico: ${uiState.tecnicoSelected.length}/2 cartas selecionadas`;
   }
 
+  // Varredura escolhida e nenhuma carta ainda: marca a mão como o próximo passo
+  const choosing = isMyTurn && uiState.actionMode === 'varredura' && !uiState.pendingSlotPick;
+  container.closest('.hand-panel').classList.toggle('choosing', choosing);
+
   for (const card of hand) {
     const btn = document.createElement('button');
     btn.className = 'hand-card';

@@ -2508,13 +2508,28 @@ select[id$='-band']:disabled { cursor: not-allowed; opacity: 0.75; }
 .scan-card-wrap { flex: none; width: 102%; height: 101.5%; border-radius: 0; box-shadow: none; clip-path: polygon(9.5% 0, 90.5% 0, 100% 6.2%, 100% 93.8%, 90.5% 100%, 9.5% 100%, 0 93.8%, 0 6.2%); }
 
 /* Pergunta da votação da dica */
-.vote-ask { margin: 0; font-size: 1.35rem; font-weight: 700; line-height: 1.25; color: var(--tinta); text-wrap: balance; }
+.vote-ask { margin: 0; font-size: 1.7rem; font-weight: 700; line-height: 1.25; color: var(--tinta); text-wrap: balance; }
 .scan-slot:not(.dimmed):has(.scan-card-wrap) { filter: drop-shadow(0 0 1px rgba(0, 0, 0, 0.8)) drop-shadow(0 5px 7px rgba(0, 0, 0, 0.5)); }
 
 /* Letra errada em casa marcada V ou C: selo escuro e marca um pouco acima, para as duas ficarem legíveis */
 .rack-slot-tile[data-marker] .slot-miss i { background: #11110f; }
 .rack-slot-tile[data-marker]:has(.slot-miss)::after { transform: translateY(-22%); }
 
+/* Próximo passo depois de escolher a ação: as cartas da mão ou os suportes dos colegas */
+.hand-panel.choosing .hand-card:not(.selected) { border-color: #ffc83d; box-shadow: 0 0 0 2px var(--tinta), 0 6px 12px rgba(0, 0, 0, 0.3); transform: translateY(-4px); }
+.hand-panel.choosing .hand-card:hover:not(:disabled) { transform: translateY(-8px); }
+.hand-panel.choosing .hand-header span:first-child { color: var(--tinta); }
+#opponents-grid .rack-card.choosing { outline: 3px solid #ffc83d; outline-offset: 2px; }
+
+/* Barra "Sua ação": contorno dourado (só aparece na vez do jogador) e 20% maior */
+.action-bar { border-color: #ffc83d; box-shadow: inset 0 2px 5px #000, 0 0 0 2px #0f0f0d, 0 8px 20px rgba(0, 0, 0, 0.5); }
+@media (min-width: 901px) and (min-height: 501px) {
+  .action-bar { flex-wrap: nowrap; gap: 12px; padding: 10px 18px; }
+  .action-bar-title { flex-shrink: 0; font-size: 0.86rem; color: #ffc83d; }
+  .action-btn { flex-shrink: 0; padding: 10px 22px; font-size: 1.2rem; white-space: nowrap; }
+  .action-bar-hint { flex: 0 1 auto; min-width: 0; font-size: 1.06rem; line-height: 1.15; text-align: left; text-wrap: balance; }
+  .board-wrapper, .opponents-section, .hand-panel { scroll-margin-top: 104px; }
+}
 </style>
   <style>
 /* Celular (até 720 px). Carregado por último: só ajusta tamanhos e ordem, nunca cores.
@@ -2593,9 +2608,9 @@ select[id$='-band']:disabled { cursor: not-allowed; opacity: 0.75; }
   .table-area { gap: 8px; padding: 6px 6px 24px; }
   .action-bar { order: 1; top: 0; width: 100%; gap: 6px; padding: 6px; }
   .action-bar-title { display: none; }
-  .action-btn { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 48px; padding: 5px 2px; font-size: clamp(0.72rem, 3.6vw, 0.92rem); line-height: 1.1; letter-spacing: 0; }
+  .action-btn { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 53px; padding: 5px 2px; font-size: clamp(0.78rem, 3.95vw, 1.01rem); line-height: 1.1; letter-spacing: 0; }
   .action-btn .ico { width: 1.35em; height: 1.35em; }
-  .action-bar-hint { flex: 1 0 100%; font-size: 0.82rem; line-height: 1.2; }
+  .action-bar-hint { flex: 1 0 100%; font-size: 0.89rem; line-height: 1.2; }
   .phase-banner:not(.hidden) ~ .game-workspace .action-bar-hint { display: none; } /* a faixa de cima já explica */
 
   .board-wrapper { order: 2; padding: 4px; }
@@ -2629,6 +2644,7 @@ select[id$='-band']:disabled { cursor: not-allowed; opacity: 0.75; }
   .hand-cards { flex-wrap: nowrap; gap: 6px; }
   .hand-card { flex: 0 1 66px; width: auto; min-width: 0; }
   .hand-card.selected { transform: translateY(-3px); }
+  .hand-panel.choosing .hand-card:not(.selected) { transform: none; }
   .dead-vowel-btn { left: 1px; right: 1px; bottom: 1px; min-height: 30px; padding: 2px 0; font-size: 0.66rem; }
   .specialist-panel { display: contents; }
   .spec-card-thumb { grid-column: 2; grid-row: 1; align-self: end; width: 62px; border-radius: 5px; }
@@ -2703,7 +2719,7 @@ select[id$='-band']:disabled { cursor: not-allowed; opacity: 0.75; }
   .choice-btn { min-height: 48px; padding: 8px 2px; }
   .vowel-grid, .pos-grid, .letter-grid { gap: 7px; }
   .vote-body { gap: 5px; }
-  .vote-ask { font-size: 1.2rem; }
+  .vote-ask { font-size: 1.45rem; }
   .vote-label { margin-top: 3px; font-size: 0.72rem; }
   .vote-word { flex-wrap: nowrap; width: 100%; gap: 3px; }
   .vote-word b { flex: 0 1 32px; min-width: 0; padding: 4px 0; font-size: 1.15rem; }
@@ -3187,10 +3203,10 @@ select[id$='-band']:disabled { cursor: not-allowed; opacity: 0.75; }
     </div>
   </div>
 
-  <script src="js/peerjs.min.js?v=f1e7733d"></script>
-  <script src="js/engine.js?v=f1e7733d"></script>
-  <script src="js/p2p.js?v=f1e7733d"></script>
-  <script type="module" src="js/icons.js?v=f1e7733d"></script>
-  <script type="module" src="js/main.js?v=f1e7733d"></script>
+  <script src="js/peerjs.min.js?v=8c7b9e2c"></script>
+  <script src="js/engine.js?v=8c7b9e2c"></script>
+  <script src="js/p2p.js?v=8c7b9e2c"></script>
+  <script type="module" src="js/icons.js?v=8c7b9e2c"></script>
+  <script type="module" src="js/main.js?v=8c7b9e2c"></script>
 </body>
 </html>

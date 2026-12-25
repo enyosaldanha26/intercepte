@@ -1,5 +1,5 @@
-import { renderBoard } from './board.js?v=f1e7733d';
-import { renderOpponents, renderMyRacks, renderZoom, renderRackSlots } from './racks.js?v=f1e7733d';
+import { renderBoard } from './board.js?v=8c7b9e2c';
+import { renderOpponents, renderMyRacks, renderZoom, renderRackSlots } from './racks.js?v=8c7b9e2c';
 import {
   closeModal,
   showHelpModal,
@@ -14,11 +14,11 @@ import {
   showSpecialistActivateModal,
   showPendingActionModal,
   showEndgameModal
-} from './modals.js?v=f1e7733d';
-import { isMuted, toggleMute, playSfx } from './sound.js?v=f1e7733d';
-import { playTuneAnimation, playSignalLost, playVictory, cancelEffects } from './effects.js?v=f1e7733d';
+} from './modals.js?v=8c7b9e2c';
+import { isMuted, toggleMute, playSfx } from './sound.js?v=8c7b9e2c';
+import { playTuneAnimation, playSignalLost, playVictory, cancelEffects } from './effects.js?v=8c7b9e2c';
 
-import { mountFeedback, closeFeedback } from './feedback.js?v=f1e7733d';
+import { mountFeedback, closeFeedback } from './feedback.js?v=8c7b9e2c';
 
 const STORAGE_KEY = 'intercepte_session_v2';
 
@@ -1472,6 +1472,10 @@ function renderHand(me, game, isMyTurn) {
   if (uiState.tecnicoMode) {
     $('tecnico-status').textContent = `Técnico: ${uiState.tecnicoSelected.length}/2 cartas selecionadas`;
   }
+
+  // Varredura escolhida e nenhuma carta ainda: marca a mão como o próximo passo
+  const choosing = isMyTurn && uiState.actionMode === 'varredura' && !uiState.pendingSlotPick;
+  container.closest('.hand-panel').classList.toggle('choosing', choosing);
 
   for (const card of hand) {
     const btn = document.createElement('button');

@@ -281,6 +281,7 @@ export function renderOpponents(container, game, viewerId, meta, uiState, callba
       }
     }
     if (decoding) {
+      card.classList.add('choosing');
       actions.appendChild(button('btn btn-amber btn-xs tune-this', '🔓 Decodificar este', () => callbacks.onOpenDecode(rack.id)));
     }
     card.appendChild(actions);
