@@ -1,8 +1,8 @@
 function getMiniImageSrc(slot) {
-  if (slot.type === 'letter') return `assets/mini/${slot.letter}.png`;
-  if (slot.type === 'delimiter') return 'assets/mini/preto.png';
+  if (slot.type === 'letter') return `assets/mini/${slot.letter}.webp`;
+  if (slot.type === 'delimiter') return 'assets/mini/preto.webp';
   if (slot.type === 'marker') {
-    return slot.marker === 'VOGAL' ? 'assets/mini/vogais.png' : 'assets/mini/consoante.png';
+    return slot.marker === 'VOGAL' ? 'assets/mini/vogais.webp' : 'assets/mini/consoante.webp';
   }
   return null;
 }
@@ -132,7 +132,7 @@ export function renderZoom(root, game, viewerId, meta, uiState, callbacks) {
   for (const item of letters) {
     const el = document.createElement(tune ? 'button' : 'div');
     el.className = 'zoom-card' + (tune?.letter === item.letter ? ' active' : '');
-    el.innerHTML = `<img src="assets/cards/${item.letter}.png?v=sonar" alt="${item.letter}" />
+    el.innerHTML = `<img src="assets/cards/${item.letter}.webp" alt="${item.letter}" />
       <span class="zoom-cube" style="background:${color.hex};color:${color.text}">${item.count}</span>`;
     if (tune) el.addEventListener('click', () => callbacks.onSelectTuneLetter(item.letter));
     cardsRow.appendChild(el);

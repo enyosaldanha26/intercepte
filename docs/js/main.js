@@ -1333,7 +1333,7 @@ function renderDiscard(cards) {
   list.innerHTML = cards.length
     ? cards.map((c) => {
         const name = c.isWildVowel ? 'Coringa de Vogal' : c.letter;
-        return `<img src="assets/cards/${c.isWildVowel ? 'WILD' : c.letter}.png?v=sonar" alt="${name}" title="${name}" />`;
+        return `<img src="assets/cards/${c.isWildVowel ? 'WILD' : c.letter}.webp" alt="${name}" title="${name}" />`;
       }).join('')
     : '<span class="muted">vazio</span>';
 }
@@ -1454,7 +1454,7 @@ function renderHand(me, game, isMyTurn) {
     if (isSelected) btn.classList.add('selected');
 
     btn.disabled = !isMyTurn;
-    const imgSrc = card.isWildVowel ? 'assets/cards/WILD.png?v=sonar' : `assets/cards/${card.letter}.png?v=sonar`;
+    const imgSrc = card.isWildVowel ? 'assets/cards/WILD.webp' : `assets/cards/${card.letter}.webp`;
     btn.innerHTML = `<img src="${imgSrc}" alt="${card.isWildVowel ? 'Coringa Vogal' : card.letter}" />`;
 
     btn.addEventListener('click', () => {

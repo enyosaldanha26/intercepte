@@ -2080,3 +2080,16 @@ body.signal-lost { overflow: hidden; }
 /* V e C do tamanho das outras letras */
 .rack-slot-tile[data-marker]::after, .opponents-grid .rack-slot-tile[data-marker]::after { font-size: 1.8rem; }
 .zoom-box .rack-slot-tile[data-marker]::after, .tune-box .rack-slot-tile[data-marker]::after { font-size: 3.2rem; }
+/* Baralho novo (monitor): cubos na bandeja e mini carta do Coringa dentro da tela */
+.scan-cubes-overlay { inset: 62.7% 5% 3.4% 5%; }
+.wild-mini-overlay { top: 22.5%; width: 34%; }
+
+/* Tabuleiro novo: posicoes medidas na arte */
+.scan-slot { top: 7.232%; height: 42.837%; width: 13.508%; }
+.token-signal { top: 72.81%; }
+.token-lamp { top: 60.22%; }
+.token-megaphone-block { left: 75.134%; top: 85.26%; }
+.token-band { left: 5.578%; }
+/* suportes: mostra a letra grande, sem a moldura das minis cortada na borda */
+.rack-slot-tile { overflow: hidden; }
+.rack-slot-tile img { transform: scale(1.15); transform-origin: 50% 38%; }

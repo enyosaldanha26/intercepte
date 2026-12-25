@@ -27,15 +27,15 @@ export function showHelpModal() {
       <button class="icon-btn" data-close>✕</button>
     </div>
     <div class="modal-body">
-      <img src="assets/help-card.png" alt="Carta de Ajuda Intercepte" class="help-image" />
+      <img src="assets/help-card.webp" alt="Carta de Ajuda Intercepte" class="help-image" />
       <div style="font-size:0.86rem; line-height:1.5; color:#d1fae5;">
         <p><strong>Objetivo:</strong> Decifrar todas as palavras secretas antes que o Marcador de Sinal alcance <em>Sinal Perdido</em> (espaço 0).</p>
-        <p><strong>Preparação:</strong> cada agente revela 1 letra da própria palavra, nunca a da 1ª posição.</p>
+        <p><strong>Preparação:</strong> cada palavra secreta tem um tamanho diferente. Cada agente revela 1 letra da própria palavra, nunca a da 1ª posição.</p>
         <p><strong>3 Ações do Turno</strong> (só passe a vez se não houver nenhuma jogada possível):</p>
         <ul style="margin:4px 0 8px 18px; padding:0;">
-          <li><strong>Varredura:</strong> Jogue 1 carta da mão em um slot livre (ou substitua uma se todos estiverem cheios). 0 cubos = <strong>perde 1</strong>. <em>Coringa ?VOGAL</em>: custo fixo, <strong>perde 1</strong> (perde mais 1 se falhar).</li>
-          <li><strong>Sintonizar:</strong> Escolha uma letra na Varredura com cubo do colega e aponte a posição exata no suporte dele. Erro = <strong>perde 1</strong>.</li>
-          <li><strong>Decodificar:</strong> Arrisque a palavra inteira de outro agente. Acerto = <strong>recupera 1</strong> (até o teto) e remove os cubos dele. Erro = <strong>perde 2</strong>.</li>
+          <li><strong>Varredura:</strong> Jogue 1 carta da mão em um slot livre (ou substitua uma se todos estiverem cheios). 0 cubos = <strong>avança 1 espaço</strong>. <em>Coringa ?VOGAL</em>: custo fixo, <strong>avança 1 espaço</strong> (avança mais 1 se falhar).</li>
+          <li><strong>Sintonizar:</strong> Escolha uma letra na Varredura com cubo do colega e aponte a posição exata no suporte dele. Erro = <strong>avança 1 espaço</strong>.</li>
+          <li><strong>Decodificar:</strong> Arrisque a palavra inteira de outro agente. Acerto = <strong>recua 1 espaço</strong> (até o teto) e remove os cubos dele. Erro = <strong>avança 2 espaços</strong>.</li>
         </ul>
         <p><strong>Canal de Emergência (Espaço 2):</strong> Ao parar ou passar pelo espaço 2, o megafone riscado sai e deduções/palpites ficam liberados em voz alta (o dono da palavra continua em silêncio).</p>
         <p><strong>Regra Anti-Carta-Morta:</strong> Se você tiver uma vogal original que já foi ativada por um Coringa, clique em <em>Trocar</em> na carta durante seu turno (ação livre).</p>
@@ -116,7 +116,7 @@ export function showDecodeModal(rack, onSubmit, { onType, onCancel } = {}) {
     <form class="modal-body" id="decode-form">
       <p class="muted" style="margin:0;">
         Palavra de <strong>${rack.length} letras</strong>${rack.theme ? ` · Dica: <strong>${rack.theme}</strong>` : ''}.
-        <br/>Acerto: <strong>recupera 1</strong> · Erro: <strong>perde 2</strong>.
+        <br/>Acerto: <strong>recua 1 espaço</strong> · Erro: <strong>avança 2 espaços</strong>.
       </p>
       <p class="decode-how">✍ Digite apenas as letras que faltam</p>
       <label class="decode-word">
@@ -198,7 +198,7 @@ export function renderDecodeWatch(rack, preview, playerName, onClose) {
   }).join('');
   el.innerHTML = `<div class="modal-box wide decode-box">
     <h3 class="decode-watch-title"></h3>
-    <p class="decode-how">Acerto: recupera 1 · Erro: perde 2</p>
+    <p class="decode-how">Acerto: recua 1 espaço · Erro: avança 2 espaços</p>
     <div class="decode-cells">${cells}</div>
     <button type="button" class="btn btn-ghost">Fechar</button>
   </div>`;

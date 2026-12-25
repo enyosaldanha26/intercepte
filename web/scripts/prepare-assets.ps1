@@ -1,113 +1,100 @@
-# Script para copiar e otimizar as artes originais de ../Componentes para web/public/assets
+# Gera as imagens do jogo online (public\assets, em WebP) a partir das artes das cartas e do tabuleiro.
+# Quem converte para WebP e o Microsoft Edge do Windows, sem instalar nada.
+# Uso: npm.cmd run prepare-assets   (ou -Origem <pasta das artes> -Destino <pasta de saida>)
+param([string]$Origem, [string]$Destino)
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Drawing
 
-$webRoot = Split-Path -Parent $PSScriptRoot
-$compRoot = Join-Path (Split-Path -Parent $webRoot) 'Componentes'
-$assetsRoot = Join-Path $webRoot 'public\assets'
+$web = Split-Path -Parent $PSScriptRoot
+$raiz = Split-Path -Parent $web
+if (-not $Origem) {
+    $Origem = 'Componentes - modelo novo', 'Componentes' | ForEach-Object { Join-Path $raiz $_ } |
+        Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
+}
+if (-not $Destino) { $Destino = Join-Path $web 'public\assets' }
+$edge = "${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.exe", "$env:ProgramFiles\Microsoft\Edge\Application\msedge.exe" |
+    Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
+if (-not $edge) { throw 'Microsoft Edge nao encontrado.' }
 
-New-Item -ItemType Directory -Force -Path $assetsRoot | Out-Null
-New-Item -ItemType Directory -Force -Path (Join-Path $assetsRoot 'cards') | Out-Null
-New-Item -ItemType Directory -Force -Path (Join-Path $assetsRoot 'specialists') | Out-Null
-New-Item -ItemType Directory -Force -Path (Join-Path $assetsRoot 'mini') | Out-Null
+# nome no jogo, arte de origem, largura, altura, qualidade
+$lista = New-Object System.Collections.ArrayList
+function Add-Imagem($nome, $arte, $w, $h, $q) {
+    $achada = Get-ChildItem -Path (Join-Path $Origem $arte) -ErrorAction SilentlyContinue | Select-Object -First 1
+    if (-not $achada) { throw "Arte nao encontrada: $arte" }
+    [void]$lista.Add([pscustomobject]@{ nome = $nome; arte = $achada.FullName; w = $w; h = $h; q = $q })
+}
+Add-Imagem 'board' 'Tabuleiro\Tabuleiro Cx Base.png' 1920 928 '0.88'
+Add-Imagem 'help-card' 'Cartas de Ajuda\Carta de ajuda.png' 1106 1535 '0.88'
+$letras = 'ABCDEFGHIJLMNOPQRSTUVXZ'
+for ($i = 0; $i -lt $letras.Length; $i++) { Add-Imagem "cards/$($letras[$i])" ('Baralho de Letras\{0:00}.png' -f $i) 360 560 '0.88' }
+Add-Imagem 'cards/WILD' 'Baralho de Letras\24 Vogal 2.png' 360 560 '0.88'
+Add-Imagem 'cards/back' 'Baralho de Letras\0_back.png' 360 560 '0.88'
+foreach ($m in Get-ChildItem -Path (Join-Path $Origem 'Cartas de Letras Pequenas') -Filter '*.png') {
+    $nome = if ($m.Name -eq 'z Preto.png') { 'preto' } else { $m.BaseName }
+    Add-Imagem "mini/$nome" "Cartas de Letras Pequenas\$($m.Name)" 402 638 '0.9'
+}
+$espec = [ordered]@{ estrategista = 'Estrategista'; tecnico = 'Tecnico'; validador = 'Validador'; detectora = 'Detectora'
+    decifradora = 'Decifradora*'; espia = 'Espi*'; linguista = 'Linguista'; oficial = 'Oficial*' }
+foreach ($k in $espec.Keys) { Add-Imagem "specialists/$k" "Cartas de Especialista\$($espec[$k]).png" 400 622 '0.88' }
 
-function Save-ResizedImage {
-    param(
-        [string]$SourcePath,
-        [string]$DestPath,
-        [int]$MaxWidth,
-        [int]$ExactHeight = 0
-    )
-    if (-not (Test-Path -LiteralPath $SourcePath)) {
-        throw "Arquivo de origem nao encontrado: $SourcePath"
+$tmp = Join-Path $env:TEMP "intercepte_assets_$PID"
+New-Item -ItemType Directory -Force $tmp | Out-Null
+try {
+    # 1. reduz cada arte para o tamanho usado no jogo
+    $n = 0
+    foreach ($item in $lista) {
+        $orig = [System.Drawing.Image]::FromFile($item.arte)
+        $menor = New-Object System.Drawing.Bitmap($item.w, $item.h, [System.Drawing.Imaging.PixelFormat]::Format24bppRgb)
+        $g = [System.Drawing.Graphics]::FromImage($menor)
+        $borda = New-Object System.Drawing.Imaging.ImageAttributes
+        $borda.SetWrapMode([System.Drawing.Drawing2D.WrapMode]::TileFlipXY)
+        $g.InterpolationMode = 'HighQualityBicubic'
+        $g.PixelOffsetMode = 'HighQuality'
+        $area = New-Object System.Drawing.Rectangle(0, 0, $item.w, $item.h)
+        $g.DrawImage($orig, $area, 0, 0, $orig.Width, $orig.Height, [System.Drawing.GraphicsUnit]::Pixel, $borda)
+        $menor.Save("$tmp\$n.png", [System.Drawing.Imaging.ImageFormat]::Png)
+        $borda.Dispose(); $g.Dispose(); $menor.Dispose(); $orig.Dispose()
+        $n++
     }
-    $src = [System.Drawing.Image]::FromFile($SourcePath)
-    try {
-        if ($ExactHeight -gt 0) {
-            $newW = $MaxWidth
-            $newH = $ExactHeight
-        } else {
-            $ratio = [double]$MaxWidth / [double]$src.Width
-            if ($ratio -ge 1.0) {
-                $newW = $src.Width
-                $newH = $src.Height
-            } else {
-                $newW = $MaxWidth
-                $newH = [int][Math]::Round($src.Height * $ratio)
-            }
-        }
-        $bmp = New-Object System.Drawing.Bitmap($newW, $newH)
-        try {
-            $g = [System.Drawing.Graphics]::FromImage($bmp)
-            try {
-                $g.CompositingQuality = [System.Drawing.Drawing2D.CompositingQuality]::HighQuality
-                $g.InterpolationMode = [System.Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic
-                $g.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::HighQuality
-                $g.PixelOffsetMode = [System.Drawing.Drawing2D.PixelOffsetMode]::HighQuality
-                $g.DrawImage($src, 0, 0, $newW, $newH)
-            } finally {
-                $g.Dispose()
-            }
-            $bmp.Save($DestPath, [System.Drawing.Imaging.ImageFormat]::Png)
-        } finally {
-            $bmp.Dispose()
-        }
-    } finally {
-        $src.Dispose()
+
+    # 2. converte para WebP em uma pagina do Edge; o resultado volta como texto
+    $js = for ($i = 0; $i -lt $lista.Count; $i++) { "[$i,$($lista[$i].q)]" }
+    $pagina = @"
+<!doctype html><meta charset="utf-8"><pre id="o"></pre><script>
+(async () => {
+  const s = [];
+  for (const [n, q] of [$($js -join ',')]) {
+    const im = new Image();
+    await new Promise((ok, no) => { im.onload = ok; im.onerror = () => no(n); im.src = n + '.png'; });
+    const c = document.createElement('canvas');
+    c.width = im.naturalWidth; c.height = im.naturalHeight;
+    c.getContext('2d').drawImage(im, 0, 0);
+    s.push(n + '|' + c.toDataURL('image/webp', q).replace('data:image/webp;base64,', ''));
+  }
+  document.getElementById('o').textContent = s.join('\n');
+})();
+</script>
+"@
+    [IO.File]::WriteAllText("$tmp\pagina.html", $pagina, (New-Object Text.UTF8Encoding($false)))
+    $p = Start-Process $edge -PassThru -WindowStyle Hidden -RedirectStandardOutput "$tmp\saida.txt" -RedirectStandardError "$tmp\erro.txt" -ArgumentList @(
+        '--headless=new', '--disable-gpu', '--allow-file-access-from-files', "--user-data-dir=`"$tmp\perfil`"",
+        '--virtual-time-budget=30000', '--dump-dom', "`"$(([Uri]"$tmp\pagina.html").AbsoluteUri)`"")
+    if (-not $p.WaitForExit(90000)) { $p.Kill(); throw 'O Edge demorou demais para converter as imagens.' }
+    Start-Sleep -Milliseconds 600
+    $fs = [IO.File]::Open("$tmp\saida.txt", 'Open', 'Read', 'ReadWrite')
+    $texto = (New-Object IO.StreamReader($fs, [Text.Encoding]::UTF8)).ReadToEnd()
+    $fs.Close()
+
+    # 3. so grava se todas vieram
+    $prontas = [regex]::Matches($texto, '(?m)(?:^|>)(\d+)\|([A-Za-z0-9+/=]+)')
+    if ($prontas.Count -ne $lista.Count) { throw "Vieram $($prontas.Count) de $($lista.Count) imagens. Nada foi trocado." }
+    foreach ($m in $prontas) {
+        $f = Join-Path $Destino "$($lista[[int]$m.Groups[1].Value].nome.Replace('/', '\')).webp"
+        New-Item -ItemType Directory -Force (Split-Path $f) | Out-Null
+        [IO.File]::WriteAllBytes($f, [Convert]::FromBase64String($m.Groups[2].Value))
     }
+    $total = (Get-ChildItem -LiteralPath $Destino -Recurse -File -Filter '*.webp' | Measure-Object Length -Sum).Sum / 1MB
+    Write-Output ("{0} imagens geradas a partir de {1} ({2:N2} MB)" -f $prontas.Count, (Split-Path $Origem -Leaf), $total)
+} finally {
+    Remove-Item -LiteralPath $tmp -Recurse -Force -ErrorAction SilentlyContinue
 }
-
-Write-Output "1/5 Otimizando Tabuleiro e Carta de Ajuda..."
-Save-ResizedImage -SourcePath (Join-Path $compRoot 'Tabuleiro\Tabuleiro Cx Base.png') -DestPath (Join-Path $assetsRoot 'board.png') -MaxWidth 1920
-Save-ResizedImage -SourcePath (Join-Path $compRoot 'Cartas de Ajuda\Carta de ajuda.png') -DestPath (Join-Path $assetsRoot 'help-card.png') -MaxWidth 720
-
-Write-Output "2/5 Otimizando Baralho de Letras..."
-$deckDir = Join-Path $compRoot 'Baralho de Letras'
-Save-ResizedImage -SourcePath (Join-Path $deckDir '0_back.png') -DestPath (Join-Path $assetsRoot 'cards\back.png') -MaxWidth 360 -ExactHeight 560
-Save-ResizedImage -SourcePath (Join-Path $deckDir '24 Vogal 2.png') -DestPath (Join-Path $assetsRoot 'cards\WILD.png') -MaxWidth 360 -ExactHeight 560
-
-$letterMap = @(
-    @('00.png','A'), @('01.png','B'), @('02.png','C'), @('03.png','D'), @('04.png','E'),
-    @('05.png','F'), @('06.png','G'), @('07.png','H'), @('08.png','I'), @('09.png','J'),
-    @('10.png','L'), @('11.png','M'), @('12.png','N'), @('13.png','O'), @('14.png','P'),
-    @('15.png','Q'), @('16.png','R'), @('17.png','S'), @('18.png','T'), @('19.png','U'),
-    @('20.png','V'), @('21.png','X'), @('22.png','Z')
-)
-foreach ($pair in $letterMap) {
-    $srcFile = Join-Path $deckDir $pair[0]
-    $dstFile = Join-Path $assetsRoot ("cards\" + $pair[1] + ".png")
-    Save-ResizedImage -SourcePath $srcFile -DestPath $dstFile -MaxWidth 360 -ExactHeight 560
-}
-
-Write-Output "3/5 Otimizando Cartas de Especialista..."
-$specDir = Join-Path $compRoot 'Cartas de Especialista'
-$specMap = @(
-    @('Estrategista*.png','estrategista.png'),
-    @('Tecnico*.png','tecnico.png'),
-    @('Validador*.png','validador.png'),
-    @('Detectora*.png','detectora.png'),
-    @('Decifradora*.png','decifradora.png'),
-    @('Espi*.png','espia.png'),
-    @('Linguista*.png','linguista.png'),
-    @('Oficial*.png','oficial.png')
-)
-foreach ($pair in $specMap) {
-    $found = Get-ChildItem -Path $specDir -Filter $pair[0] | Select-Object -First 1
-    if (-not $found) { throw "Especialista nao encontrado para filtro: $($pair[0])" }
-    Save-ResizedImage -SourcePath $found.FullName -DestPath (Join-Path $assetsRoot ("specialists\" + $pair[1])) -MaxWidth 400 -ExactHeight 622
-}
-
-Write-Output "4/5 Copiando Mini Cartas de Letras..."
-$miniDir = Join-Path $compRoot 'Cartas de Letras Pequenas'
-Get-ChildItem -Path $miniDir -Filter '*.png' | ForEach-Object {
-    if ($_.Name -eq 'z Preto.png') {
-        Copy-Item -LiteralPath $_.FullName -Destination (Join-Path $assetsRoot 'mini\preto.png') -Force
-    } else {
-        Copy-Item -LiteralPath $_.FullName -Destination (Join-Path $assetsRoot ("mini\" + $_.Name)) -Force
-    }
-}
-
-Write-Output "5/5 Resumo dos assets gerados:"
-$allFiles = Get-ChildItem -Path $assetsRoot -Recurse -File
-$totalMB = (($allFiles | Measure-Object -Property Length -Sum).Sum) / 1MB
-Write-Output ("Total de arquivos: {0} | Tamanho total: {1:N2} MB" -f $allFiles.Count, $totalMB)

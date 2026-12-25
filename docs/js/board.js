@@ -1,28 +1,28 @@
-const SLOT_LEFTS = [3.65, 19.90, 36.05, 52.20, 68.40, 84.45];
+const SLOT_LEFTS = [3.495, 19.395, 35.296, 51.196, 67.097, 82.997];
 
 const SIGNAL_X = {
-  8: 46.07,
-  7: 51.92,
-  6: 57.76,
-  5: 63.61,
-  4: 69.46,
-  3: 75.30,
-  2: 81.15,
-  1: 86.96,
-  0: 94.75
+  8: 41.667,
+  7: 47.245,
+  6: 52.823,
+  5: 58.401,
+  4: 63.978,
+  3: 69.556,
+  2: 75.134,
+  1: 80.712,
+  0: 90.692
 };
 
 const LAMP_X = {
-  6: 57.73,
-  4: 69.35,
-  3: 75.13,
-  2: 80.91
+  6: 52.823,
+  4: 63.978,
+  3: 69.556,
+  2: 75.134
 };
 
 const BAND_Y = {
-  azul: 72.4,
-  amarela: 80.0,
-  rosa: 87.4
+  azul: 75.24,
+  amarela: 82.06,
+  rosa: 88.87
 };
 
 const BAND_HEX = {
@@ -114,14 +114,14 @@ export function renderBoard(container, game, meta, uiState, callbacks, tunerId =
 
       const img = document.createElement('img');
       img.className = 'scan-card-img';
-      img.src = slot.isWildVowel ? 'assets/cards/WILD.png?v=sonar' : `assets/cards/${slot.letter}.png?v=sonar`;
+      img.src = slot.isWildVowel ? 'assets/cards/WILD.webp' : `assets/cards/${slot.letter}.webp`;
       img.alt = slot.isWildVowel ? `Coringa de Vogal (${slot.letter})` : `Carta ${slot.letter}`;
       wrap.appendChild(img);
 
       if (slot.isWildVowel) {
         const mini = document.createElement('img');
         mini.className = 'wild-mini-overlay';
-        mini.src = `assets/mini/${slot.letter}.png`;
+        mini.src = `assets/mini/${slot.letter}.webp`;
         mini.alt = slot.letter;
         wrap.appendChild(mini);
       }

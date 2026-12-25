@@ -39,7 +39,7 @@ const SPECIALISTS = [
     name: 'Estrategista',
     permanent: true,
     timing: 'passive',
-    image: 'assets/specialists/estrategista.png',
+    image: 'assets/specialists/estrategista.webp',
     description: 'Seu limite de cartas na mão aumenta em +1. Ao repor a mão no final do seu turno, compre até atingir seu novo limite.'
   },
   {
@@ -47,7 +47,7 @@ const SPECIALISTS = [
     name: 'Técnico',
     permanent: false,
     timing: 'turn_varredura',
-    image: 'assets/specialists/tecnico.png',
+    image: 'assets/specialists/tecnico.webp',
     description: 'Ao realizar uma ação de Varredura, jogue duas cartas no tabuleiro em vez de uma. Se nenhuma das duas receber cubos, o sinal não avança.'
   },
   {
@@ -55,7 +55,7 @@ const SPECIALISTS = [
     name: 'Validador',
     permanent: false,
     timing: 'turn_sintonizar',
-    image: 'assets/specialists/validador.png',
+    image: 'assets/specialists/validador.webp',
     description: 'Ao realizar uma ação de Sintonizar, indique duas posições para a mesma letra. Mesmo que erre ambas, o sinal não avança.'
   },
   {
@@ -63,7 +63,7 @@ const SPECIALISTS = [
     name: 'Detectora',
     permanent: false,
     timing: 'free',
-    image: 'assets/specialists/detectora.png',
+    image: 'assets/specialists/detectora.webp',
     description: 'Escolha outro jogador, descubra quantas vogais há na palavra dele e ele marca com a mini carta VOGAL uma posição vazia que seja vogal.'
   },
   {
@@ -71,7 +71,7 @@ const SPECIALISTS = [
     name: 'Decifradora de Padrões',
     permanent: false,
     timing: 'free',
-    image: 'assets/specialists/decifradora.png',
+    image: 'assets/specialists/decifradora.webp',
     description: 'Escolha 1 posição numerada. Todos os outros jogadores com essa posição vazia encaixam nela a mini carta VOGAL ou CONSOANTE correspondente.'
   },
   {
@@ -79,7 +79,7 @@ const SPECIALISTS = [
     name: 'Espiã',
     permanent: false,
     timing: 'free',
-    image: 'assets/specialists/espia.png',
+    image: 'assets/specialists/espia.webp',
     description: 'Escolha outro jogador e ele deve revelar (falando) uma letra ainda não revelada da própria palavra.'
   },
   {
@@ -87,7 +87,7 @@ const SPECIALISTS = [
     name: 'Linguista',
     permanent: false,
     timing: 'free',
-    image: 'assets/specialists/linguista.png',
+    image: 'assets/specialists/linguista.webp',
     description: 'Escolha outro jogador e revele a dica (tema) da palavra dele. Aplica-se avaliação subjetiva; o Linguista bate o martelo em caso de impasse.'
   },
   {
@@ -95,7 +95,7 @@ const SPECIALISTS = [
     name: 'Oficial de Segurança',
     permanent: false,
     timing: 'free',
-    image: 'assets/specialists/oficial.png',
+    image: 'assets/specialists/oficial.webp',
     description: 'Recue 1 espaço na Trilha de Sinal (respeitando o teto da dificuldade escolhida).'
   }
 ];
@@ -182,7 +182,8 @@ module.exports = [
 },
 gameEngine: function (module, exports, require) {
 const wordsData = require('./data/words.json');
-const WORD_LENGTHS = { 3: [6, 8], 4: [5, 8], 5: [5, 9], 6: [5, 10] };
+// Só existe um suporte de cada tamanho, então nenhuma palavra repete o tamanho de outra (2 jogadores: 5+8 e 6+7)
+const WORD_LENGTHS = { 3: [6, 7, 8], 4: [5, 6, 7, 8], 5: [5, 6, 7, 8, 9], 6: [5, 6, 7, 8, 9, 10] };
 const {
   VALID_LETTERS,
   VOWELS,
@@ -364,13 +365,13 @@ function createGameState({
   // Deal secret word cards
   const wordPool = Array.isArray(customWords) && customWords.length >= 4 ? customWords.slice() : wordsData.slice();
   const racks = [];
+  const pickByLength = (len) => {
+    const candidates = shuffle(wordPool.filter((c) => c.length === len), rng);
+    if (candidates.length === 0) throw new Error(`Sem cartas de ${len} letras disponíveis.`);
+    return candidates[0];
+  };
 
   if (playerCount === 2) {
-    const pickByLength = (len) => {
-      const candidates = shuffle(wordPool.filter((c) => c.length === len), rng);
-      if (candidates.length === 0) throw new Error(`Sem cartas de ${len} letras disponíveis.`);
-      return candidates[0];
-    };
     const c5 = pickByLength(5);
     const c8 = pickByLength(8);
     const c6 = pickByLength(6);
@@ -407,16 +408,10 @@ function createGameState({
       })
     );
   } else {
-    // tamanhos de palavra permitidos conforme o número de jogadores (2 jogadores: 5+8 e 6+7, acima)
-    const [minLen, maxLen] = WORD_LENGTHS[playerCount];
-    const usingCustom = Array.isArray(customWords) && customWords.length >= 4;
-    const shuffledWords = shuffle(usingCustom ? wordPool : wordPool.filter((c) => c.length >= minLen && c.length <= maxLen), rng);
-    if (shuffledWords.length < playerCount) {
-      throw new Error('Cartas de palavras secretas insuficientes.');
-    }
+    const lengths = shuffle(WORD_LENGTHS[playerCount], rng);
     gamePlayers.forEach((p, idx) => {
       racks.push(
-        createRackFromCard(shuffledWords[idx], {
+        createRackFromCard(pickByLength(lengths[idx]), {
           rackId: `R${idx + 1}`,
           ownerId: p.id,
           colorId: colorOf[idx],
@@ -1026,7 +1021,7 @@ function actionDecodificar(state, playerId, { targetRackId, guess }) {
     const prevSignal = state.signal;
     state.signal = Math.min(state.signalCeiling, state.signal + 1);
     const recovered = state.signal - prevSignal;
-    const recMsg = recovered > 0 ? ` Sinal recuperado para ${state.signal}!` : ` Sinal já está no teto (${state.signalCeiling}).`;
+    const recMsg = recovered > 0 ? ` Sinal recuou para ${state.signal}!` : ` Sinal já está no teto (${state.signalCeiling}).`;
 
     addLog(
       state,
@@ -2614,5 +2609,5 @@ module.exports = createHandlers;
     return cache[name].exports;
   }
   window.requireGame = load;
-  window.INTERCEPTE_META = {"specialists":[{"id":"estrategista","name":"Estrategista","permanent":true,"timing":"passive","image":"assets/specialists/estrategista.png","description":"Seu limite de cartas na mão aumenta em +1. Ao repor a mão no final do seu turno, compre até atingir seu novo limite."},{"id":"tecnico","name":"Técnico","permanent":false,"timing":"turn_varredura","image":"assets/specialists/tecnico.png","description":"Ao realizar uma ação de Varredura, jogue duas cartas no tabuleiro em vez de uma. Se nenhuma das duas receber cubos, o sinal não avança."},{"id":"validador","name":"Validador","permanent":false,"timing":"turn_sintonizar","image":"assets/specialists/validador.png","description":"Ao realizar uma ação de Sintonizar, indique duas posições para a mesma letra. Mesmo que erre ambas, o sinal não avança."},{"id":"detectora","name":"Detectora","permanent":false,"timing":"free","image":"assets/specialists/detectora.png","description":"Escolha outro jogador, descubra quantas vogais há na palavra dele e ele marca com a mini carta VOGAL uma posição vazia que seja vogal."},{"id":"decifradora","name":"Decifradora de Padrões","permanent":false,"timing":"free","image":"assets/specialists/decifradora.png","description":"Escolha 1 posição numerada. Todos os outros jogadores com essa posição vazia encaixam nela a mini carta VOGAL ou CONSOANTE correspondente."},{"id":"espia","name":"Espiã","permanent":false,"timing":"free","image":"assets/specialists/espia.png","description":"Escolha outro jogador e ele deve revelar (falando) uma letra ainda não revelada da própria palavra."},{"id":"linguista","name":"Linguista","permanent":false,"timing":"free","image":"assets/specialists/linguista.png","description":"Escolha outro jogador e revele a dica (tema) da palavra dele. Aplica-se avaliação subjetiva; o Linguista bate o martelo em caso de impasse."},{"id":"oficial","name":"Oficial de Segurança","permanent":false,"timing":"free","image":"assets/specialists/oficial.png","description":"Recue 1 espaço na Trilha de Sinal (respeitando o teto da dificuldade escolhida)."}],"playerColors":[{"id":"azul","name":"Azul","hex":"#2563eb","light":"#60a5fa","dark":"#1e3a8a","text":"#ffffff"},{"id":"amarelo","name":"Amarelo","hex":"#eab308","light":"#fde047","dark":"#854d0e","text":"#111827"},{"id":"vermelho","name":"Vermelho","hex":"#dc2626","light":"#f87171","dark":"#7f1d1d","text":"#ffffff"},{"id":"verde","name":"Verde","hex":"#16a34a","light":"#4ade80","dark":"#14532d","text":"#ffffff"},{"id":"roxo","name":"Roxo","hex":"#9333ea","light":"#c084fc","dark":"#581c87","text":"#ffffff"},{"id":"laranja","name":"Laranja","hex":"#ea580c","light":"#fb923c","dark":"#7c2d12","text":"#ffffff"}],"colorBands":{"azul":{"id":"azul","name":"Azul","hex":"#2563eb","bg":"#dbeafe","border":"#1d4ed8","text":"#1e3a8a"},"amarela":{"id":"amarela","name":"Amarela","hex":"#eab308","bg":"#fef9c3","border":"#ca8a04","text":"#713f12"},"rosa":{"id":"rosa","name":"Rosa","hex":"#ec4899","bg":"#fce7f3","border":"#db2777","text":"#831843"}},"difficulties":{"facil":{"id":"facil","name":"Fácil","start":8},"medio":{"id":"medio","name":"Médio","start":6},"dificil":{"id":"dificil","name":"Difícil","start":4}},"vowels":["A","E","I","O","U"]};
+  window.INTERCEPTE_META = {"specialists":[{"id":"estrategista","name":"Estrategista","permanent":true,"timing":"passive","image":"assets/specialists/estrategista.webp","description":"Seu limite de cartas na mão aumenta em +1. Ao repor a mão no final do seu turno, compre até atingir seu novo limite."},{"id":"tecnico","name":"Técnico","permanent":false,"timing":"turn_varredura","image":"assets/specialists/tecnico.webp","description":"Ao realizar uma ação de Varredura, jogue duas cartas no tabuleiro em vez de uma. Se nenhuma das duas receber cubos, o sinal não avança."},{"id":"validador","name":"Validador","permanent":false,"timing":"turn_sintonizar","image":"assets/specialists/validador.webp","description":"Ao realizar uma ação de Sintonizar, indique duas posições para a mesma letra. Mesmo que erre ambas, o sinal não avança."},{"id":"detectora","name":"Detectora","permanent":false,"timing":"free","image":"assets/specialists/detectora.webp","description":"Escolha outro jogador, descubra quantas vogais há na palavra dele e ele marca com a mini carta VOGAL uma posição vazia que seja vogal."},{"id":"decifradora","name":"Decifradora de Padrões","permanent":false,"timing":"free","image":"assets/specialists/decifradora.webp","description":"Escolha 1 posição numerada. Todos os outros jogadores com essa posição vazia encaixam nela a mini carta VOGAL ou CONSOANTE correspondente."},{"id":"espia","name":"Espiã","permanent":false,"timing":"free","image":"assets/specialists/espia.webp","description":"Escolha outro jogador e ele deve revelar (falando) uma letra ainda não revelada da própria palavra."},{"id":"linguista","name":"Linguista","permanent":false,"timing":"free","image":"assets/specialists/linguista.webp","description":"Escolha outro jogador e revele a dica (tema) da palavra dele. Aplica-se avaliação subjetiva; o Linguista bate o martelo em caso de impasse."},{"id":"oficial","name":"Oficial de Segurança","permanent":false,"timing":"free","image":"assets/specialists/oficial.webp","description":"Recue 1 espaço na Trilha de Sinal (respeitando o teto da dificuldade escolhida)."}],"playerColors":[{"id":"azul","name":"Azul","hex":"#2563eb","light":"#60a5fa","dark":"#1e3a8a","text":"#ffffff"},{"id":"amarelo","name":"Amarelo","hex":"#eab308","light":"#fde047","dark":"#854d0e","text":"#111827"},{"id":"vermelho","name":"Vermelho","hex":"#dc2626","light":"#f87171","dark":"#7f1d1d","text":"#ffffff"},{"id":"verde","name":"Verde","hex":"#16a34a","light":"#4ade80","dark":"#14532d","text":"#ffffff"},{"id":"roxo","name":"Roxo","hex":"#9333ea","light":"#c084fc","dark":"#581c87","text":"#ffffff"},{"id":"laranja","name":"Laranja","hex":"#ea580c","light":"#fb923c","dark":"#7c2d12","text":"#ffffff"}],"colorBands":{"azul":{"id":"azul","name":"Azul","hex":"#2563eb","bg":"#dbeafe","border":"#1d4ed8","text":"#1e3a8a"},"amarela":{"id":"amarela","name":"Amarela","hex":"#eab308","bg":"#fef9c3","border":"#ca8a04","text":"#713f12"},"rosa":{"id":"rosa","name":"Rosa","hex":"#ec4899","bg":"#fce7f3","border":"#db2777","text":"#831843"}},"difficulties":{"facil":{"id":"facil","name":"Fácil","start":8},"medio":{"id":"medio","name":"Médio","start":6},"dificil":{"id":"dificil","name":"Difícil","start":4}},"vowels":["A","E","I","O","U"]};
 })();

@@ -41,7 +41,7 @@ export function playTuneAnimation(rack, ev, renderRackSlots, playSfx) {
     const target = tiles[pos].getBoundingClientRect();
     const card = document.createElement('img');
     card.className = 'tune-card';
-    card.src = `assets/cards/${ev.letter}.png?v=sonar`;
+    card.src = `assets/cards/${ev.letter}.webp`;
     card.alt = ev.letter;
     const w = 150;
     const h = w * (560 / 360);
@@ -69,7 +69,7 @@ export function playTuneAnimation(rack, ev, renderRackSlots, playSfx) {
       tile.classList.remove('selected');
       tile.classList.add(ok ? 'tune-hit' : 'tune-miss');
       tile.innerHTML = ok
-        ? `<img src="assets/mini/${ev.letter}.png" alt="${ev.letter}" /><span class="tune-mark">✔</span>`
+        ? `<img src="assets/mini/${ev.letter}.webp" alt="${ev.letter}" /><span class="tune-mark">✔</span>`
         : `<span class="tune-letter">${ev.letter}</span><span class="tune-mark">✕</span>`;
     }
     result.textContent = hits.length ? 'SINTONIZADO!' : 'NÃO É AQUI!';

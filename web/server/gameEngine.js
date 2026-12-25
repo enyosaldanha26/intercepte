@@ -1,5 +1,6 @@
 const wordsData = require('./data/words.json');
-const WORD_LENGTHS = { 3: [6, 8], 4: [5, 8], 5: [5, 9], 6: [5, 10] };
+// Só existe um suporte de cada tamanho, então nenhuma palavra repete o tamanho de outra (2 jogadores: 5+8 e 6+7)
+const WORD_LENGTHS = { 3: [6, 7, 8], 4: [5, 6, 7, 8], 5: [5, 6, 7, 8, 9], 6: [5, 6, 7, 8, 9, 10] };
 const {
   VALID_LETTERS,
   VOWELS,
@@ -181,13 +182,13 @@ function createGameState({
   // Deal secret word cards
   const wordPool = Array.isArray(customWords) && customWords.length >= 4 ? customWords.slice() : wordsData.slice();
   const racks = [];
+  const pickByLength = (len) => {
+    const candidates = shuffle(wordPool.filter((c) => c.length === len), rng);
+    if (candidates.length === 0) throw new Error(`Sem cartas de ${len} letras disponíveis.`);
+    return candidates[0];
+  };
 
   if (playerCount === 2) {
-    const pickByLength = (len) => {
-      const candidates = shuffle(wordPool.filter((c) => c.length === len), rng);
-      if (candidates.length === 0) throw new Error(`Sem cartas de ${len} letras disponíveis.`);
-      return candidates[0];
-    };
     const c5 = pickByLength(5);
     const c8 = pickByLength(8);
     const c6 = pickByLength(6);
@@ -224,16 +225,10 @@ function createGameState({
       })
     );
   } else {
-    // tamanhos de palavra permitidos conforme o número de jogadores (2 jogadores: 5+8 e 6+7, acima)
-    const [minLen, maxLen] = WORD_LENGTHS[playerCount];
-    const usingCustom = Array.isArray(customWords) && customWords.length >= 4;
-    const shuffledWords = shuffle(usingCustom ? wordPool : wordPool.filter((c) => c.length >= minLen && c.length <= maxLen), rng);
-    if (shuffledWords.length < playerCount) {
-      throw new Error('Cartas de palavras secretas insuficientes.');
-    }
+    const lengths = shuffle(WORD_LENGTHS[playerCount], rng);
     gamePlayers.forEach((p, idx) => {
       racks.push(
-        createRackFromCard(shuffledWords[idx], {
+        createRackFromCard(pickByLength(lengths[idx]), {
           rackId: `R${idx + 1}`,
           ownerId: p.id,
           colorId: colorOf[idx],
@@ -843,7 +838,7 @@ function actionDecodificar(state, playerId, { targetRackId, guess }) {
     const prevSignal = state.signal;
     state.signal = Math.min(state.signalCeiling, state.signal + 1);
     const recovered = state.signal - prevSignal;
-    const recMsg = recovered > 0 ? ` Sinal recuperado para ${state.signal}!` : ` Sinal já está no teto (${state.signalCeiling}).`;
+    const recMsg = recovered > 0 ? ` Sinal recuou para ${state.signal}!` : ` Sinal já está no teto (${state.signalCeiling}).`;
 
     addLog(
       state,
