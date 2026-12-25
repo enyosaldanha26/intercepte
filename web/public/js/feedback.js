@@ -25,7 +25,7 @@ function enqueue(kind, match, rows) {
   sendQueue();
 }
 
-// Só sai da fila o que a planilha confirmou; sem internet, tenta de novo na próxima partida ou visita
+// Sem endereço da planilha, tudo espera na fila deste aparelho. Só sai o que a planilha confirmou; sem internet, tenta de novo na próxima partida ou visita
 export async function sendQueue() {
   if (!FEEDBACK_URL || sending) return;
   sending = true;
@@ -92,7 +92,6 @@ const buttons = (name, options) => options
 
 // Monta a avaliação dentro da tela de fim de jogo
 export function mountFeedback(box, snap) {
-  if (!FEEDBACK_URL) return;
   const match = matchInfo(snap);
   const resultKey = `${match.id}|resultado`;
   // o resultado da partida é anotado uma vez, pelo aparelho do anfitrião

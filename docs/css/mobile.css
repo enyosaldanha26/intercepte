@@ -1,6 +1,6 @@
 /* Celular (até 720 px). Carregado por último: só ajusta tamanhos e ordem, nunca cores.
    Meta: botões, tabuleiro e mão na mesma tela, sem rolar, num aparelho de 360 px. */
-.hand-count { display: none; }
+.hand-count, .found-strip { display: none; }
 
 @media (max-width: 720px) {
   html, body { font-size: 16px; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
@@ -160,6 +160,15 @@
   #my-racks-container .rack-holder { --tile: 46px; }
   #my-racks-container .rack-slot-tile { aspect-ratio: 1; }
   #my-racks-container .ghost-letter { color: #e4dcc8; font-size: min(1.35rem, 62cqw); }
+  /* Palavras já descobertas: as dos colegas descem; a sua fica recolhida numa faixa e, aberta, aparece apagada */
+  .opponents-grid .rack-card.is-decoded, #my-racks-container .rack-card.is-decoded { order: 1; }
+  #my-racks-container .is-decoded:not(.found-open) > :not(.found-strip), #my-racks-container .found-open > .rack-header { display: none; }
+  #my-racks-container .found-strip { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 5px 6px 5px 11px; border-radius: 8px; background: #2c5a3c; color: #fff; }
+  .found-strip strong { font-size: 0.95rem; line-height: 1.15; }
+  .found-strip .btn { flex-shrink: 0; min-height: 34px; padding: 4px 11px; font-size: 0.84rem; }
+  #my-racks-container .found-open > .secret-word-box { grid-column: 1 / -1; grid-row: auto; }
+  #my-racks-container .found-open > :not(.found-strip) { opacity: 0.6; }
+  .found-open .secret-word-box .decoded { display: none; } /* a faixa já avisa */
   /* na Preparação o que importa é a própria palavra: a caixa sobe para o topo, com casas grandes */
   .table-area.is-setup .player-dock { order: 0; }
   .table-area.is-setup #my-racks-container .rack-holder { --tile: 58px; }

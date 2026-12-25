@@ -53,6 +53,7 @@ const uiState = {
   tecnicoSelected: [], // [{ cardId, chosenVowel? }]
   tuneState: null, // { targetRackId, letter, positions: [], useValidador: false }
   hiddenSecrets: {},
+  openFound: {}, // palavras suas já descobertas que a pessoa abriu no celular
   zoomRackId: null, // colega ampliado na tela
   watchDismissed: null, // Decodificar de colega que este jogador fechou
   tuneLetter: null, // letra escolhida no tabuleiro para o Sintonizar
@@ -1249,6 +1250,10 @@ function renderGame(snap) {
   renderMyRacks($('my-racks-container'), game, viewerId, meta, uiState, {
     onToggleSecret: (rackId) => {
       uiState.hiddenSecrets[rackId] = !uiState.hiddenSecrets[rackId];
+      renderAll();
+    },
+    onToggleFound: (key) => {
+      uiState.openFound[key] = !uiState.openFound[key];
       renderAll();
     },
     onRevealInitial: (rackId, pos) => {

@@ -325,6 +325,23 @@ export function renderMyRacks(container, game, viewerId, meta, uiState, callback
     header.appendChild(toggleSecretBtn);
     card.appendChild(header);
 
+    // No celular a palavra já descoberta fica recolhida nesta faixa (mobile.css); no computador a faixa não aparece
+    if (rack.decoded) {
+      const foundKey = `${game.startedAt}-${rack.id}`;
+      const isOpen = !!uiState.openFound[foundKey];
+      card.classList.toggle('found-open', isOpen);
+      const strip = document.createElement('div');
+      strip.className = 'found-strip';
+      strip.innerHTML = '<strong>✔ Palavra descoberta</strong>';
+      const viewBtn = document.createElement('button');
+      viewBtn.className = 'btn btn-ghost btn-xs';
+      viewBtn.setAttribute('aria-expanded', String(isOpen));
+      viewBtn.textContent = isOpen ? '🙈 Ocultar' : '👁 Visualizar';
+      viewBtn.addEventListener('click', () => callbacks.onToggleFound(foundKey));
+      strip.appendChild(viewBtn);
+      card.appendChild(strip);
+    }
+
     // Secret word dossier card
     if (!isHidden) {
       const secretBox = document.createElement('div');

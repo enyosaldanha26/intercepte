@@ -1,5 +1,5 @@
-import { renderBoard } from './board.js?v=3e8561e5';
-import { renderOpponents, renderMyRacks, renderZoom, renderRackSlots } from './racks.js?v=3e8561e5';
+import { renderBoard } from './board.js?v=5419388d';
+import { renderOpponents, renderMyRacks, renderZoom, renderRackSlots } from './racks.js?v=5419388d';
 import {
   closeModal,
   showHelpModal,
@@ -14,11 +14,11 @@ import {
   showSpecialistActivateModal,
   showPendingActionModal,
   showEndgameModal
-} from './modals.js?v=3e8561e5';
-import { isMuted, toggleMute, playSfx } from './sound.js?v=3e8561e5';
-import { playTuneAnimation, playSignalLost, playVictory, cancelEffects } from './effects.js?v=3e8561e5';
+} from './modals.js?v=5419388d';
+import { isMuted, toggleMute, playSfx } from './sound.js?v=5419388d';
+import { playTuneAnimation, playSignalLost, playVictory, cancelEffects } from './effects.js?v=5419388d';
 
-import { mountFeedback, closeFeedback } from './feedback.js?v=3e8561e5';
+import { mountFeedback, closeFeedback } from './feedback.js?v=5419388d';
 
 const STORAGE_KEY = 'intercepte_session_v2';
 
@@ -53,6 +53,7 @@ const uiState = {
   tecnicoSelected: [], // [{ cardId, chosenVowel? }]
   tuneState: null, // { targetRackId, letter, positions: [], useValidador: false }
   hiddenSecrets: {},
+  openFound: {}, // palavras suas já descobertas que a pessoa abriu no celular
   zoomRackId: null, // colega ampliado na tela
   watchDismissed: null, // Decodificar de colega que este jogador fechou
   tuneLetter: null, // letra escolhida no tabuleiro para o Sintonizar
@@ -1249,6 +1250,10 @@ function renderGame(snap) {
   renderMyRacks($('my-racks-container'), game, viewerId, meta, uiState, {
     onToggleSecret: (rackId) => {
       uiState.hiddenSecrets[rackId] = !uiState.hiddenSecrets[rackId];
+      renderAll();
+    },
+    onToggleFound: (key) => {
+      uiState.openFound[key] = !uiState.openFound[key];
       renderAll();
     },
     onRevealInitial: (rackId, pos) => {
