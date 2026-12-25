@@ -14,7 +14,10 @@
   --fosforo-fraco: #87a98c;
   --tela: #0d1411;
 
-  --bg-deep: #2a302c;
+  /* fundo da mesa: mais claro que as áreas do jogo, para elas se destacarem (no celular, mais ainda: ver mobile.css) */
+  --mesa-luz: #575e59;
+  --bg-deep: #3f4541;
+  --mesa-borda: #333633;
   --bg-panel: var(--grafite);
   --bg-panel-2: #2b2c26;
   --bg-card: #2b2c26;
@@ -38,7 +41,7 @@
 
 html, body { background: var(--bg-deep); font-size: 16.5px; }
 body { background: none; }
-body::before { content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none; background: radial-gradient(ellipse at 50% 30%, #444c46, #2a302c 60%, #1c201d); }
+body::before { content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none; background: radial-gradient(ellipse at 50% 30%, var(--mesa-luz), var(--bg-deep) 60%, var(--mesa-borda)); }
 .radar-bg { background: none; }
 :focus-visible { outline: 3px solid var(--ambar-luz); outline-offset: 2px; }
 .ico { display: inline-block; width: 1.15em; height: 1.15em; vertical-align: -0.2em; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }

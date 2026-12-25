@@ -2072,7 +2072,10 @@ button.zoom-card { cursor: pointer; }
   --fosforo-fraco: #87a98c;
   --tela: #0d1411;
 
-  --bg-deep: #2a302c;
+  /* fundo da mesa: mais claro que as áreas do jogo, para elas se destacarem (no celular, mais ainda: ver mobile.css) */
+  --mesa-luz: #575e59;
+  --bg-deep: #3f4541;
+  --mesa-borda: #333633;
   --bg-panel: var(--grafite);
   --bg-panel-2: #2b2c26;
   --bg-card: #2b2c26;
@@ -2096,7 +2099,7 @@ button.zoom-card { cursor: pointer; }
 
 html, body { background: var(--bg-deep); font-size: 16.5px; }
 body { background: none; }
-body::before { content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none; background: radial-gradient(ellipse at 50% 30%, #444c46, #2a302c 60%, #1c201d); }
+body::before { content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none; background: radial-gradient(ellipse at 50% 30%, var(--mesa-luz), var(--bg-deep) 60%, var(--mesa-borda)); }
 .radar-bg { background: none; }
 :focus-visible { outline: 3px solid var(--ambar-luz); outline-offset: 2px; }
 .ico { display: inline-block; width: 1.15em; height: 1.15em; vertical-align: -0.2em; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
@@ -2538,6 +2541,7 @@ select[id$='-band']:disabled { cursor: not-allowed; opacity: 0.75; }
 .hand-count, .found-strip { display: none; }
 
 @media (max-width: 720px) {
+  :root { --mesa-luz: #737975; --bg-deep: #5f6561; --mesa-borda: #555a56; }
   html, body { font-size: 16px; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 
   /* ---------- Início e sala ---------- */
@@ -2606,7 +2610,11 @@ select[id$='-band']:disabled { cursor: not-allowed; opacity: 0.75; }
   .turn-order li.now strong { font-size: 0.95rem; }
 
   /* ---------- Mesa ---------- */
-  .table-area { gap: 8px; padding: 6px 6px 24px; }
+  .table-area { gap: 11px; padding: 6px 6px 24px; }
+  /* sombras curtas: as longas escureciam os vãos e juntavam as áreas */
+  .action-bar { box-shadow: inset 0 2px 5px #000, 0 0 0 2px #0f0f0d, 0 2px 4px rgba(0, 0, 0, 0.3); }
+  .board-wrapper { box-shadow: inset 0 2px 5px #000, 0 2px 4px rgba(0, 0, 0, 0.3); }
+  .player-dock, .opponents-grid .rack-card:not(.is-turn) { box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3); }
   .action-bar { order: 1; top: 0; width: 100%; gap: 6px; padding: 6px; }
   .action-bar-title { display: none; }
   .action-btn { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 53px; padding: 5px 2px; font-size: clamp(0.78rem, 3.95vw, 1.01rem); line-height: 1.1; letter-spacing: 0; }
@@ -2655,7 +2663,7 @@ select[id$='-band']:disabled { cursor: not-allowed; opacity: 0.75; }
   .opponents-section { order: 4; }
   .section-heading { margin: 2px 2px 5px; }
   .section-heading h2 { font-size: 0.68rem; }
-  .opponents-grid { gap: 9px; }
+  .opponents-grid { gap: 11px; }
   .opponents-grid .rack-card { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 5px 8px; padding: 7px 8px 8px; }
   .opponents-grid .rack-header, .opponents-grid .rack-holder { grid-column: 1 / -1; }
   .opponents-grid .rack-badges, .opponents-grid .rack-actions { grid-row: 2; }
