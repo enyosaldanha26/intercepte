@@ -234,7 +234,7 @@ input::placeholder { color: #8b8678; }
 .rack-slot-num { color: #efebe1; font-weight: 600; }
 .rack-slot-tile .ghost-letter { color: rgba(239, 235, 225, 0.5); font-size: 0.9rem; }
 .rack-slot-tile[data-marker='V'], .opponents-grid .rack-slot-tile[data-marker='V'], .zoom-box .rack-slot-tile[data-marker='V'] { background: #c27a14; }
-.rack-slot-tile[data-marker='C'], .opponents-grid .rack-slot-tile[data-marker='C'], .zoom-box .rack-slot-tile[data-marker='C'] { background: #11110f; border-color: #8d8778; }
+.rack-slot-tile[data-marker='C'], .opponents-grid .rack-slot-tile[data-marker='C'], .zoom-box .rack-slot-tile[data-marker='C'] { background: #a8232b; }
 .rack-slot-tile[data-marker]::after, .opponents-grid .rack-slot-tile[data-marker]::after, .zoom-box .rack-slot-tile[data-marker]::after { color: #fff; }
 .hand-header { font: 600 0.66rem var(--font-mono); }
 .hand-card, .spec-card-thumb { background: none; }
@@ -452,3 +452,7 @@ select[id$='-band']:disabled { cursor: not-allowed; opacity: 0.75; }
 /* Pergunta da votação da dica */
 .vote-ask { margin: 0; font-size: 1.35rem; font-weight: 700; line-height: 1.25; color: var(--tinta); text-wrap: balance; }
 .scan-slot:not(.dimmed):has(.scan-card-wrap) { filter: drop-shadow(0 0 1px rgba(0, 0, 0, 0.8)) drop-shadow(0 5px 7px rgba(0, 0, 0, 0.5)); }
+
+/* Letra errada em casa marcada V ou C: selo escuro e marca um pouco acima, para as duas ficarem legíveis */
+.rack-slot-tile[data-marker] .slot-miss i { background: #11110f; }
+.rack-slot-tile[data-marker]:has(.slot-miss)::after { transform: translateY(-22%); }
