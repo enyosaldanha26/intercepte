@@ -1102,6 +1102,7 @@ function renderGame(snap) {
   renderActionBar(game, me, viewerId, isMyTurn);
 
   document.querySelector('.table-area').classList.toggle('two-players', game.players.length === 2);
+  document.querySelector('.table-area').classList.toggle('is-setup', game.phase === 'setup_reveal');
 
   // Board metadata bar
   shownSignal = heldSignal ?? game.signal;
@@ -1239,6 +1240,7 @@ function renderGame(snap) {
   $('dock-turn-badge').classList.toggle('active', isMyTurn);
   $('dock-agent-name').textContent = `${me?.name || 'Agente'}${isMyTurn ? ' — Seu Turno' : ''}`;
   $('dock-hand-limit').textContent = `Mão: ${me?.handCount || 0}/${me?.handLimit || 0}`;
+  $('hand-count').textContent = `${me?.handCount || 0}/${me?.handLimit || 0}`;
   $('dock-action-hint').textContent = isMyTurn
     ? 'Escolha sua ação nos botões do topo.'
     : '';
@@ -1361,6 +1363,11 @@ function renderDiscard(cards) {
 
 // Rola a tela até a área onde a ação continua
 function focusArea(selector) {
+  // no celular a mão fica colada no tabuleiro: só rola se um dos dois estiver fora da tela
+  if (window.matchMedia('(max-width: 720px)').matches && selector !== '.opponents-section') {
+    requestAnimationFrame(() => ['.board-wrapper', '.hand-panel'].forEach((s) => document.querySelector(s)?.scrollIntoView({ block: 'nearest' })));
+    return;
+  }
   requestAnimationFrame(() => document.querySelector(selector)?.scrollIntoView({ block: 'start' }));
 }
 

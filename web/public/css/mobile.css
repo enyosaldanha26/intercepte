@@ -1,0 +1,289 @@
+/* Celular (até 720 px). Carregado por último: só ajusta tamanhos e ordem, nunca cores.
+   Meta: botões, tabuleiro e mão na mesma tela, sem rolar, num aparelho de 360 px. */
+.hand-count { display: none; }
+
+@media (max-width: 720px) {
+  html, body { font-size: 16px; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+
+  /* ---------- Início e sala ---------- */
+  .screen-home, .screen-lobby { align-items: flex-start; padding: 8px; }
+  .console, .lobby-shell .console { padding: 22px 12px 30px; }
+  .home-console { gap: 14px; }
+  .crt { padding: 9px; border-radius: 24px; }
+  .crt-screen { padding: 12px 12px 8px; border-radius: 17px; }
+  .crt-top { font-size: 0.56rem; letter-spacing: 0; white-space: nowrap; padding-bottom: 6px; }
+  .home-monitor .brand-title { margin-top: 8px; font-size: clamp(2.3rem, 13vw, 3.6rem); }
+  .brand-subtitle { margin-top: 3px; font-size: 0.72rem; }
+  .home-monitor .crt-word { margin: 10px 0 8px; gap: 5px; }
+  .home-monitor .crt-word b { width: 32px; padding: 4px 0; font-size: 1.05rem; }
+  .home-monitor .crt-trilha i { width: 30px; padding: 6px 0; font-size: 0.68rem; }
+  .home-monitor .crt-onda { height: 22px; margin-top: 5px; }
+  .home-monitor .morse { margin-top: 9px; }
+  .tab-bar { margin-bottom: 12px; padding: 4px; }
+  .tab-btn { padding: 10px 4px; font-size: 0.88rem; line-height: 1.15; }
+  .form-group { gap: 4px; margin-bottom: 10px; }
+  .form-row { gap: 10px; flex-wrap: nowrap; }
+  .form-group input, .form-group select { min-height: 44px; padding: 8px 10px; font-size: 1rem; }
+  .split-box { padding: 12px; }
+  .split-box h3 { margin-bottom: 8px; }
+  .online-split { gap: 8px; }
+  .home-footer { justify-content: center; margin-top: 12px; text-align: center; }
+  .home-footer .btn { min-height: 44px; }
+  .lobby-header { margin: 2px 8px 18px; padding: 10px 14px; gap: 8px; }
+  .lobby-title { margin-top: 2px; font-size: 1.05rem; }
+  .lobby-title .highlight { font-size: 1.7rem; }
+  .lobby-grid { gap: 14px; }
+  .lobby-section h3 { margin-bottom: 8px; }
+  .lobby-player-item { padding: 8px 10px; }
+  .lobby-bots .btn, .lobby-bots select { min-height: 44px; font-size: 1rem; }
+  .lobby-footer { justify-content: center; margin-top: 10px; padding-top: 12px; text-align: center; }
+  .lobby-footer .btn-lg { width: 100%; }
+  .color-dot { width: 38px; height: 38px; }
+
+  .toast-container { top: 8px; bottom: auto; width: max-content; max-width: calc(100vw - 24px); } /* embaixo cobriria os botões */
+  .toast { padding: 9px 14px; text-align: center; font-size: 0.95rem; line-height: 1.25; }
+
+  /* ---------- Topo da partida: logo e botões; embaixo, os avisos ---------- */
+  .game-topbar { gap: 5px 8px; padding: 6px 8px; }
+  .topbar-left { display: contents; }
+  .mini-logo { order: 1; font-size: 1.25rem; line-height: 1; }
+  .topbar-right { order: 2; margin-left: auto; flex-wrap: nowrap; gap: 6px; }
+  .topbar-right .icon-btn { height: 38px; min-width: 38px; }
+  .icon-btn.help-btn { gap: 5px; padding: 0 9px; font-size: 0.88rem; }
+  .game-topbar::after { content: ''; order: 3; flex-basis: 100%; height: 0; margin-top: -5px; }
+  .game-topbar .pill { order: 4; padding: 5px 7px; font-size: 0.6rem; white-space: nowrap; }
+  .topbar-center { order: 5; flex: 1 1 100%; text-align: center; font-size: 0.82rem; }
+  .topbar-center:empty { display: none; }
+  .topbar-center.turn-now { padding: 5px 10px; font-size: 0.9rem; line-height: 1.2; letter-spacing: 0; }
+  .topbar-center.turn-now.past { padding: 3px 10px; font-size: 0.78rem; }
+  .phase-banner { padding: 7px 10px; font-size: 0.88rem; line-height: 1.25; flex-wrap: nowrap; }
+  .phase-banner .btn { flex-shrink: 0; min-height: 36px; }
+
+  /* Ordem dos jogadores numa linha só; com muita gente, desliza para o lado */
+  .turn-order { flex-wrap: nowrap; justify-content: safe center; gap: 10px; padding: 7px 8px 3px; overflow-x: auto; scrollbar-width: none; }
+  .turn-order li { flex: 0 0 auto; align-items: center; gap: 4px; padding: 3px 8px; white-space: nowrap; border-width: 1.5px; }
+  .turn-order li + li { position: relative; }
+  .turn-order li + li::before { position: absolute; left: -9px; margin: 0; }
+  .turn-order small { font-size: 0.58rem; letter-spacing: 0; }
+  .turn-order li:not(.now) small { display: none; }
+  .turn-order strong { font-size: 0.8rem; }
+  .turn-order li.now { padding: 4px 12px; box-shadow: 0 0 0 2px #0f0f0d; }
+  .turn-order li.now strong { font-size: 0.95rem; }
+
+  /* ---------- Mesa ---------- */
+  .table-area { gap: 8px; padding: 6px 6px 24px; }
+  .action-bar { order: 1; top: 0; width: 100%; gap: 6px; padding: 6px; }
+  .action-bar-title { display: none; }
+  .action-btn { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 48px; padding: 5px 2px; font-size: clamp(0.72rem, 3.6vw, 0.92rem); line-height: 1.1; letter-spacing: 0; }
+  .action-btn .ico { width: 1.35em; height: 1.35em; }
+  .action-bar-hint { flex: 1 0 100%; font-size: 0.82rem; line-height: 1.2; }
+  .phase-banner:not(.hidden) ~ .game-workspace .action-bar-hint { display: none; } /* a faixa de cima já explica */
+
+  .board-wrapper { order: 2; padding: 4px; }
+  .board-meta-bar { flex-wrap: wrap; justify-content: space-around; gap: 2px 8px; padding: 1px 2px 5px; }
+  .board-meta-item { gap: 4px; }
+  .board-meta-item:has(#meta-discard) { display: none; } /* o descarte aparece logo abaixo do tabuleiro */
+  .meta-label { font-size: 0.54rem; }
+  .meta-val, .meta-val.mono { font-size: 0.7rem; }
+  .meta-wild { margin: 0; font-size: 0.72rem; }
+  .discard-area { min-height: 30px; gap: 7px; padding: 4px 3px 0; }
+  .discard-list { gap: 3px; }
+  .discard-list img { width: 24px; }
+  .discard-list .muted { font-size: 0.8rem; }
+  .scan-slot.locked { padding: 1px; font-size: 0.5rem; line-height: 1.2; }
+  .scan-slot.tune-pick { outline-width: 2px; outline-offset: 0; }
+  .scan-cubes-overlay { gap: 3cqw; }
+  .scan-cubes-overlay .cube-badge { width: 27cqw; height: 27cqw; font-size: 19cqw; border-width: 1px; }
+
+  /* Sua área se divide: a mão fica colada no tabuleiro; o suporte vai para o fim */
+  .player-dock, .dock-body { display: contents; }
+  .dock-header { display: none; }
+  .hand-count { display: inline; margin-left: 6px; color: var(--tinta); }
+  .dock-side-panels, #my-racks-container .rack-card {
+    border: 2px solid #0f0f0d; border-radius: 10px; color: var(--tinta); background: linear-gradient(170deg, #f7f4eb, #e6e0d2); box-shadow: 0 6px 14px rgba(0, 0, 0, 0.35);
+  }
+  .dock-side-panels { order: 3; display: grid; grid-template-columns: minmax(0, 1fr) 62px; gap: 6px 10px; padding: 7px 9px 9px; }
+  .player-dock.my-turn .dock-side-panels { border-color: var(--turn); box-shadow: 0 0 0 1px var(--turn), 0 0 12px 1px var(--turn); }
+  .hand-panel { grid-column: 1; grid-row: 1; gap: 5px; min-width: 0; }
+  .hand-header { font-size: 0.6rem; letter-spacing: 0; }
+  .hand-header .btn { min-height: 34px; font-size: 0.78rem; }
+  .hand-cards { flex-wrap: nowrap; gap: 6px; }
+  .hand-card { flex: 0 1 66px; width: auto; min-width: 0; }
+  .hand-card.selected { transform: translateY(-3px); }
+  .dead-vowel-btn { left: 1px; right: 1px; bottom: 1px; min-height: 30px; padding: 2px 0; font-size: 0.66rem; }
+  .specialist-panel { display: contents; }
+  .spec-card-thumb { grid-column: 2; grid-row: 1; align-self: end; width: 62px; border-radius: 5px; }
+  .spec-overlay-tag { top: 2px; right: 2px; left: 2px; padding: 1px 0; font-size: 0.5rem; text-align: center; }
+  .specialist-panel > .btn { grid-column: 1 / -1; min-height: 40px; font-size: 0.92rem; }
+  .tecnico-bar { font-size: 0.8rem; }
+
+  .opponents-section { order: 4; }
+  .section-heading { margin: 2px 2px 5px; }
+  .section-heading h2 { font-size: 0.68rem; }
+  .opponents-grid { gap: 9px; }
+  .opponents-grid .rack-card { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 5px 8px; padding: 7px 8px 8px; }
+  .opponents-grid .rack-header, .opponents-grid .rack-holder { grid-column: 1 / -1; }
+  .opponents-grid .rack-badges, .opponents-grid .rack-actions { grid-row: 2; }
+  .opponents-grid .rack-holder { grid-row: 3; }
+  .opponents-grid .rack-header { flex-wrap: nowrap; }
+  .rack-title-group { gap: 6px; }
+  .rack-owner-name { font-size: 1rem; }
+  .rack-title-group { flex: 1 0 auto; }
+  .opponents-grid .rack-spec-chip { flex: 0 1 auto; min-width: 0; min-height: 34px; padding: 3px 8px; font-size: 0.86rem; line-height: 1.05; white-space: normal; text-align: left; }
+  .rack-badges { gap: 4px; }
+  .info-badge { padding: 3px 7px; font-size: 0.78rem; }
+  .info-badge.theme { font-size: 0.88rem; }
+  .opponents-grid .rack-actions { margin: 0; justify-content: flex-end; }
+  .opponents-grid .rack-actions:empty { display: none; }
+  .rack-card .rack-actions .zoom-open, .rack-card .rack-actions .tune-this { min-height: 38px; padding: 6px 13px; font-size: 0.92rem; border-radius: 7px; }
+  .rack-holder { gap: 2px; padding: 4px; }
+  .opponents-grid .rack-holder { --tile: 44px; }
+  .rack-slot { gap: 1px; }
+  .opponents-grid .rack-slot-tile { aspect-ratio: 4 / 5; }
+  .rack-slot-num { font-size: 0.64rem; line-height: 1.2; }
+  .rack-slot-tile[data-marker]::after, .opponents-grid .rack-slot-tile[data-marker]::after { font-size: min(1.6rem, 70cqw); }
+
+  .slot-miss i { min-width: 52cqw; font-size: 46cqw; }
+  .rack-slot-tile.selected { border: 3px solid #ffc83d; background: #7a5210; }
+
+  .my-racks-container { order: 5; gap: 8px; }
+  #my-racks-container .rack-card { gap: 6px; padding: 7px 8px 8px; border: 3px solid var(--player); }
+  #my-racks-container .rack-header { flex-wrap: nowrap; }
+  #my-racks-container .rack-header .btn { flex-shrink: 0; min-height: 34px; }
+  .secret-word-box { padding: 5px 9px; }
+  .secret-word-text { margin-top: 1px; }
+  .secret-letter { min-width: 21px; }
+  .secret-letter b { font-size: 1.05rem; line-height: 1.2; }
+  #my-racks-container .rack-slot-tile { aspect-ratio: 4 / 5; }
+  /* na Preparação o que importa é o próprio suporte: ele sobe para o topo, com casas grandes */
+  .table-area.is-setup .my-racks-container { order: 0; }
+  .table-area.is-setup #my-racks-container .rack-holder { --tile: 58px; }
+  .table-area.is-setup #my-racks-container .rack-slot-tile { aspect-ratio: 402 / 638; }
+
+  /* A barra de ação fica presa no topo: as áreas param abaixo dela */
+  .board-wrapper, .opponents-section, .hand-panel { scroll-margin-top: 92px; }
+
+  /* ---------- Registro e chat ---------- */
+  .side-drawer { width: min(94vw, 360px); }
+  .drawer-tab { min-height: 42px; }
+  .drawer-close { width: 40px; height: 40px; flex-shrink: 0; }
+  .chat-form input { min-height: 44px; font-size: 1rem; }
+
+  /* ---------- Janelas ---------- */
+  .modal-root { padding: 8px; }
+  .modal-box { max-height: 96vh; max-height: calc(100dvh - 16px); padding: 18px 15px; }
+  .modal-header { margin-bottom: 9px; }
+  .modal-header h3 { font-size: 1.12rem; line-height: 1.15; }
+  .modal-header .icon-btn { width: 40px; height: 40px; flex-shrink: 0; }
+  .modal-body { gap: 9px; }
+  .modal-footer { margin-top: 12px; }
+  .modal-footer .btn { flex: 1 1 auto; min-height: 44px; }
+  .modal-box .modal-minimize { margin-bottom: 6px; padding: 7px 14px; font-size: 0.86rem; }
+  .spec-zoom-img { width: auto; max-width: 100%; max-height: 58vh; }
+  .help-image { max-width: 300px; }
+  .choice-btn { min-height: 48px; padding: 8px 2px; }
+  .vowel-grid, .pos-grid, .letter-grid { gap: 7px; }
+  .vote-body { gap: 5px; }
+  .vote-ask { font-size: 1.2rem; }
+  .vote-label { margin-top: 3px; font-size: 0.72rem; }
+  .vote-word { flex-wrap: nowrap; width: 100%; gap: 3px; }
+  .vote-word b { flex: 0 1 32px; min-width: 0; padding: 4px 0; font-size: 1.15rem; }
+  .vote-hint { padding: 6px 16px; font-size: 1.35rem; }
+  .vote-btns { gap: 6px; margin-top: 6px; }
+  .vote-btns .btn { gap: 4px; min-height: 68px; padding: 7px 3px; font-size: 0.9rem; line-height: 1.1; }
+  .hint-option-card { padding: 9px; }
+  .hint-option-card .btn { min-height: 42px; }
+  .spec-pop-close { width: 40px; height: 40px; }
+  .pending-chip { width: max-content; max-width: calc(100vw - 20px); padding: 12px 16px; }
+
+  /* Decodificar: no alto da tela, para o teclado do aparelho não cobrir */
+  .modal-root:has(.decode-box), #decode-watch { align-items: flex-start; padding: 8px; }
+  .modal-box.decode-box { width: 100%; }
+  .decode-box .modal-body .muted { font-size: 0.84rem; line-height: 1.3; }
+  .decode-how { margin: 0; font-size: 1rem; }
+  .decode-box .decode-cells { gap: 4px; margin: 4px 0; }
+  .decode-box .decode-cell b { height: 40px; min-height: 0; font-size: clamp(1.15rem, 6.4vw, 1.8rem); }
+  .decode-box .decode-cell small { font-size: 0.7rem; }
+  .decode-box .decode-cell em { min-height: 0; font-size: 0.85rem; }
+  #decode-watch .modal-box { padding: 16px 12px; }
+  #decode-watch h3 { margin: 0 0 6px; font-size: 1.1rem; }
+
+  /* Tela ampliada de um colega */
+  .zoom-root { padding: 8px 6px; gap: 6px; }
+  .zoom-box { gap: 9px; padding: 10px 9px 12px; border-width: 3px; }
+  .zoom-turn { font-size: 0.88rem; padding: 2px 10px; }
+  .zoom-head { gap: 6px; }
+  .zoom-head h3 { flex: 1; min-width: 0; font-size: 1.08rem; line-height: 1.15; }
+  .zoom-back { order: 0; min-height: 40px; padding: 6px 13px; font-size: 0.92rem; }
+  .zoom-head h3 + *, .zoom-head .info-badge { order: 10; }
+  .zoom-head .info-badge.theme { flex-basis: 100%; padding: 5px 10px; text-align: center; font-size: 1.15rem; }
+  .zoom-box .rack-holder, .tune-box .rack-holder { gap: 3px; padding: 4px; }
+  .zoom-box .rack-slot-num, .tune-box .rack-slot-num { font-size: 0.76rem; }
+  .zoom-box .rack-slot-tile[data-marker]::after, .tune-box .rack-slot-tile[data-marker]::after { font-size: min(2.6rem, 80cqw); }
+  .zoom-step { font-size: 0.95rem; text-align: center; }
+  .zoom-cards { gap: 12px; padding: 6px 0; }
+  .zoom-card { width: 72px; border-width: 3px; }
+  .zoom-card.active { transform: scale(1.08); }
+  .zoom-card.active::after { top: -10px; right: -10px; width: 26px; height: 26px; font-size: 0.9rem; }
+  .zoom-cube { font-size: 1.15rem; }
+  .zoom-actions { width: 100%; gap: 8px; }
+  .zoom-actions .btn { flex: 1 1 auto; min-height: 46px; padding: 8px 12px; font-size: 0.96rem; }
+  .tune-box { gap: 10px; padding: 14px 9px; }
+  .tune-letter { font-size: min(1.8rem, 70cqw); }
+  .tune-miss .tune-mark { font-size: min(3.4rem, 110cqw); }
+  .tune-hit .tune-mark { display: none; } /* cobriria a letra; o contorno verde já avisa */
+
+  /* Fim de partida e letreiros */
+  .endgame-banner { padding: 0; }
+  .endgame-banner h2 { font-size: 1.5rem; }
+  .endgame-words { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+  .endgame-word-card { padding: 7px 5px; }
+  .success-strip { padding: 16px 8px; }
+  .success-title { letter-spacing: 0.03em; }
+  .success-banner.redzone .success-title { font-size: 1.5rem; line-height: 1.1; }
+  .success-word { flex-wrap: nowrap; gap: 4px; }
+  .success-word span { flex: 0 1 34px; min-width: 0; padding: 5px 0; }
+  .phase-splash { padding: 16px 12px; }
+  .win-box { width: 100%; gap: 8px; padding: 10px; }
+  .win-bars { height: 40px; flex-shrink: 0; }
+  .win-title { font-size: clamp(1.9rem, 10vw, 3rem); line-height: 1; }
+  .win-sub { font-size: 0.95rem; letter-spacing: 0.1em; }
+  .win-word { gap: 3px; }
+  .win-word span { flex-basis: 100%; min-width: 0; margin: 0; text-align: center; font-size: 0.86rem; }
+  .win-word b { width: 28px; padding: 3px 0; border-bottom-width: 4px; }
+  .win-next { flex-shrink: 0; min-height: 46px; }
+}
+
+/* Aparelhos muito estreitos */
+@media (max-width: 345px) {
+  .mini-logo { font-size: 1.05rem; }
+  .topbar-right { gap: 4px; }
+  .topbar-right .icon-btn { min-width: 36px; width: 36px; }
+  .topbar-right .icon-btn.help-btn { width: auto; padding: 0 7px; }
+  .game-topbar .pill { padding: 4px 5px; font-size: 0.54rem; }
+  .home-monitor .crt-trilha i { width: 27px; }
+  .home-monitor .crt-word b { width: 28px; }
+  .crt-top { font-size: 0.5rem; }
+}
+
+/* Celular deitado: a página rola inteira em vez de espremer a mesa */
+@media (max-height: 500px) and (min-width: 721px) {
+  .screen-game { height: auto; min-height: 100vh; overflow: visible; }
+  .game-workspace, .table-area { overflow: visible; min-width: 0; }
+  .game-topbar { padding: 4px 10px; flex-wrap: nowrap; }
+  .topbar-left, .topbar-right { flex-wrap: nowrap; flex-shrink: 0; }
+  .game-topbar .pill { padding: 4px 6px; font-size: 0.56rem; white-space: nowrap; }
+  .topbar-center { min-width: 0; font-size: 0.8rem; }
+  .help-long { display: none; }
+  .help-short { display: inline; }
+  .topbar-center.turn-now { padding: 4px 10px; font-size: 0.85rem; line-height: 1.15; }
+  .turn-order { flex-wrap: nowrap; justify-content: safe center; padding: 4px 10px; overflow-x: auto; scrollbar-width: none; }
+  .turn-order li { flex-shrink: 0; padding: 2px 9px; }
+  .turn-order li.now { padding: 3px 12px; }
+  .turn-order li.now strong { font-size: 0.95rem; }
+  .action-bar { top: 0; padding: 5px 10px; }
+  .action-bar-hint { display: none; }
+  .board-wrapper { max-width: min(100%, 560px); }
+  .modal-box { max-height: calc(100vh - 16px); }
+  .modal-root { padding: 8px; }
+}

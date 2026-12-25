@@ -1,5 +1,5 @@
-import { renderBoard } from './board.js';
-import { renderOpponents, renderMyRacks, renderZoom, renderRackSlots } from './racks.js';
+import { renderBoard } from './board.js?v=f1e7733d';
+import { renderOpponents, renderMyRacks, renderZoom, renderRackSlots } from './racks.js?v=f1e7733d';
 import {
   closeModal,
   showHelpModal,
@@ -14,11 +14,11 @@ import {
   showSpecialistActivateModal,
   showPendingActionModal,
   showEndgameModal
-} from './modals.js';
-import { isMuted, toggleMute, playSfx } from './sound.js';
-import { playTuneAnimation, playSignalLost, playVictory, cancelEffects } from './effects.js';
+} from './modals.js?v=f1e7733d';
+import { isMuted, toggleMute, playSfx } from './sound.js?v=f1e7733d';
+import { playTuneAnimation, playSignalLost, playVictory, cancelEffects } from './effects.js?v=f1e7733d';
 
-import { mountFeedback, closeFeedback } from './feedback.js';
+import { mountFeedback, closeFeedback } from './feedback.js?v=f1e7733d';
 
 const STORAGE_KEY = 'intercepte_session_v2';
 
@@ -1102,6 +1102,7 @@ function renderGame(snap) {
   renderActionBar(game, me, viewerId, isMyTurn);
 
   document.querySelector('.table-area').classList.toggle('two-players', game.players.length === 2);
+  document.querySelector('.table-area').classList.toggle('is-setup', game.phase === 'setup_reveal');
 
   // Board metadata bar
   shownSignal = heldSignal ?? game.signal;
@@ -1239,6 +1240,7 @@ function renderGame(snap) {
   $('dock-turn-badge').classList.toggle('active', isMyTurn);
   $('dock-agent-name').textContent = `${me?.name || 'Agente'}${isMyTurn ? ' — Seu Turno' : ''}`;
   $('dock-hand-limit').textContent = `Mão: ${me?.handCount || 0}/${me?.handLimit || 0}`;
+  $('hand-count').textContent = `${me?.handCount || 0}/${me?.handLimit || 0}`;
   $('dock-action-hint').textContent = isMyTurn
     ? 'Escolha sua ação nos botões do topo.'
     : '';
@@ -1361,6 +1363,11 @@ function renderDiscard(cards) {
 
 // Rola a tela até a área onde a ação continua
 function focusArea(selector) {
+  // no celular a mão fica colada no tabuleiro: só rola se um dos dois estiver fora da tela
+  if (window.matchMedia('(max-width: 720px)').matches && selector !== '.opponents-section') {
+    requestAnimationFrame(() => ['.board-wrapper', '.hand-panel'].forEach((s) => document.querySelector(s)?.scrollIntoView({ block: 'nearest' })));
+    return;
+  }
   requestAnimationFrame(() => document.querySelector(selector)?.scrollIntoView({ block: 'start' }));
 }
 

@@ -87,5 +87,26 @@ swap(
   'Mínimo 2 agentes (em 2 jogadores, ativa-se o Modo 4 Palavras).',
   'Mínimo 2 agentes (em 2 jogadores, ativa-se o Modo 4 Palavras). Quem criou a sala precisa manter esta página aberta.'
 );
+// O visual vai dentro da própria página: num celular com internet ruim (ou com um arquivo antigo
+// guardado) nunca mais falta um pedaço dele.
+for (const name of ['styles', 'theme', 'mobile']) {
+  const css = fs.readFileSync(path.join(DOCS, 'css', `${name}.css`), 'utf8');
+  if (/url\((?!['"]?data:)/.test(css) || css.includes('</style')) throw new Error(`${name}.css não pode ir dentro da página`);
+  swap(`<link rel="stylesheet" href="css/${name}.css" />`, () => `<style>\n${css}\n</style>`);
+}
+
+// Cada publicação muda o endereço dos scripts, para o navegador não misturar versões
+const jsDir = path.join(DOCS, 'js');
+const scripts = fs.readdirSync(jsDir).filter((f) => f.endsWith('.js'));
+const hash = require('crypto').createHash('sha1');
+scripts.forEach((f) => hash.update(fs.readFileSync(path.join(jsDir, f))));
+const version = hash.digest('hex').slice(0, 8);
+for (const f of scripts) {
+  const file = path.join(jsDir, f);
+  const code = fs.readFileSync(file, 'utf8');
+  const out = code.replace(/(from '\.\/[\w.-]+\.js)'/g, `$1?v=${version}'`);
+  if (out !== code) fs.writeFileSync(file, out);
+}
+html = html.replace(/(src="js\/[\w.-]+\.js)"/g, `$1?v=${version}"`);
 fs.writeFileSync(htmlPath, html);
 console.log('docs/ gerada');
