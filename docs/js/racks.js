@@ -1,4 +1,4 @@
-import { cardImage } from './board.js?v=9a42b181';
+import { cardImage } from './board.js?v=d95e95f1';
 
 function getMiniImageSrc(slot) {
   if (slot.type === 'letter') return `assets/mini/${slot.letter}.webp`;
@@ -99,7 +99,7 @@ export function renderZoom(root, game, viewerId, meta, uiState, callbacks) {
   root.classList.toggle('hidden', !rack);
   if (!rack) return;
 
-  const color = meta.playerColors.find((c) => c.id === rack.colorId) || meta.playerColors[0];
+  const color = meta.rackColors.find((c) => c.id === rack.colorId) || meta.playerColors[0];
   const me = game.players.find((p) => p.id === viewerId);
   const myTurn = game.phase === 'playing' && !game.pendingAction && game.activePlayerId === viewerId;
   const tune = myTurn && !rack.decoded && uiState.tuneState?.targetRackId === rack.id ? uiState.tuneState : null;
@@ -192,7 +192,7 @@ export function renderZoom(root, game, viewerId, meta, uiState, callbacks) {
 
 export function renderOpponents(container, game, viewerId, meta, uiState, callbacks) {
   container.innerHTML = '';
-  const colorById = Object.fromEntries(meta.playerColors.map((c) => [c.id, c]));
+  const colorById = Object.fromEntries(meta.rackColors.map((c) => [c.id, c]));
   const playerById = Object.fromEntries(game.players.map((p) => [p.id, p]));
   const specById = Object.fromEntries(meta.specialists.map((s) => [s.id, s]));
 
@@ -300,7 +300,7 @@ export function renderOpponents(container, game, viewerId, meta, uiState, callba
 
 export function renderMyRacks(container, game, viewerId, meta, uiState, callbacks) {
   container.innerHTML = '';
-  const colorById = Object.fromEntries(meta.playerColors.map((c) => [c.id, c]));
+  const colorById = Object.fromEntries(meta.rackColors.map((c) => [c.id, c]));
   const myRacks = game.racks.filter((r) => r.ownerId === viewerId);
 
   for (const rack of myRacks) {

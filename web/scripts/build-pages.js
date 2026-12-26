@@ -65,6 +65,7 @@ ${wrapped}
   window.INTERCEPTE_META = ${JSON.stringify({
     specialists: meta.SPECIALISTS,
     playerColors: meta.PLAYER_COLORS,
+    rackColors: meta.RACK_COLORS,
     colorBands: meta.COLOR_BANDS,
     difficulties: meta.DIFFICULTIES,
     vowels: meta.VOWELS

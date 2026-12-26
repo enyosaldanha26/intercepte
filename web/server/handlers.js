@@ -138,6 +138,7 @@ function createHandlers(roomManager, send) {
         restartBots(res.room);
         emitRoomState(res.room);
       }
+      for (const id of res?.closedSockets || []) send(id, 'room:closed', { code: res.code, playing: res.playing });
       ack({ ok: true });
       return;
     }

@@ -186,7 +186,7 @@ test('setup matrix for 2-6 players across difficulties', () => {
   assert.strictEqual(s2.racks.length, 4);
   assert.deepStrictEqual(s2.racks.map((r) => r.length), [5, 8, 6, 7]);
   assert.strictEqual(s2.activeSlotsCount, 5);
-  assert.strictEqual(getInitialHandLimit(2), 5);
+  assert.strictEqual(getInitialHandLimit(2), 4);
   assert.deepStrictEqual(s2.lampSpaces, [6, 4, 2]);
   assert.strictEqual(s2.signal, 8);
   assert.strictEqual(s2.emergencyChannelOpen, false);
@@ -429,7 +429,11 @@ test('Cada jogador fica com a cor escolhida, sem repetir', () => {
   });
   assert.strictEqual(two.players[0].colorId, 'roxo');
   assert.notStrictEqual(two.players[1].colorId, 'roxo');
-  assert.strictEqual(new Set(two.racks.map((r) => r.colorId)).size, 4);
+  // cada um: a palavra 1 na cor dele e a palavra 2 na mesma cor, mais clara
+  const [a, b] = two.players.map((p) => p.colorId);
+  assert.deepStrictEqual(two.racks.map((r) => r.colorId), [a, `${a}-claro`, b, `${b}-claro`]);
+  const { RACK_COLORS } = require('../server/data/constants');
+  for (const r of two.racks) assert.ok(RACK_COLORS.some((c) => c.id === r.colorId && /^#\w{6}$/.test(c.hex) && c.text));
   const three = createGameState({
     players: ['laranja', 'verde', 'azul'].map((colorId, i) => ({ id: `P${i + 1}`, name: `J${i}`, colorId })),
     rng: makeDeterministicRng(3)
@@ -460,6 +464,21 @@ test('Quem sai da partida online vira BOT e retoma o lugar ao voltar', () => {
   assert.ok(m.joinOnlineRoom('s4', { code, sessionToken: back.sessionToken }).reconnected);
   assert.ok(!seat()[0].bot);
   assert.strictEqual(seat()[1].name, 'Bruno');
+});
+
+test('Quando o anfitrião sai, a sala acaba para todos', () => {
+  const m = new RoomManager();
+  for (const playing of [false, true]) {
+    const { room } = m.createOnlineRoom('s1', { playerName: 'Ana' });
+    m.joinOnlineRoom('s2', { code: room.code, playerName: 'Bruno' });
+    m.joinOnlineRoom('s3', { code: room.code, playerName: 'Carla' });
+    if (playing) m.startGame('s1');
+    const res = m.leaveRoom('s1');
+    assert.deepStrictEqual(res.closedSockets, ['s2', 's3']);
+    assert.strictEqual(res.playing, playing);
+    assert.ok(!m.rooms.has(room.code));
+    assert.strictEqual(m.getSocketContext('s2'), null);
+  }
 });
 
 test('BOT anuncia a ação antes de fazer e faz exatamente a anunciada', () => {

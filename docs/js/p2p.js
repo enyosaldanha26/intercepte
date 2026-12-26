@@ -44,13 +44,15 @@
     function openHost(code, tries = 1) {
       return new Promise((resolve, reject) => {
         const candidate = new Peer(PREFIX + code);
+        let opened = false;
         candidate.on('open', () => {
+          opened = true;
           peer = candidate;
           hostCode = code;
           resolve();
         });
         candidate.on('error', (err) => {
-          if (peer === candidate) return; // erro depois de aberta: a sala continua
+          if (opened) return; // erro depois de aberta: a sala continua
           candidate.destroy();
           if (tries <= 1) return reject(err);
           setTimeout(() => openHost(code, tries - 1).then(resolve, reject), 2000);
@@ -61,7 +63,7 @@
         candidate.on('connection', (conn) => {
           conn.on('open', () => conns.set(conn.peer, conn));
           conn.on('data', (msg) => {
-            if (!msg || !GUEST_EVENTS.test(msg.event)) return;
+            if (peer !== candidate || !msg || !GUEST_EVENTS.test(msg.event)) return;
             const payload = { ...msg.payload };
             if (msg.event === 'room:join') payload.code = hostCode;
             handle(conn.peer, msg.event, payload, (res) => conn.send({ ack: msg.id, res }));
@@ -76,14 +78,17 @@
       });
     }
 
-    function closeAll() {
+    // wait: tempo para a última mensagem (sala encerrada) chegar aos convidados
+    function closeAll(wait = 0) {
       leaving = true;
       link = null;
       hostCode = null;
       conns.clear();
       pending.clear();
-      peer?.destroy();
+      const old = peer;
       peer = null;
+      if (wait && old) setTimeout(() => old.destroy(), wait);
+      else old?.destroy();
     }
 
     function join(code, payload, cb) {
@@ -108,6 +113,10 @@
           send('room:join', { ...payload, code }, cb);
         });
         conn.on('data', (msg) => {
+          if (msg.event === 'room:closed') { // o anfitrião saiu: não há mais a quem se reconectar
+            leaving = true;
+            link = null;
+          }
           if (msg.event) return fire(msg.event, JSON.parse(msg.data));
           const waiting = pending.get(msg.ack);
           pending.delete(msg.ack);
@@ -138,7 +147,7 @@
         } else {
           handle(ME, event, data);
           localStorage.removeItem(SAVE_KEY);
-          closeAll();
+          closeAll(1500);
         }
         cb?.({ ok: true });
         return;

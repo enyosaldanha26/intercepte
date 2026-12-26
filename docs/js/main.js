@@ -1,5 +1,5 @@
-import { renderBoard } from './board.js?v=9a42b181';
-import { renderOpponents, renderMyRacks, renderZoom, renderRackSlots, canUseSpecialist } from './racks.js?v=9a42b181';
+import { renderBoard } from './board.js?v=d95e95f1';
+import { renderOpponents, renderMyRacks, renderZoom, renderRackSlots, canUseSpecialist } from './racks.js?v=d95e95f1';
 import {
   closeModal,
   showHelpModal,
@@ -14,11 +14,11 @@ import {
   showSpecialistActivateModal,
   showPendingActionModal,
   showEndgameModal
-} from './modals.js?v=9a42b181';
-import { isMuted, toggleMute, playSfx } from './sound.js?v=9a42b181';
-import { playTuneAnimation, playSignalLost, playVictory, cancelEffects } from './effects.js?v=9a42b181';
+} from './modals.js?v=d95e95f1';
+import { isMuted, toggleMute, playSfx } from './sound.js?v=d95e95f1';
+import { playTuneAnimation, playSignalLost, playVictory, cancelEffects } from './effects.js?v=d95e95f1';
 
-import { mountFeedback, closeFeedback } from './feedback.js?v=9a42b181';
+import { mountFeedback, closeFeedback } from './feedback.js?v=d95e95f1';
 
 const STORAGE_KEY = 'intercepte_session_v2';
 
@@ -293,7 +293,7 @@ function liftCube() {
   const { letter, rackId, count } = heldCube;
   const game = getActiveSnapshot()?.game;
   const rack = game?.racks.find((r) => r.id === rackId);
-  const color = meta.playerColors.find((c) => c.id === rack?.colorId);
+  const color = meta.rackColors.find((c) => c.id === rack?.colorId);
   document.querySelector('.board-wrapper')?.scrollIntoView({ block: 'nearest' });
   renderAll();
   const badge = [...document.querySelectorAll('#board-overlays .scan-slot')]
@@ -345,7 +345,7 @@ function flyCubes(slotIndexes) {
     for (const [rackId, count] of Object.entries(game?.scanSlots[index]?.cubes || {})) {
       const source = document.querySelector(`.rack-card[data-rack="${rackId}"] .rack-holder`);
       const rack = game.racks.find((r) => r.id === rackId);
-      const color = meta.playerColors.find((c) => c.id === rack?.colorId);
+      const color = meta.rackColors.find((c) => c.id === rack?.colorId);
       if (!target || !source || !color) continue;
       const from = source.getBoundingClientRect();
       for (let n = 0; n < count; n++) {
@@ -815,7 +815,9 @@ function setupGameUI() {
   });
 
   $('btn-exit-game').addEventListener('click', () => {
-    if (!confirm('Sair desta partida e voltar à tela inicial?')) return;
+    const snap = getActiveSnapshot();
+    const others = snap?.mode === 'online' && snap.hostId === snap.youId && snap.lobbyPlayers.some((p) => p.id !== snap.youId && !p.bot);
+    if (!confirm(others ? 'Você é o Anfitrião: se sair, a partida acaba para todos. Sair mesmo assim?' : 'Sair desta partida e voltar à tela inicial?')) return;
     leaveRoom();
   });
 
@@ -866,6 +868,23 @@ socket.on('room:kicked', ({ code }) => {
   clearInteractiveModes();
   leaveRoom();
   showToast('O anfitrião expulsou você desta sala.', 'error', 8000);
+});
+
+// O anfitrião saiu: aviso na tela inteira por 3 segundos e volta ao menu inicial
+socket.on('room:closed', ({ code, playing }) => {
+  if (rawSnapshot?.code !== code || document.querySelector('.closed-notice')) return;
+  leftCode = code;
+  saveSession(null);
+  closeModal();
+  const box = document.createElement('div');
+  box.className = 'closed-notice';
+  box.setAttribute('role', 'alert');
+  box.innerHTML = `<div>${playing ? '<strong>Partida cancelada</strong>' : ''}<span>O Anfitrião deixou a sala</span><small>Voltando ao menu inicial...</small></div>`;
+  document.body.appendChild(box);
+  setTimeout(() => {
+    leaveRoom();
+    box.remove();
+  }, 3000);
 });
 
 socket.on('disconnect', () => {
@@ -1403,7 +1422,7 @@ function renderGame(snap) {
         const words = game.racks.map((r) => ({
           name: r.label,
           word: r.secretWord || '',
-          color: (meta.playerColors.find((c) => c.id === r.colorId) || meta.playerColors[0]).hex
+          color: (meta.rackColors.find((c) => c.id === r.colorId) || meta.playerColors[0]).hex
         }));
         playVictory(words, () => {
           if (getActiveSnapshot()?.game?.endedAt === game.endedAt) openEndgame();
@@ -1527,7 +1546,7 @@ function renderSpecialist(panel, held, pair, game, viewerId) {
 
   if (pair) {
     const rack = game.racks.find((r) => r.id === held.rackId);
-    const color = meta.playerColors.find((c) => c.id === rack?.colorId);
+    const color = meta.rackColors.find((c) => c.id === rack?.colorId);
     panel.style.setProperty('--player', color?.hex || 'transparent');
     const state = held.used ? 'Usado' : { passive: 'Permanente', turn_varredura: 'Use na Varredura', turn_sintonizar: 'Use ao Sintonizar' }[spec.timing] || '';
     panel.insertAdjacentHTML('beforeend', `<div class="spec-info"><strong>${spec.name.split(' ')[0]}</strong><small>Palavra de ${rack?.length}L</small>${state ? `<em>${state}</em>` : ''}</div>`);

@@ -2542,6 +2542,13 @@ select[id$='-band']:disabled { cursor: not-allowed; opacity: 0.75; }
 .player-row strong { min-width: 0; font-size: 1rem; overflow-wrap: anywhere; }
 .player-row .btn-danger { flex-shrink: 0; margin-left: auto; }
 
+/* ---------- O anfitrião deixou a sala ---------- */
+.closed-notice { position: fixed; inset: 0; z-index: 5000; display: grid; place-items: center; padding: 20px; background: rgba(10, 12, 10, 0.88); }
+.closed-notice div { display: flex; flex-direction: column; gap: 10px; width: min(420px, 100%); padding: 28px 20px; text-align: center; color: var(--tinta); background: var(--creme-claro); border: 3px solid #0f0f0d; border-radius: 12px; }
+.closed-notice strong { color: #8c1118; font-size: 1.6rem; line-height: 1.1; text-transform: uppercase; }
+.closed-notice span { font-size: 1.2rem; font-weight: 700; }
+.closed-notice small { font-size: 0.95rem; }
+
 </style>
   <style>
 /* Celular (até 720 px). Carregado por último: só ajusta tamanhos e ordem, nunca cores.
@@ -3242,10 +3249,10 @@ select[id$='-band']:disabled { cursor: not-allowed; opacity: 0.75; }
     </div>
   </div>
 
-  <script src="js/peerjs.min.js?v=9a42b181"></script>
-  <script src="js/engine.js?v=9a42b181"></script>
-  <script src="js/p2p.js?v=9a42b181"></script>
-  <script type="module" src="js/icons.js?v=9a42b181"></script>
-  <script type="module" src="js/main.js?v=9a42b181"></script>
+  <script src="js/peerjs.min.js?v=d95e95f1"></script>
+  <script src="js/engine.js?v=d95e95f1"></script>
+  <script src="js/p2p.js?v=d95e95f1"></script>
+  <script type="module" src="js/icons.js?v=d95e95f1"></script>
+  <script type="module" src="js/main.js?v=d95e95f1"></script>
 </body>
 </html>

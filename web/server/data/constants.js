@@ -17,6 +17,14 @@ const PLAYER_COLORS = [
   { id: 'laranja', name: 'Laranja', hex: '#ea580c', light: '#fb923c', dark: '#7c2d12', text: '#ffffff' }
 ];
 
+// Em 2 jogadores, a segunda palavra de cada um usa a versão clara da cor dele
+const PALE = { azul: '#a5d0ff', amarelo: '#ffee80', vermelho: '#ffb3b8', verde: '#a6f0bd', roxo: '#dcc2ff', laranja: '#ffd0a6' };
+const lightColorId = (id) => `${id}-claro`;
+const RACK_COLORS = [
+  ...PLAYER_COLORS,
+  ...PLAYER_COLORS.map((c) => ({ id: lightColorId(c.id), name: `${c.name} claro`, hex: PALE[c.id], text: '#111827' }))
+];
+
 const COLOR_BANDS = {
   azul: { id: 'azul', name: 'Azul', hex: '#2563eb', bg: '#dbeafe', border: '#1d4ed8', text: '#1e3a8a' },
   amarela: { id: 'amarela', name: 'Amarela', hex: '#eab308', bg: '#fef9c3', border: '#ca8a04', text: '#713f12' },
@@ -97,7 +105,7 @@ const SPECIALISTS = [
 ];
 
 function getInitialHandLimit(playerCount) {
-  if (playerCount === 2) return 5;
+  if (playerCount === 2) return 4;
   if (playerCount <= 4) return 3;
   return 2;
 }
@@ -123,6 +131,8 @@ module.exports = {
   VOWELS,
   WILD_VOWEL_COUNT,
   PLAYER_COLORS,
+  RACK_COLORS,
+  lightColorId,
   COLOR_BANDS,
   DIFFICULTIES,
   SPECIALISTS,

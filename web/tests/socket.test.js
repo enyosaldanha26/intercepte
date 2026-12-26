@@ -90,6 +90,14 @@ async function run() {
     assert.strictEqual(s1.lobbyPlayers[1].bot, true);
     assert.strictEqual((await emitAck(c2, 'chat:send', { text: 'oi' })).ok, false);
 
+    // O anfitrião sai: quem está na sala é avisado
+    const r2 = await emitAck(c1, 'room:create_online', { playerName: 'Ana' });
+    await emitAck(c2, 'room:join', { code: r2.code, playerName: 'Bia' });
+    await emitAck(c1, 'game:start', {});
+    const closed = waitEvent(c2, 'room:closed');
+    await emitAck(c1, 'room:leave', {});
+    assert.deepStrictEqual(await closed, { code: r2.code, playing: true });
+
     console.log('  PASS  Online room creation, join, privacy, setup, varredura & chat verified!');
   } finally {
     c1.disconnect();

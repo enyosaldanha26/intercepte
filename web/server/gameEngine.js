@@ -6,6 +6,7 @@ const {
   VOWELS,
   WILD_VOWEL_COUNT,
   PLAYER_COLORS,
+  lightColorId,
   COLOR_BANDS,
   DIFFICULTIES,
   SPECIALISTS,
@@ -182,8 +183,8 @@ function createGameState({
   colorOf.forEach((c, i) => {
     if (!c) colorOf[i] = freeColor();
   });
-  // em 2 jogadores cada um tem um segundo suporte, com outra cor
-  const secondColor = players.length === 2 ? [freeColor(), freeColor()] : [];
+  // em 2 jogadores cada um tem um segundo suporte, com a mesma cor mais clara
+  const secondColor = colorOf.map(lightColorId);
 
   const gamePlayers = players.map((p, idx) => {
     const handLimit = specsOf[idx].includes('estrategista') ? baseHandLimit + 1 : baseHandLimit;

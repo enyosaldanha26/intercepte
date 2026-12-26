@@ -306,15 +306,16 @@ class RoomManager {
       this.rooms.delete(room.code); // sem isto os BOTs seguiriam jogando a partida abandonada
       return { roomDeleted: true, code: info.code };
     }
+    if (room.hostId === info.playerId) {
+      // o anfitrião saiu: a sala acaba para todos
+      const closedSockets = room.lobbyPlayers.filter((p) => p.id !== info.playerId && p.socketId).map((p) => p.socketId);
+      closedSockets.forEach((id) => this.socketToRoom.delete(id));
+      this.rooms.delete(room.code);
+      const playing = !!room.game && !['won', 'lost'].includes(room.game.phase);
+      return { roomDeleted: true, code: info.code, closedSockets, playing };
+    }
     if (!room.game) {
       room.lobbyPlayers = room.lobbyPlayers.filter((p) => p.id !== info.playerId);
-      if (room.lobbyPlayers.every((p) => p.bot)) {
-        this.rooms.delete(room.code);
-        return { roomDeleted: true, code: info.code };
-      }
-      if (room.hostId === info.playerId) {
-        room.hostId = room.lobbyPlayers.find((p) => !p.bot).id;
-      }
     } else {
       const lp = room.lobbyPlayers.find((p) => p.id === info.playerId);
       if (lp) this.standIn(room, lp);

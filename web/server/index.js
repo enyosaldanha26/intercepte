@@ -5,7 +5,7 @@ const express = require('express');
 const { Server } = require('socket.io');
 const RoomManager = require('./roomManager');
 const createHandlers = require('./handlers');
-const { SPECIALISTS, PLAYER_COLORS, COLOR_BANDS, DIFFICULTIES, VOWELS } = require('./data/constants');
+const { SPECIALISTS, PLAYER_COLORS, RACK_COLORS, COLOR_BANDS, DIFFICULTIES, VOWELS } = require('./data/constants');
 
 function getLanAddresses() {
   const nets = os.networkInterfaces();
@@ -40,6 +40,7 @@ function createAppServer() {
     res.json({
       specialists: SPECIALISTS,
       playerColors: PLAYER_COLORS,
+      rackColors: RACK_COLORS,
       colorBands: COLOR_BANDS,
       difficulties: DIFFICULTIES,
       vowels: VOWELS

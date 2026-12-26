@@ -68,7 +68,7 @@ function megaphoneBlockSvg() {
 export function renderBoard(container, game, meta, uiState, callbacks, tunerId = null) {
   // o marcador de Sinal é mantido entre os desenhos para poder deslizar
   container.querySelectorAll(':scope > :not(.token-signal)').forEach((el) => el.remove());
-  const colorById = Object.fromEntries(meta.playerColors.map((c) => [c.id, c]));
+  const colorById = Object.fromEntries(meta.rackColors.map((c) => [c.id, c]));
   const rackById = Object.fromEntries(game.racks.map((r) => [r.id, r]));
 
   // Determine whether player is actively choosing a scan slot
