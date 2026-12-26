@@ -17,11 +17,14 @@ const PLAYER_COLORS = [
   { id: 'laranja', name: 'Laranja', hex: '#ea580c', light: '#fb923c', dark: '#7c2d12', text: '#ffffff' }
 ];
 
-// Em 2 jogadores, a segunda palavra de cada um usa a versão clara da cor dele
-const PALE = { azul: '#a5d0ff', amarelo: '#ffee80', vermelho: '#ffb3b8', verde: '#a6f0bd', roxo: '#dcc2ff', laranja: '#ffd0a6' };
+// Em 2 jogadores, a primeira palavra de cada um usa a cor dele mais escura e a segunda, mais clara
+const DEEP = { azul: '#173fae', amarelo: '#c48a00', vermelho: '#a31616', verde: '#0a6b2f', roxo: '#6a1fb5', laranja: '#b34700' };
+const PALE = { azul: '#b9dcff', amarelo: '#fff3a0', vermelho: '#ffc7cb', verde: '#bdf7cf', roxo: '#e4d0ff', laranja: '#ffddbd' };
+const darkColorId = (id) => `${id}-escuro`;
 const lightColorId = (id) => `${id}-claro`;
 const RACK_COLORS = [
   ...PLAYER_COLORS,
+  ...PLAYER_COLORS.map((c) => ({ id: darkColorId(c.id), name: `${c.name} escuro`, hex: DEEP[c.id], text: c.text })),
   ...PLAYER_COLORS.map((c) => ({ id: lightColorId(c.id), name: `${c.name} claro`, hex: PALE[c.id], text: '#111827' }))
 ];
 
@@ -132,6 +135,7 @@ module.exports = {
   WILD_VOWEL_COUNT,
   PLAYER_COLORS,
   RACK_COLORS,
+  darkColorId,
   lightColorId,
   COLOR_BANDS,
   DIFFICULTIES,

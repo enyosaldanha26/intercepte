@@ -431,7 +431,7 @@ test('Cada jogador fica com a cor escolhida, sem repetir', () => {
   assert.notStrictEqual(two.players[1].colorId, 'roxo');
   // cada um: a palavra 1 na cor dele e a palavra 2 na mesma cor, mais clara
   const [a, b] = two.players.map((p) => p.colorId);
-  assert.deepStrictEqual(two.racks.map((r) => r.colorId), [a, `${a}-claro`, b, `${b}-claro`]);
+  assert.deepStrictEqual(two.racks.map((r) => r.colorId), [`${a}-escuro`, `${a}-claro`, `${b}-escuro`, `${b}-claro`]);
   const { RACK_COLORS } = require('../server/data/constants');
   for (const r of two.racks) assert.ok(RACK_COLORS.some((c) => c.id === r.colorId && /^#\w{6}$/.test(c.hex) && c.text));
   const three = createGameState({
@@ -644,6 +644,7 @@ test('Sintonizar, Validador, Decodificar, Victory & Signal Ceiling', () => {
   assert.strictEqual(state.signal, 4);
 
   // P2 uses Oficial de Segurança -> signal 4 -> 5
+  assert.strictEqual(activateFreeSpecialist(state, state.players.find((p) => p.id !== state.players[state.activePlayerIndex].id).id).ok, false, 'só na própria vez');
   const offRes = activateFreeSpecialist(state, 'P2');
   assert.strictEqual(offRes.ok, true, offRes.error);
   assert.strictEqual(state.signal, 5);
@@ -694,6 +695,7 @@ test('Detectora, Decifradora de Padrões, Espiã, Linguista work properly', () =
   assert.deepStrictEqual(state.racks[1].slots[1], { type: 'marker', marker: 'VOGAL' });
 
   // Decifradora on position 2 (index 2) for everyone except P2
+  state.activePlayerIndex = state.players.findIndex((p) => p.id === 'P2');
   const decRes = activateFreeSpecialist(state, 'P2', { position: 2 });
   assert.strictEqual(decRes.ok, true, decRes.error);
   assert.deepStrictEqual(state.racks[0].slots[2], { type: 'marker', marker: 'VOGAL' }); // E in AREIA
@@ -701,6 +703,7 @@ test('Detectora, Decifradora de Padrões, Espiã, Linguista work properly', () =
   assert.deepStrictEqual(state.racks[3].slots[2], { type: 'marker', marker: 'VOGAL' }); // I in BRISA
 
   // Espiã on R1 (AREIA, last 'A' already revealed)
+  state.activePlayerIndex = state.players.findIndex((p) => p.id === 'P3');
   const eRes = activateFreeSpecialist(state, 'P3', { targetRackId: 'R1' });
   assert.strictEqual(eRes.ok, true, eRes.error);
   assert.strictEqual(state.pendingAction.type, 'espia_pick');
@@ -709,6 +712,7 @@ test('Detectora, Decifradora de Padrões, Espiã, Linguista work properly', () =
   assert(state.racks[0].espiaLetters.includes('R'));
 
   // Linguista triggers choose_hint with rating
+  state.activePlayerIndex = state.players.findIndex((p) => p.id === 'P4');
   const lRes = activateFreeSpecialist(state, 'P4');
   assert.strictEqual(lRes.ok, true, lRes.error);
   assert.strictEqual(state.pendingAction.type, 'choose_hint');

@@ -21,11 +21,14 @@ const PLAYER_COLORS = [
   { id: 'laranja', name: 'Laranja', hex: '#ea580c', light: '#fb923c', dark: '#7c2d12', text: '#ffffff' }
 ];
 
-// Em 2 jogadores, a segunda palavra de cada um usa a versão clara da cor dele
-const PALE = { azul: '#a5d0ff', amarelo: '#ffee80', vermelho: '#ffb3b8', verde: '#a6f0bd', roxo: '#dcc2ff', laranja: '#ffd0a6' };
+// Em 2 jogadores, a primeira palavra de cada um usa a cor dele mais escura e a segunda, mais clara
+const DEEP = { azul: '#173fae', amarelo: '#c48a00', vermelho: '#a31616', verde: '#0a6b2f', roxo: '#6a1fb5', laranja: '#b34700' };
+const PALE = { azul: '#b9dcff', amarelo: '#fff3a0', vermelho: '#ffc7cb', verde: '#bdf7cf', roxo: '#e4d0ff', laranja: '#ffddbd' };
+const darkColorId = (id) => `${id}-escuro`;
 const lightColorId = (id) => `${id}-claro`;
 const RACK_COLORS = [
   ...PLAYER_COLORS,
+  ...PLAYER_COLORS.map((c) => ({ id: darkColorId(c.id), name: `${c.name} escuro`, hex: DEEP[c.id], text: c.text })),
   ...PLAYER_COLORS.map((c) => ({ id: lightColorId(c.id), name: `${c.name} claro`, hex: PALE[c.id], text: '#111827' }))
 ];
 
@@ -136,6 +139,7 @@ module.exports = {
   WILD_VOWEL_COUNT,
   PLAYER_COLORS,
   RACK_COLORS,
+  darkColorId,
   lightColorId,
   COLOR_BANDS,
   DIFFICULTIES,
@@ -572,6 +576,7 @@ const {
   VOWELS,
   WILD_VOWEL_COUNT,
   PLAYER_COLORS,
+  darkColorId,
   lightColorId,
   COLOR_BANDS,
   DIFFICULTIES,
@@ -749,7 +754,8 @@ function createGameState({
   colorOf.forEach((c, i) => {
     if (!c) colorOf[i] = freeColor();
   });
-  // em 2 jogadores cada um tem um segundo suporte, com a mesma cor mais clara
+  // em 2 jogadores cada um tem dois suportes: a cor dele mais escura e mais clara
+  const firstColor = colorOf.map(darkColorId);
   const secondColor = colorOf.map(lightColorId);
 
   const gamePlayers = players.map((p, idx) => {
@@ -768,7 +774,7 @@ function createGameState({
   // Deal secret word cards
   // (em 2 jogadores, cada um tem dois suportes: 5+8 e 6+7)
   const seats = playerCount === 2
-    ? [[0, 5, colorOf[0]], [0, 8, secondColor[0]], [1, 6, colorOf[1]], [1, 7, secondColor[1]]]
+    ? [[0, 5, firstColor[0]], [0, 8, secondColor[0]], [1, 6, firstColor[1]], [1, 7, secondColor[1]]]
     : shuffle(WORD_LENGTHS[playerCount], rng).map((length, idx) => [idx, length, colorOf[idx]]);
   const picks = pickWords(seats.map((s) => s[1]), histories, rng);
   const racks = seats.map(([idx, length, colorId], i) =>
@@ -1439,6 +1445,7 @@ function activateFreeSpecialist(state, playerId, payload = {}) {
 
   const player = getPlayer(state, playerId);
   if (!player) return { ok: false, error: 'Jogador não encontrado.' };
+  if (getActivePlayer(state).id !== playerId) return { ok: false, error: 'O Especialista só pode ser usado na sua vez.' };
   // sem dizer qual, vale o primeiro que seja ação livre
   const mine = payload.specialistId
     ? findSpecialist(player, payload.specialistId)
@@ -2336,6 +2343,8 @@ const {
   getClientState
 } = require('./gameEngine');
 const { DIFFICULTIES, SPECIALISTS, PLAYER_COLORS } = require('./data/constants');
+
+const AWAY_MS = 180000; // minimizou o jogo ou ficou sem internet: o lugar espera antes de o BOT assumir
 const { remember, forget } = require('./wordDeck');
 
 const { botStep, LEVELS } = require('./bot');
@@ -2562,7 +2571,9 @@ class RoomManager {
     lp.socketId = null;
     lp.connected = false;
     this.syncStandIns(room);
-    addLog(room.game, 'alert', `${lp.name} saiu. Um BOT assume o lugar até voltar.`);
+    addLog(room.game, 'alert', graceMs
+      ? `${lp.name} está fora do jogo. O lugar fica guardado por até ${Math.round(graceMs / 60000)} minutos; depois um BOT assume.`
+      : `${lp.name} saiu. Um BOT assume o lugar até voltar.`);
   }
 
   comeBack(room, lp) {
@@ -2606,16 +2617,17 @@ class RoomManager {
     return { ok: true, room, kickedSocket };
   }
 
-  // O 🤖 antes do nome mostra para a mesa quem está sendo jogado pelo BOT
+  // Antes do nome: ⏳ quem está fora e ainda tem o lugar guardado; 🤖 quem está sendo jogado pelo BOT
   syncStandIns(room) {
-    const mark = (text, on) => (on ? '🤖 ' : '') + String(text).replace(/^🤖 (?=.)/u, '');
+    const sign = (lp) => (!lp.standIn ? '' : lp.botFrom > Date.now() ? '⏳ ' : '🤖 ');
+    const mark = (text, lp) => sign(lp) + String(text).replace(/^(🤖|⏳) (?=.)/u, '');
     for (const lp of room.lobbyPlayers) {
       if (lp.bot && !lp.standIn) continue; // BOT adicionado pelo anfitrião já tem o nome dele
       const gp = room.game.players.find((p) => p.id === lp.id);
       if (!gp) continue;
-      gp.name = mark(gp.name, lp.standIn);
+      gp.name = mark(gp.name, lp);
       gp.connected = !lp.standIn;
-      for (const r of room.game.racks) if (r.ownerId === lp.id) r.label = mark(r.label, lp.standIn);
+      for (const r of room.game.racks) if (r.ownerId === lp.id) r.label = mark(r.label, lp);
     }
   }
 
@@ -2660,7 +2672,7 @@ class RoomManager {
       const lp = room.lobbyPlayers.find((p) => p.id === info.playerId);
       if (lp && lp.socketId === socketId) {
         lp.connected = false;
-        this.standIn(room, lp, 10000);
+        this.standIn(room, lp, AWAY_MS);
       }
     }
     return room;
@@ -2720,11 +2732,12 @@ class RoomManager {
   }
 
   botIds(room) {
-    return room.lobbyPlayers.filter((p) => p.bot).map((p) => p.id);
+    return room.lobbyPlayers.filter((p) => p.bot && !(p.botFrom > Date.now())).map((p) => p.id);
   }
 
   runBots(room) {
     if (!room.game) return null;
+    this.syncStandIns(room);
     try {
       const res = botStep(room.game, this.botIds(room), room.settings.botLevel);
       if (res) room.lastActivity = Date.now();
@@ -3038,8 +3051,11 @@ function createHandlers(roomManager, send) {
       room.botTimer = null;
       if (roomManager.rooms.get(room.code) !== room) return;
       const res = roomManager.runBots(room);
-      if (res) emitRoomState(room, res.events);
-    }, Math.max(botPause(room, relevant), ...room.lobbyPlayers.map((p) => (p.bot && p.botFrom ? p.botFrom - Date.now() : 0))));
+      if (res) return emitRoomState(room, res.events);
+      // nada a jogar agora: acorda quando acabar o tempo de quem está fora
+      const ends = room.lobbyPlayers.filter((p) => p.bot && p.botFrom > Date.now()).map((p) => p.botFrom);
+      if (ends.length) room.botTimer = setTimeout(() => { room.botTimer = null; emitRoomState(room); }, Math.min(...ends) - Date.now() + 50);
+    }, botPause(room, relevant));
   }
 
   // alguém saiu ou voltou: o BOT precisa repensar a espera
@@ -3180,5 +3196,5 @@ module.exports = createHandlers;
     return cache[name].exports;
   }
   window.requireGame = load;
-  window.INTERCEPTE_META = {"specialists":[{"id":"estrategista","name":"Estrategista","permanent":true,"timing":"passive","image":"assets/specialists/estrategista.webp","description":"Seu limite de cartas na mão aumenta em +1. Ao repor a mão no final do seu turno, compre até atingir seu novo limite."},{"id":"tecnico","name":"Técnico","permanent":false,"timing":"turn_varredura","image":"assets/specialists/tecnico.webp","description":"Ao realizar uma ação de Varredura, jogue duas cartas no tabuleiro em vez de uma. Se nenhuma das duas receber cubos, o sinal não avança."},{"id":"validador","name":"Validador","permanent":false,"timing":"turn_sintonizar","image":"assets/specialists/validador.webp","description":"Ao realizar uma ação de Sintonizar, indique duas posições para a mesma letra. Mesmo que erre ambas, o sinal não avança."},{"id":"detectora","name":"Detectora","permanent":false,"timing":"free","image":"assets/specialists/detectora.webp","description":"Escolha outro jogador, descubra quantas vogais há na palavra dele e ele marca com a mini carta VOGAL uma posição vazia que seja vogal."},{"id":"decifradora","name":"Decifradora de Padrões","permanent":false,"timing":"free","image":"assets/specialists/decifradora.webp","description":"Escolha 1 posição numerada. Todos os outros jogadores com essa posição vazia encaixam nela a mini carta VOGAL ou CONSOANTE correspondente."},{"id":"espia","name":"Espiã","permanent":false,"timing":"free","image":"assets/specialists/espia.webp","description":"Escolha outro jogador e ele deve revelar (falando) uma letra ainda não revelada da própria palavra."},{"id":"linguista","name":"Linguista","permanent":false,"timing":"free","image":"assets/specialists/linguista.webp","description":"Escolha outro jogador e revele a dica (tema) da palavra dele. Aplica-se avaliação subjetiva; o Linguista bate o martelo em caso de impasse."},{"id":"oficial","name":"Oficial de Segurança","permanent":false,"timing":"free","image":"assets/specialists/oficial.webp","description":"Recue 1 espaço na Trilha de Sinal (respeitando o teto da dificuldade escolhida)."}],"playerColors":[{"id":"azul","name":"Azul","hex":"#2563eb","light":"#60a5fa","dark":"#1e3a8a","text":"#ffffff"},{"id":"amarelo","name":"Amarelo","hex":"#eab308","light":"#fde047","dark":"#854d0e","text":"#111827"},{"id":"vermelho","name":"Vermelho","hex":"#dc2626","light":"#f87171","dark":"#7f1d1d","text":"#ffffff"},{"id":"verde","name":"Verde","hex":"#16a34a","light":"#4ade80","dark":"#14532d","text":"#ffffff"},{"id":"roxo","name":"Roxo","hex":"#9333ea","light":"#c084fc","dark":"#581c87","text":"#ffffff"},{"id":"laranja","name":"Laranja","hex":"#ea580c","light":"#fb923c","dark":"#7c2d12","text":"#ffffff"}],"rackColors":[{"id":"azul","name":"Azul","hex":"#2563eb","light":"#60a5fa","dark":"#1e3a8a","text":"#ffffff"},{"id":"amarelo","name":"Amarelo","hex":"#eab308","light":"#fde047","dark":"#854d0e","text":"#111827"},{"id":"vermelho","name":"Vermelho","hex":"#dc2626","light":"#f87171","dark":"#7f1d1d","text":"#ffffff"},{"id":"verde","name":"Verde","hex":"#16a34a","light":"#4ade80","dark":"#14532d","text":"#ffffff"},{"id":"roxo","name":"Roxo","hex":"#9333ea","light":"#c084fc","dark":"#581c87","text":"#ffffff"},{"id":"laranja","name":"Laranja","hex":"#ea580c","light":"#fb923c","dark":"#7c2d12","text":"#ffffff"},{"id":"azul-claro","name":"Azul claro","hex":"#a5d0ff","text":"#111827"},{"id":"amarelo-claro","name":"Amarelo claro","hex":"#ffee80","text":"#111827"},{"id":"vermelho-claro","name":"Vermelho claro","hex":"#ffb3b8","text":"#111827"},{"id":"verde-claro","name":"Verde claro","hex":"#a6f0bd","text":"#111827"},{"id":"roxo-claro","name":"Roxo claro","hex":"#dcc2ff","text":"#111827"},{"id":"laranja-claro","name":"Laranja claro","hex":"#ffd0a6","text":"#111827"}],"colorBands":{"azul":{"id":"azul","name":"Azul","hex":"#2563eb","bg":"#dbeafe","border":"#1d4ed8","text":"#1e3a8a"},"amarela":{"id":"amarela","name":"Amarela","hex":"#eab308","bg":"#fef9c3","border":"#ca8a04","text":"#713f12"},"rosa":{"id":"rosa","name":"Rosa","hex":"#ec4899","bg":"#fce7f3","border":"#db2777","text":"#831843"}},"difficulties":{"facil":{"id":"facil","name":"Fácil","start":8},"medio":{"id":"medio","name":"Médio","start":6},"dificil":{"id":"dificil","name":"Difícil","start":4}},"vowels":["A","E","I","O","U"]};
+  window.INTERCEPTE_META = {"specialists":[{"id":"estrategista","name":"Estrategista","permanent":true,"timing":"passive","image":"assets/specialists/estrategista.webp","description":"Seu limite de cartas na mão aumenta em +1. Ao repor a mão no final do seu turno, compre até atingir seu novo limite."},{"id":"tecnico","name":"Técnico","permanent":false,"timing":"turn_varredura","image":"assets/specialists/tecnico.webp","description":"Ao realizar uma ação de Varredura, jogue duas cartas no tabuleiro em vez de uma. Se nenhuma das duas receber cubos, o sinal não avança."},{"id":"validador","name":"Validador","permanent":false,"timing":"turn_sintonizar","image":"assets/specialists/validador.webp","description":"Ao realizar uma ação de Sintonizar, indique duas posições para a mesma letra. Mesmo que erre ambas, o sinal não avança."},{"id":"detectora","name":"Detectora","permanent":false,"timing":"free","image":"assets/specialists/detectora.webp","description":"Escolha outro jogador, descubra quantas vogais há na palavra dele e ele marca com a mini carta VOGAL uma posição vazia que seja vogal."},{"id":"decifradora","name":"Decifradora de Padrões","permanent":false,"timing":"free","image":"assets/specialists/decifradora.webp","description":"Escolha 1 posição numerada. Todos os outros jogadores com essa posição vazia encaixam nela a mini carta VOGAL ou CONSOANTE correspondente."},{"id":"espia","name":"Espiã","permanent":false,"timing":"free","image":"assets/specialists/espia.webp","description":"Escolha outro jogador e ele deve revelar (falando) uma letra ainda não revelada da própria palavra."},{"id":"linguista","name":"Linguista","permanent":false,"timing":"free","image":"assets/specialists/linguista.webp","description":"Escolha outro jogador e revele a dica (tema) da palavra dele. Aplica-se avaliação subjetiva; o Linguista bate o martelo em caso de impasse."},{"id":"oficial","name":"Oficial de Segurança","permanent":false,"timing":"free","image":"assets/specialists/oficial.webp","description":"Recue 1 espaço na Trilha de Sinal (respeitando o teto da dificuldade escolhida)."}],"playerColors":[{"id":"azul","name":"Azul","hex":"#2563eb","light":"#60a5fa","dark":"#1e3a8a","text":"#ffffff"},{"id":"amarelo","name":"Amarelo","hex":"#eab308","light":"#fde047","dark":"#854d0e","text":"#111827"},{"id":"vermelho","name":"Vermelho","hex":"#dc2626","light":"#f87171","dark":"#7f1d1d","text":"#ffffff"},{"id":"verde","name":"Verde","hex":"#16a34a","light":"#4ade80","dark":"#14532d","text":"#ffffff"},{"id":"roxo","name":"Roxo","hex":"#9333ea","light":"#c084fc","dark":"#581c87","text":"#ffffff"},{"id":"laranja","name":"Laranja","hex":"#ea580c","light":"#fb923c","dark":"#7c2d12","text":"#ffffff"}],"rackColors":[{"id":"azul","name":"Azul","hex":"#2563eb","light":"#60a5fa","dark":"#1e3a8a","text":"#ffffff"},{"id":"amarelo","name":"Amarelo","hex":"#eab308","light":"#fde047","dark":"#854d0e","text":"#111827"},{"id":"vermelho","name":"Vermelho","hex":"#dc2626","light":"#f87171","dark":"#7f1d1d","text":"#ffffff"},{"id":"verde","name":"Verde","hex":"#16a34a","light":"#4ade80","dark":"#14532d","text":"#ffffff"},{"id":"roxo","name":"Roxo","hex":"#9333ea","light":"#c084fc","dark":"#581c87","text":"#ffffff"},{"id":"laranja","name":"Laranja","hex":"#ea580c","light":"#fb923c","dark":"#7c2d12","text":"#ffffff"},{"id":"azul-escuro","name":"Azul escuro","hex":"#173fae","text":"#ffffff"},{"id":"amarelo-escuro","name":"Amarelo escuro","hex":"#c48a00","text":"#111827"},{"id":"vermelho-escuro","name":"Vermelho escuro","hex":"#a31616","text":"#ffffff"},{"id":"verde-escuro","name":"Verde escuro","hex":"#0a6b2f","text":"#ffffff"},{"id":"roxo-escuro","name":"Roxo escuro","hex":"#6a1fb5","text":"#ffffff"},{"id":"laranja-escuro","name":"Laranja escuro","hex":"#b34700","text":"#ffffff"},{"id":"azul-claro","name":"Azul claro","hex":"#b9dcff","text":"#111827"},{"id":"amarelo-claro","name":"Amarelo claro","hex":"#fff3a0","text":"#111827"},{"id":"vermelho-claro","name":"Vermelho claro","hex":"#ffc7cb","text":"#111827"},{"id":"verde-claro","name":"Verde claro","hex":"#bdf7cf","text":"#111827"},{"id":"roxo-claro","name":"Roxo claro","hex":"#e4d0ff","text":"#111827"},{"id":"laranja-claro","name":"Laranja claro","hex":"#ffddbd","text":"#111827"}],"colorBands":{"azul":{"id":"azul","name":"Azul","hex":"#2563eb","bg":"#dbeafe","border":"#1d4ed8","text":"#1e3a8a"},"amarela":{"id":"amarela","name":"Amarela","hex":"#eab308","bg":"#fef9c3","border":"#ca8a04","text":"#713f12"},"rosa":{"id":"rosa","name":"Rosa","hex":"#ec4899","bg":"#fce7f3","border":"#db2777","text":"#831843"}},"difficulties":{"facil":{"id":"facil","name":"Fácil","start":8},"medio":{"id":"medio","name":"Médio","start":6},"dificil":{"id":"dificil","name":"Difícil","start":4}},"vowels":["A","E","I","O","U"]};
 })();

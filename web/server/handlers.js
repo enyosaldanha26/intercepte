@@ -54,8 +54,11 @@ function createHandlers(roomManager, send) {
       room.botTimer = null;
       if (roomManager.rooms.get(room.code) !== room) return;
       const res = roomManager.runBots(room);
-      if (res) emitRoomState(room, res.events);
-    }, Math.max(botPause(room, relevant), ...room.lobbyPlayers.map((p) => (p.bot && p.botFrom ? p.botFrom - Date.now() : 0))));
+      if (res) return emitRoomState(room, res.events);
+      // nada a jogar agora: acorda quando acabar o tempo de quem está fora
+      const ends = room.lobbyPlayers.filter((p) => p.bot && p.botFrom > Date.now()).map((p) => p.botFrom);
+      if (ends.length) room.botTimer = setTimeout(() => { room.botTimer = null; emitRoomState(room); }, Math.min(...ends) - Date.now() + 50);
+    }, botPause(room, relevant));
   }
 
   // alguém saiu ou voltou: o BOT precisa repensar a espera

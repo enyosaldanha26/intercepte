@@ -6,6 +6,7 @@ const {
   VOWELS,
   WILD_VOWEL_COUNT,
   PLAYER_COLORS,
+  darkColorId,
   lightColorId,
   COLOR_BANDS,
   DIFFICULTIES,
@@ -183,7 +184,8 @@ function createGameState({
   colorOf.forEach((c, i) => {
     if (!c) colorOf[i] = freeColor();
   });
-  // em 2 jogadores cada um tem um segundo suporte, com a mesma cor mais clara
+  // em 2 jogadores cada um tem dois suportes: a cor dele mais escura e mais clara
+  const firstColor = colorOf.map(darkColorId);
   const secondColor = colorOf.map(lightColorId);
 
   const gamePlayers = players.map((p, idx) => {
@@ -202,7 +204,7 @@ function createGameState({
   // Deal secret word cards
   // (em 2 jogadores, cada um tem dois suportes: 5+8 e 6+7)
   const seats = playerCount === 2
-    ? [[0, 5, colorOf[0]], [0, 8, secondColor[0]], [1, 6, colorOf[1]], [1, 7, secondColor[1]]]
+    ? [[0, 5, firstColor[0]], [0, 8, secondColor[0]], [1, 6, firstColor[1]], [1, 7, secondColor[1]]]
     : shuffle(WORD_LENGTHS[playerCount], rng).map((length, idx) => [idx, length, colorOf[idx]]);
   const picks = pickWords(seats.map((s) => s[1]), histories, rng);
   const racks = seats.map(([idx, length, colorId], i) =>
@@ -873,6 +875,7 @@ function activateFreeSpecialist(state, playerId, payload = {}) {
 
   const player = getPlayer(state, playerId);
   if (!player) return { ok: false, error: 'Jogador não encontrado.' };
+  if (getActivePlayer(state).id !== playerId) return { ok: false, error: 'O Especialista só pode ser usado na sua vez.' };
   // sem dizer qual, vale o primeiro que seja ação livre
   const mine = payload.specialistId
     ? findSpecialist(player, payload.specialistId)

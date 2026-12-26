@@ -2326,7 +2326,8 @@ input::placeholder { color: #8b8678; }
 .choice-btn:hover:not(:disabled) { background: linear-gradient(#ffe487, #ffc83d); border-color: #0f0f0d; }
 .hint-option-card, .endgame-word-card { background: rgba(255, 255, 255, 0.5); }
 .zoom-back { color: #f7f4eb; background: linear-gradient(#43443c, #262721); }
-.zoom-turn { color: var(--creme); opacity: 0.75; border-radius: 7px; }
+.zoom-turn { color: var(--creme); opacity: 0.9; border-radius: 7px; padding: 6px 22px; gap: 11px; font-size: 1.58rem; }
+.zoom-turn::before { width: 15px; height: 15px; flex-shrink: 0; }
 .zoom-turn.mine { color: var(--ambar-luz); }
 .modal-box .modal-minimize { border: 1.5px solid #0f0f0d; background: linear-gradient(#eba83c, #cd8518); color: #1c1200; }
 .vote-label, .spec-pop p { color: #5c584d; }
@@ -2552,6 +2553,8 @@ select[id$='-band']:disabled { cursor: not-allowed; opacity: 0.75; }
 .closed-notice .btn { align-self: center; min-height: 44px; }
 .return-card { display: flex; flex-direction: column; align-items: center; gap: 8px; margin-bottom: 14px; padding: 14px; text-align: center; color: var(--tinta); background: #ffe2ae; border: 2px solid #0f0f0d; border-radius: 10px; }
 .return-card b { font-size: 2rem; }
+.last-room { align-self: center; min-height: 44px; margin-top: 8px; padding: 6px 14px; border: 1.5px dashed #6b6656; border-radius: 8px; background: transparent; color: var(--tinta); font: inherit; cursor: pointer; }
+.last-room strong { font-family: var(--font-mono); letter-spacing: 0.12em; }
 
 </style>
   <style>
@@ -2788,7 +2791,7 @@ select[id$='-band']:disabled { cursor: not-allowed; opacity: 0.75; }
   /* Tela ampliada de um colega */
   .zoom-root { padding: 8px 6px; gap: 6px; }
   .zoom-box { gap: 9px; padding: 10px 9px 12px; border-width: 3px; }
-  .zoom-turn { font-size: 0.88rem; padding: 2px 10px; }
+  .zoom-root .zoom-turn { font-size: 1.32rem; padding: 3px 15px; }
   .zoom-head { gap: 6px; }
   .zoom-head h3 { flex: 1; min-width: 0; font-size: 1.08rem; line-height: 1.15; }
   .zoom-back { order: 0; min-height: 40px; padding: 6px 13px; font-size: 0.92rem; }
@@ -2940,6 +2943,7 @@ select[id$='-band']:disabled { cursor: not-allowed; opacity: 0.75; }
                 <div class="form-group">
                   <label for="join-code">Código da Sala</label>
                   <input id="join-code" class="code-input" type="text" maxlength="5" placeholder="ABCD" autocomplete="off" />
+                  <button type="button" id="btn-last-room" class="last-room hidden">Última sala: <strong></strong></button>
                 </div>
                 <button id="btn-join-online" class="btn btn-secondary btn-block">
                   Conectar à Sala
@@ -3253,10 +3257,10 @@ select[id$='-band']:disabled { cursor: not-allowed; opacity: 0.75; }
     </div>
   </div>
 
-  <script src="js/peerjs.min.js?v=7e731c6d"></script>
-  <script src="js/engine.js?v=7e731c6d"></script>
-  <script src="js/p2p.js?v=7e731c6d"></script>
-  <script type="module" src="js/icons.js?v=7e731c6d"></script>
-  <script type="module" src="js/main.js?v=7e731c6d"></script>
+  <script src="js/peerjs.min.js?v=c7c2e287"></script>
+  <script src="js/engine.js?v=c7c2e287"></script>
+  <script src="js/p2p.js?v=c7c2e287"></script>
+  <script type="module" src="js/icons.js?v=c7c2e287"></script>
+  <script type="module" src="js/main.js?v=c7c2e287"></script>
 </body>
 </html>

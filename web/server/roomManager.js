@@ -14,6 +14,8 @@ const {
   getClientState
 } = require('./gameEngine');
 const { DIFFICULTIES, SPECIALISTS, PLAYER_COLORS } = require('./data/constants');
+
+const AWAY_MS = 180000; // minimizou o jogo ou ficou sem internet: o lugar espera antes de o BOT assumir
 const { remember, forget } = require('./wordDeck');
 
 const { botStep, LEVELS } = require('./bot');
@@ -240,7 +242,9 @@ class RoomManager {
     lp.socketId = null;
     lp.connected = false;
     this.syncStandIns(room);
-    addLog(room.game, 'alert', `${lp.name} saiu. Um BOT assume o lugar até voltar.`);
+    addLog(room.game, 'alert', graceMs
+      ? `${lp.name} está fora do jogo. O lugar fica guardado por até ${Math.round(graceMs / 60000)} minutos; depois um BOT assume.`
+      : `${lp.name} saiu. Um BOT assume o lugar até voltar.`);
   }
 
   comeBack(room, lp) {
@@ -284,16 +288,17 @@ class RoomManager {
     return { ok: true, room, kickedSocket };
   }
 
-  // O 🤖 antes do nome mostra para a mesa quem está sendo jogado pelo BOT
+  // Antes do nome: ⏳ quem está fora e ainda tem o lugar guardado; 🤖 quem está sendo jogado pelo BOT
   syncStandIns(room) {
-    const mark = (text, on) => (on ? '🤖 ' : '') + String(text).replace(/^🤖 (?=.)/u, '');
+    const sign = (lp) => (!lp.standIn ? '' : lp.botFrom > Date.now() ? '⏳ ' : '🤖 ');
+    const mark = (text, lp) => sign(lp) + String(text).replace(/^(🤖|⏳) (?=.)/u, '');
     for (const lp of room.lobbyPlayers) {
       if (lp.bot && !lp.standIn) continue; // BOT adicionado pelo anfitrião já tem o nome dele
       const gp = room.game.players.find((p) => p.id === lp.id);
       if (!gp) continue;
-      gp.name = mark(gp.name, lp.standIn);
+      gp.name = mark(gp.name, lp);
       gp.connected = !lp.standIn;
-      for (const r of room.game.racks) if (r.ownerId === lp.id) r.label = mark(r.label, lp.standIn);
+      for (const r of room.game.racks) if (r.ownerId === lp.id) r.label = mark(r.label, lp);
     }
   }
 
@@ -338,7 +343,7 @@ class RoomManager {
       const lp = room.lobbyPlayers.find((p) => p.id === info.playerId);
       if (lp && lp.socketId === socketId) {
         lp.connected = false;
-        this.standIn(room, lp, 10000);
+        this.standIn(room, lp, AWAY_MS);
       }
     }
     return room;
@@ -398,11 +403,12 @@ class RoomManager {
   }
 
   botIds(room) {
-    return room.lobbyPlayers.filter((p) => p.bot).map((p) => p.id);
+    return room.lobbyPlayers.filter((p) => p.bot && !(p.botFrom > Date.now())).map((p) => p.id);
   }
 
   runBots(room) {
     if (!room.game) return null;
+    this.syncStandIns(room);
     try {
       const res = botStep(room.game, this.botIds(room), room.settings.botLevel);
       if (res) room.lastActivity = Date.now();

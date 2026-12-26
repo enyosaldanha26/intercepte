@@ -21,6 +21,7 @@ import { playTuneAnimation, playSignalLost, playVictory, cancelEffects } from '.
 import { mountFeedback, closeFeedback } from './feedback.js';
 
 const STORAGE_KEY = 'intercepte_session_v2';
+const LAST_ROOM_KEY = 'intercepte_last_room';
 
 const socket = io();
 let meta = null;
@@ -126,7 +127,11 @@ function leaveRoom(done) {
   closeFeedback();
   leftCode = rawSnapshot?.code || null;
   const session = loadSession();
+  // sala que acaba com a saída (anfitrião sozinho) não serve mais como "última sala"
+  const wasHost = rawSnapshot?.mode === 'online' && rawSnapshot.hostId === rawSnapshot.youId;
   socket.emit('room:leave', {}, (ack) => {
+    if (wasHost && !ack?.returnUntil) localStorage.removeItem(LAST_ROOM_KEY);
+    showLastRoom();
     if (ack?.returnUntil) localStorage.setItem(RETURN_KEY, JSON.stringify({ session, until: ack.returnUntil }));
     showReturnCard();
     saveSession(null);
@@ -146,6 +151,14 @@ function leaveRoom(done) {
 // O anfitrião saiu com gente na sala: por 1 minuto, a tela inicial oferece a volta
 const RETURN_KEY = 'intercepte_return';
 let returnTimer = null;
+
+// Última sala em que a pessoa entrou: um toque preenche o código
+function showLastRoom() {
+  const code = localStorage.getItem(LAST_ROOM_KEY);
+  const btn = $('btn-last-room');
+  btn.classList.toggle('hidden', !code);
+  btn.querySelector('strong').textContent = code || '';
+}
 
 function dropReturnCard() {
   clearInterval(returnTimer);
@@ -472,6 +485,7 @@ function saveSession(data) {
     return;
   }
   localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+  if (data.mode === 'online') localStorage.setItem(LAST_ROOM_KEY, data.code);
   sessionStorage.setItem(STORAGE_KEY, data.code); // some ao fechar a aba: diferencia atualizar de abrir de novo
   // o convite já foi usado: sem ele no endereço, atualizar a página volta para a sala certa
   if (location.search.includes('room=')) history.replaceState(null, '', location.pathname);
@@ -635,6 +649,7 @@ function rejoin(saved, reloaded) {
     box.remove();
     if (ack?.ok) return saveSession({ ...saved, sessionToken: ack.sessionToken });
     saveSession(null);
+    showLastRoom();
     showToast(ack?.error || 'Não foi possível voltar à sala.', 'warn', 6000);
   });
 }
@@ -698,6 +713,10 @@ function setupHomeUI() {
     });
   });
 
+  showLastRoom();
+  $('btn-last-room').addEventListener('click', () => {
+    $('join-code').value = localStorage.getItem(LAST_ROOM_KEY) || '';
+  });
   $('join-code').addEventListener('keydown', (e) => {
     if (e.key === 'Enter') $('btn-join-online').click();
   });
@@ -942,6 +961,7 @@ socket.on('room:kicked', ({ code }) => {
   if (rawSnapshot?.code !== code) return;
   closeModal();
   clearInteractiveModes();
+  localStorage.removeItem(LAST_ROOM_KEY);
   leaveRoom();
   showToast('O anfitrião expulsou você desta sala.', 'error', 8000);
 });
@@ -952,14 +972,22 @@ function closeAwayNotice() {
   document.querySelector('.away-notice')?.remove();
 }
 
-// O anfitrião saiu ou caiu: todos esperam 1 minuto, com contador, enquanto o jogo tenta alcançá-lo de novo
-socket.on('host:away', ({ code, until, offline }) => {
+// O anfitrião saiu (1 minuto) ou sumiu (3 minutos): todos esperam, com contador, enquanto o jogo tenta alcançá-lo de novo
+socket.on('host:away', ({ code, until, offline, reconnecting, minutes = 1 }) => {
   if (rawSnapshot?.code !== code) return;
   closeAwayNotice();
+  if (reconnecting) {
+    const wait = document.createElement('div');
+    wait.className = 'closed-notice away-notice';
+    wait.innerHTML = '<div><span role="status">Reconectando à sala...</span></div>';
+    document.body.appendChild(wait);
+    return;
+  }
+  const limit = `${minutes} minuto${minutes > 1 ? 's' : ''}`;
   const box = document.createElement('div');
   box.className = 'closed-notice away-notice';
   box.innerHTML = `<div><strong role="alert">${offline ? 'Sua internet caiu' : 'O Anfitrião deixou a sala'}</strong>
-    <span>${offline ? 'Você tem' : 'Ele tem'} 1 minuto para retornar.</span>
+    <span>${offline ? 'Você tem' : 'Ele tem'} ${limit} para retornar.</span>
     <b role="timer"></b>
     <small>Depois desse tempo a sala será encerrada e você volta ao menu inicial.</small>
     <button type="button" class="btn btn-ghost">Sair agora</button></div>`;
@@ -983,6 +1011,7 @@ socket.on('room:closed', ({ code, playing, timeout }) => {
   closeAwayNotice();
   if (rawSnapshot?.code !== code || document.querySelector('.closed-notice')) return;
   leftCode = code;
+  localStorage.removeItem(LAST_ROOM_KEY); // esta sala não existe mais
   saveSession(null);
   closeModal();
   const box = document.createElement('div');
@@ -1668,7 +1697,10 @@ function renderSpecialist(panel, held, pair, game, viewerId) {
     const btn = document.createElement('button');
     btn.className = 'btn btn-amber btn-xs btn-block';
     btn.textContent = `Ativar ${spec.name.split(' ')[0]}`;
-    if (spec.id === 'oficial' && game.signal >= game.signalCeiling) {
+    if (game.activePlayerId !== viewerId) {
+      btn.disabled = true;
+      btn.textContent = 'Só na sua vez';
+    } else if (spec.id === 'oficial' && game.signal >= game.signalCeiling) {
       btn.disabled = true;
       btn.title = 'Sinal já está no teto';
     }
@@ -1692,7 +1724,7 @@ function renderActivateButton(info, spec, game, viewerId) {
   let why = '';
   if (game.phase === 'setup_reveal') why = 'Após a preparação';
   else if (game.phase !== 'playing') return;
-  else if (onTurn && !myTurn) why = 'Só na sua vez';
+  else if (!myTurn) why = 'Só na sua vez';
   else if (game.pendingAction) why = 'Aguarde a dica';
   else if (spec.id === 'tecnico' && (me?.hand?.length || 0) < 2) why = 'Precisa de 2 cartas';
   else if (spec.id === 'validador' && !hasCubes) why = 'Faltam cubos';

@@ -4,7 +4,10 @@
   const PREFIX = 'intercepte-v2-';
   const SAVE_KEY = 'intercepte_host_room';
   const LEFT_KEY = 'intercepte_host_left'; // quando a página do anfitrião fechou
-  const RETURN_MS = 60000; // tempo que os convidados esperam o anfitrião voltar
+  const RETURN_MS = 60000; // o anfitrião saiu pelo botão: tempo para voltar
+  const AWAY_MS = 180000; // minimizou, trocou de aplicativo ou ficou sem internet
+  const PING_MS = 4000;
+  const SILENCE_MS = 13000; // sem nenhum sinal do anfitrião por este tempo: a conexão morreu
   const ME = 'me';
   const GUEST_EVENTS = /^(room:join|room:leave|lobby:|game:|action:|chat:)/;
 
@@ -24,12 +27,50 @@
     let seq = 0;
     let session = null; // convidado: dados para voltar à sala
     let waitId = 0; // convidado: espera em andamento pelo anfitrião
-    window.addEventListener('pagehide', () => {
-      if (hostCode) localStorage.setItem(LEFT_KEY, Date.now());
+    let lastSeen = 0; // convidado: último sinal do anfitrião
+    let answersPing = false; // anfitrião com a página antiga não responde
+    let lastTick = Date.now();
+    let hiddenAt = 0;
+    const done = new Map(); // anfitrião: jogadas já atendidas, para não repetir uma reenviada
+    const awayStart = () => { if (hostCode) localStorage.setItem(LEFT_KEY, Date.now()); };
+    const awayEnd = () => { if (hostCode) localStorage.removeItem(LEFT_KEY); };
+    window.addEventListener('pagehide', awayStart);
+    window.addEventListener('pageshow', awayEnd);
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) {
+        hiddenAt = Date.now();
+        return awayStart();
+      }
+      awayEnd();
+      probe();
+      // depois de muito tempo parado, o anfitrião se registra de novo para poder ser encontrado
+      if (hostCode && peer && !peer.destroyed && Date.now() - hiddenAt > 20000) {
+        if (peer.disconnected) peer.reconnect();
+        else peer.disconnect();
+      }
     });
-    window.addEventListener('pageshow', () => {
-      if (hostCode) localStorage.removeItem(LEFT_KEY);
-    });
+
+    // O celular derruba a conexão com a tela apagada sem avisar o jogo: por isso a conferência constante
+    setInterval(() => {
+      const now = Date.now();
+      const slept = now - lastTick > PING_MS * 2.5;
+      lastTick = now;
+      if (!link) return;
+      if (slept) return probe();
+      if (answersPing && now - lastSeen > SILENCE_MS) return waitHost();
+      link.send({ ping: 1 });
+    }, PING_MS);
+
+    // Voltou à tela: a conexão ainda responde? Se não, refaz
+    function probe() {
+      const conn = link;
+      if (!conn || !answersPing) return;
+      const asked = Date.now();
+      conn.send({ ping: 1 });
+      setTimeout(() => {
+        if (link === conn && lastSeen < asked) waitHost({ quiet: true });
+      }, 3000);
+    }
 
     const { handle } = createHandlers(manager, (id, event, data) => {
       const text = JSON.stringify(data);
@@ -40,7 +81,9 @@
     // Guarda a sala no aparelho do anfitrião, para sobreviver a um F5
     function persist() {
       const ctx = manager.getSocketContext(ME);
-      if (ctx) localStorage.setItem(SAVE_KEY, JSON.stringify(ctx.room));
+      try {
+        if (ctx) localStorage.setItem(SAVE_KEY, JSON.stringify(ctx.room));
+      } catch { /* sem espaço no aparelho: a partida segue, só não fica guardada */ }
     }
     function savedRoom(code, token) {
       try {
@@ -69,15 +112,26 @@
         });
         candidate.on('disconnected', () => {
           // ao fechar a sala, religar aqui prenderia o código dela
-          if (peer === candidate && !candidate.destroyed) candidate.reconnect();
+          setTimeout(() => {
+            if (peer === candidate && !candidate.destroyed && candidate.disconnected) candidate.reconnect();
+          }, 1000);
         });
         candidate.on('connection', (conn) => {
           conn.on('open', () => conns.set(conn.peer, conn));
           conn.on('data', (msg) => {
-            if (peer !== candidate || !msg || !GUEST_EVENTS.test(msg.event)) return;
+            if (peer !== candidate || !msg) return;
+            if (msg.ping) return conn.send({ pong: 1 });
+            if (!GUEST_EVENTS.test(msg.event)) return;
+            if (msg.uid && done.has(msg.uid)) return conn.send({ ack: msg.id, res: done.get(msg.uid) });
             const payload = { ...msg.payload };
             if (msg.event === 'room:join') payload.code = hostCode;
-            handle(conn.peer, msg.event, payload, (res) => conn.send({ ack: msg.id, res }));
+            handle(conn.peer, msg.event, payload, (res) => {
+              if (msg.uid) {
+                done.set(msg.uid, res);
+                if (done.size > 60) done.delete(done.keys().next().value);
+              }
+              conn.send({ ack: msg.id, res });
+            });
             persist();
           });
           conn.on('close', () => {
@@ -95,6 +149,7 @@
       leaving = true;
       waitId++;
       link = null;
+      session = null;
       hostCode = null;
       conns.clear();
       pending.clear();
@@ -109,10 +164,10 @@
       leaving = false;
       const mine = new Peer();
       peer = mine;
-      let done = false;
+      let over = false;
       const fail = () => {
-        if (done || peer !== mine) return;
-        done = true;
+        if (over || peer !== mine) return;
+        over = true;
         closeAll();
         cb?.({ ok: false, error: `Sala "${code}" não encontrada. O anfitrião precisa estar com o jogo aberto.` });
       };
@@ -121,7 +176,7 @@
       mine.on('open', () => {
         const conn = mine.connect(PREFIX + code, { reliable: true });
         conn.on('open', () => {
-          done = true;
+          over = true;
           enter(conn, { ...payload, code }, cb);
         });
       });
@@ -131,8 +186,16 @@
     function enter(conn, payload, cb) {
       link = conn;
       session = payload;
+      lastSeen = Date.now();
+      answersPing = false;
+      conn.send({ ping: 1 });
       conn.on('data', (msg) => {
-        if (msg.event === 'room:away') return waitHost();
+        if (link === conn) lastSeen = Date.now();
+        if (msg.pong) {
+          answersPing = true;
+          return;
+        }
+        if (msg.event === 'room:away') return waitHost({ left: true });
         if (msg.event === 'room:closed') { // a sala acabou: não há mais a quem se reconectar
           leaving = true;
           link = null;
@@ -140,7 +203,7 @@
         if (msg.event) return fire(msg.event, JSON.parse(msg.data));
         const waiting = pending.get(msg.ack);
         pending.delete(msg.ack);
-        waiting?.(msg.res);
+        waiting?.cb(msg.res);
       });
       conn.on('close', () => {
         if (!leaving && link === conn) waitHost();
@@ -148,25 +211,33 @@
       send('room:join', payload, (res) => {
         if (res.ok) session = { ...payload, sessionToken: res.sessionToken };
         cb?.(res);
+        // jogada feita enquanto a conexão estava caída: vai agora
+        if (res.ok) for (const [id, p] of [...pending]) if (p.uid) post(id, p);
       });
     }
 
-    // O anfitrião sumiu: tenta alcançá-lo de novo por 1 minuto; depois disso a sala acaba
-    function waitHost() {
+    // Sem contato com o anfitrião: tenta alcançá-lo de novo; quando o tempo acaba, a sala acaba
+    // left: ele saiu pelo botão. quiet: talvez só a minha conexão tenha caído, então o aviso espera um pouco
+    function waitHost({ left = false, quiet = false } = {}) {
       if (!link) return;
       link = null;
       const { code } = session;
-      fire('host:away', { code, until: Date.now() + RETURN_MS, offline: !navigator.onLine });
-      reach(session, RETURN_MS, (res) => {
+      const ms = left ? RETURN_MS : AWAY_MS;
+      const until = Date.now() + ms;
+      const tell = (reconnecting) => fire('host:away', { code, until, reconnecting, minutes: ms / 60000, offline: !navigator.onLine });
+      tell(quiet);
+      reach(session, ms, (res) => {
         if (res.ok) return fire('host:back');
         closeAll();
         fire('room:closed', { code, timeout: true });
-      }, 2000); // antes disso a conexão antiga ainda pode atender
+      }, quiet ? 0 : 2000); // antes disso a conexão antiga ainda pode atender
+      const id = waitId;
+      if (quiet) setTimeout(() => { if (id === waitId) tell(false); }, 12000);
     }
 
     // Tenta entrar na sala várias vezes, até conseguir ou acabar o tempo
     function reach(back, ms, done, delay = 0) {
-      pending.clear();
+      for (const [key, p] of [...pending]) if (!p.uid) pending.delete(key); // as jogadas esperam a volta
       const id = ++waitId;
       const until = Date.now() + ms;
       // cada tentativa usa uma conexão nova: reaproveitar a antiga às vezes trava
@@ -216,8 +287,25 @@
 
     function send(event, payload, cb) {
       const id = ++seq;
-      if (cb) pending.set(id, cb);
-      link.send({ id, event, payload });
+      const p = { cb, event, payload };
+      // jogada: se a resposta não chegar, refaz a conexão e envia de novo
+      if (cb && /^action:/.test(event) && event !== 'action:decode_preview') p.uid = `${Date.now()}-${Math.random()}`;
+      if (cb) pending.set(id, p);
+      post(id, p);
+    }
+
+    function post(id, p) {
+      const conn = link;
+      if (!conn) return; // sem conexão: vai quando ela voltar
+      conn.send({ id, event: p.event, payload: p.payload, uid: p.uid });
+      if (!p.uid) return;
+      p.tries = (p.tries || 0) + 1;
+      setTimeout(() => {
+        if (pending.get(id) !== p || link !== conn) return;
+        if (p.tries < 3) return waitHost({ quiet: true });
+        pending.delete(id);
+        p.cb({ ok: false, error: 'A jogada não chegou ao Anfitrião. Tente de novo.' });
+      }, 5000);
     }
 
     function emit(event, payload, cb) {
@@ -262,7 +350,7 @@
           // página atualizada: volta para o lugar; se o anfitrião também caiu, espera por ele
           closeAll();
           leaving = false;
-          return reach({ ...data, code }, data.reloaded ? RETURN_MS : 15000, (res) => {
+          return reach({ ...data, code }, data.reloaded ? AWAY_MS : 15000, (res) => {
             if (!res.ok) closeAll();
             cb?.(res);
           });
@@ -270,9 +358,9 @@
         if (!room) return join(code, data, cb);
         const left = Number(localStorage.getItem(LEFT_KEY));
         localStorage.removeItem(LEFT_KEY);
-        if (left && Date.now() - left > RETURN_MS && room.lobbyPlayers.slice(1).some((p) => !p.bot || p.standIn)) {
+        if (left && Date.now() - left > AWAY_MS && room.lobbyPlayers.slice(1).some((p) => !p.bot || p.standIn)) {
           localStorage.removeItem(SAVE_KEY);
-          return cb?.({ ok: false, ended: true, error: 'A sala foi encerrada: você ficou mais de 1 minuto fora.' });
+          return cb?.({ ok: false, ended: true, error: 'A sala foi encerrada: você ficou mais de 3 minutos fora.' });
         }
         leaving = false;
         // o próprio anfitrião voltando
@@ -284,7 +372,7 @@
           if (seat) seat.connected = p.connected;
         });
         delete room.botTimer;
-        room.lobbyPlayers.slice(1).forEach((p) => manager.standIn(room, p, 15000));
+        room.lobbyPlayers.slice(1).forEach((p) => manager.standIn(room, p, AWAY_MS));
         manager.rooms.set(code, room);
         const id = waitId;
         openHost(code, 25).then(
@@ -301,7 +389,8 @@
         if (room) manager.rooms.set(room.code, room);
       }
 
-      if (link) return send(event, data, cb);
+      // convidado sem conexão no momento: a jogada fica guardada e vai na volta
+      if (link || (!hostCode && session && !leaving && event.startsWith('action:'))) return send(event, data, cb);
       handle(ME, event, data, cb);
       persist();
     }
