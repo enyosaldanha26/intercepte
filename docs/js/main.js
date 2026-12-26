@@ -1,5 +1,5 @@
-import { renderBoard } from './board.js?v=26994534';
-import { renderOpponents, renderMyRacks, renderZoom, renderRackSlots, canUseSpecialist } from './racks.js?v=26994534';
+import { renderBoard } from './board.js?v=8dc105e1';
+import { renderOpponents, renderMyRacks, renderZoom, renderRackSlots, canUseSpecialist } from './racks.js?v=8dc105e1';
 import {
   closeModal,
   showHelpModal,
@@ -14,11 +14,11 @@ import {
   showSpecialistActivateModal,
   showPendingActionModal,
   showEndgameModal
-} from './modals.js?v=26994534';
-import { isMuted, toggleMute, playSfx } from './sound.js?v=26994534';
-import { playTuneAnimation, playSignalLost, playVictory, cancelEffects } from './effects.js?v=26994534';
+} from './modals.js?v=8dc105e1';
+import { isMuted, toggleMute, playSfx } from './sound.js?v=8dc105e1';
+import { playTuneAnimation, playSignalLost, playVictory, cancelEffects } from './effects.js?v=8dc105e1';
 
-import { mountFeedback, closeFeedback } from './feedback.js?v=26994534';
+import { mountFeedback, closeFeedback } from './feedback.js?v=8dc105e1';
 
 const STORAGE_KEY = 'intercepte_session_v2';
 const LAST_ROOM_KEY = 'intercepte_last_room';
@@ -812,7 +812,7 @@ function setupSoloUI() {
   $('btn-create-solo').addEventListener('click', () => {
     leftCode = null;
     const name = $('solo-name').value.trim() || 'Agente';
-    const [spec, spec2] = selects.map((s) => s.value);
+    const [spec, spec2, spec3] = selects.map((s) => s.value);
     localStorage.setItem('intercepte_player_name', name);
     socket.emit(
       'room:create_local',
@@ -821,9 +821,10 @@ function setupSoloUI() {
         playerNames: [name],
         difficulty: $('solo-diff').value,
         played: playedWords(),
-        specialistMode: spec || spec2 ? 'manual' : 'aleatorio',
+        specialistMode: spec || spec2 || spec3 ? 'manual' : 'aleatorio',
         specialistIds: [spec],
         specialistIds2: [spec2],
+        specialistIds3: [spec3],
         colorIds: ['azul']
       },
       (res) => {
@@ -1241,9 +1242,10 @@ function renderGame(snap) {
   $('hud-room-code').textContent = isLocal ? `Local • ${snap.code}` : `Sala ${snap.code}`;
   $('hud-turn').textContent = game.phase === 'setup_reveal' ? 'Preparação' : `Turno ${game.turnNumber}`;
   const commEl = $('hud-comm');
+  commEl.classList.toggle('hidden', !!game.solo);
+  renderInterference(game);
   if (game.solo) {
-    commEl.textContent = game.interferenceIn === 1 ? '⚡ Interferência neste turno' : `⚡ Interferência em ${game.interferenceIn} turnos`;
-    commEl.classList.remove('open');
+    // o contador fica no marcador em cima do tabuleiro
   } else if (game.emergencyChannelOpen) {
     commEl.textContent = '📢 Canal de Emergência';
     commEl.classList.add('open');
@@ -1630,6 +1632,21 @@ function renderGame(snap) {
   }
 }
 
+// Solo: uma casa por jogada; na última o Sinal avança sozinho
+function renderInterference(game) {
+  const track = $('interference-track');
+  track.classList.toggle('hidden', !game.solo);
+  if (!game.solo) return;
+  const every = game.interferenceEvery;
+  const done = every - game.interferenceIn;
+  const last = game.interferenceIn === 1;
+  track.classList.toggle('last', last);
+  track.innerHTML = `<strong>Interferência</strong>
+    <span class="interference-steps" aria-hidden="true">${Array.from({ length: every }, (_, i) =>
+      `<i class="${i < done ? 'done' : i === done ? 'now' : ''}">${i === every - 1 ? '!' : i + 1}</i>`).join('')}</span>
+    <small>${last ? 'o sinal avança nesta jogada' : `faltam ${game.interferenceIn} jogadas`}</small>`;
+}
+
 function renderDiscard(cards) {
   const list = $('discard-list');
   list.innerHTML = cards.length
@@ -1711,6 +1728,7 @@ function renderSpecialistPanel(me, game, viewerId) {
   // 2 jogadores: os dois especialistas lado a lado, cada um com a cor e o tamanho da palavra dele
   const pair = me.specialists.length > 1;
   panel.classList.toggle('pair', pair);
+  panel.classList.toggle('trio', me.specialists.length > 2);
   for (const held of me.specialists) {
     let box = panel;
     if (pair) {

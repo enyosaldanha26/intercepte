@@ -2250,6 +2250,16 @@ input::placeholder { color: #8b8678; }
 .scan-slot.locked { color: #efebe1; background: rgba(20, 22, 18, 0.8); backdrop-filter: none; }
 
 .solo-stars { font-size: 2rem; letter-spacing: 6px; color: var(--ambar); margin-bottom: 8px; }
+.interference-track { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 4px 10px; padding: 3px 4px 7px; color: var(--creme); font: 700 0.68rem var(--font-mono); text-transform: uppercase; }
+.interference-track.hidden { display: none; }
+.interference-steps { display: flex; gap: 4px; }
+.interference-steps i { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 5px; border: 2px solid #5b5d52; font-style: normal; color: #a9a797; }
+.interference-steps i:last-child { border-color: #a8232b; color: #ff9a9f; }
+.interference-steps i.done { background: #c27a14; border-color: #c27a14; color: #fff; }
+.interference-steps i.now { border-color: #fbbf24; color: #fff; box-shadow: 0 0 8px rgba(251, 191, 36, 0.7); }
+.interference-track small { font-size: 0.66rem; opacity: 0.85; }
+.interference-track.last small { color: #ff9a9f; opacity: 1; }
+.interference-track.last i.now { background: #a8232b; border-color: #ff9a9f; }
 .solo-game .decode-public { display: none; } /* sozinho não há quem assista */
 .solo-stars i { font-style: normal; opacity: 0.25; }
 .section-heading h2 { font: 600 0.78rem var(--font-mono); text-transform: uppercase; color: var(--creme); }
@@ -2530,6 +2540,13 @@ select[id$='-band']:disabled { cursor: not-allowed; opacity: 0.75; }
 .dock-side-panels:has(> .specialist-panel.pair) .hand-panel { grid-column: 1; grid-row: 1; }
 .specialist-panel.pair { display: grid; grid-column: 1; grid-row: 2; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; align-items: stretch; }
 .spec-slot { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 5px 6px; border-radius: 7px; border-left: 5px solid var(--player); background: rgba(0, 0, 0, 0.07); }
+/* solo: três especialistas, carta em cima e nome/botão embaixo */
+.specialist-panel.pair.trio { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.trio .spec-slot { flex-direction: column; justify-content: flex-start; gap: 4px; padding: 6px 4px; border-left: 0; text-align: center; }
+.trio .spec-info { align-items: center; width: 100%; }
+.trio .spec-info .btn { width: 100%; }
+.solo-specs { flex-wrap: wrap; }
+.solo-specs .form-group { min-width: 130px; }
 .spec-slot .spec-card-thumb { width: 50px; flex-shrink: 0; border-radius: 4px; }
 .spec-info { display: flex; flex: 1; flex-direction: column; min-width: 0; gap: 2px; color: var(--tinta); line-height: 1.15; }
 .spec-info strong { font-size: 0.92rem; }
@@ -3016,7 +3033,7 @@ select[id$='-band']:disabled { cursor: not-allowed; opacity: 0.75; }
           <!-- SOLO TAB -->
           <div id="tab-solo" class="tab-panel">
             <p class="local-hint">
-              Só você contra a Central: decifre 3 palavras (5, 7 e 9 letras). A cada 3 turnos, o sinal avança 1 espaço.
+              Só você contra a Central: decifre 3 palavras (5, 7 e 9 letras). A cada 5 jogadas, o sinal avança 1 espaço.
             </p>
             <div class="form-group">
               <label for="solo-name">Codinome do Agente</label>
@@ -3030,7 +3047,7 @@ select[id$='-band']:disabled { cursor: not-allowed; opacity: 0.75; }
                 <option value="dificil">Difícil (Sinal 4)</option>
               </select>
             </div>
-            <div class="form-row">
+            <div class="form-row solo-specs">
               <div class="form-group">
                 <label for="solo-spec1">1º Especialista</label>
                 <select id="solo-spec1" data-solo-spec><option value="">Sortear</option></select>
@@ -3038,6 +3055,10 @@ select[id$='-band']:disabled { cursor: not-allowed; opacity: 0.75; }
               <div class="form-group">
                 <label for="solo-spec2">2º Especialista</label>
                 <select id="solo-spec2" data-solo-spec><option value="">Sortear</option></select>
+              </div>
+              <div class="form-group">
+                <label for="solo-spec3">3º Especialista</label>
+                <select id="solo-spec3" data-solo-spec><option value="">Sortear</option></select>
               </div>
             </div>
             <button id="btn-create-solo" class="btn btn-primary btn-block btn-lg">
@@ -3181,6 +3202,7 @@ select[id$='-band']:disabled { cursor: not-allowed; opacity: 0.75; }
 
           <!-- Central Board -->
           <div class="board-wrapper">
+            <div id="interference-track" class="interference-track hidden" role="status"></div>
             <div class="board-meta-bar">
               <div class="board-meta-item">
                 <span class="meta-label">SINAL</span>
@@ -3298,10 +3320,10 @@ select[id$='-band']:disabled { cursor: not-allowed; opacity: 0.75; }
     </div>
   </div>
 
-  <script src="js/peerjs.min.js?v=26994534"></script>
-  <script src="js/engine.js?v=26994534"></script>
-  <script src="js/p2p.js?v=26994534"></script>
-  <script type="module" src="js/icons.js?v=26994534"></script>
-  <script type="module" src="js/main.js?v=26994534"></script>
+  <script src="js/peerjs.min.js?v=8dc105e1"></script>
+  <script src="js/engine.js?v=8dc105e1"></script>
+  <script src="js/p2p.js?v=8dc105e1"></script>
+  <script type="module" src="js/icons.js?v=8dc105e1"></script>
+  <script type="module" src="js/main.js?v=8dc105e1"></script>
 </body>
 </html>

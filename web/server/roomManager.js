@@ -99,7 +99,7 @@ class RoomManager {
     return { ok: true, room, playerId, sessionToken };
   }
 
-  createLocalRoom(socketId, { playerNames, difficulty = 'medio', specialistMode = 'aleatorio', played = '', specialistIds = [], specialistIds2 = [], colorIds = [], bots = [], botLevel = 'normal', solo = false }) {
+  createLocalRoom(socketId, { playerNames, difficulty = 'medio', specialistMode = 'aleatorio', played = '', specialistIds = [], specialistIds2 = [], specialistIds3 = [], colorIds = [], bots = [], botLevel = 'normal', solo = false }) {
     this.cleanupStaleRooms();
     this.leaveRoom(socketId); // começar outra partida encerra a anterior
     const names = Array.isArray(playerNames) ? playerNames : [];
@@ -120,7 +120,8 @@ class RoomManager {
         connected: true,
         colorId: colorIds[i],
         specialistId: validSpec(specialistIds[i]),
-        specialistId2: validSpec(specialistIds2[i]) // só vale em 2 jogadores: um especialista por palavra
+        specialistId2: validSpec(specialistIds2[i]), // só vale em 2 jogadores (um por palavra) e no solo
+        specialistId3: validSpec(specialistIds3[i]) // só no solo
       });
     }
 
@@ -481,6 +482,7 @@ class RoomManager {
         colorId: p.colorId,
         specialistId: p.specialistId,
         specialistId2: p.specialistId2,
+        specialistId3: p.specialistId3,
         connected: p.connected
       })),
       difficulty: room.settings.difficulty,

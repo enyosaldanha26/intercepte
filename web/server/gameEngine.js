@@ -157,9 +157,9 @@ function createGameState({
   // Assign specialists
   const shuffledSpecIds = shuffle(SPECIALISTS.map((s) => s.id), rng);
   const usedSpecIds = new Set();
-  const specsPerPlayer = playerCount <= 2 ? 2 : 1;
+  const specsPerPlayer = solo ? 3 : playerCount === 2 ? 2 : 1;
   // primeiro as escolhas de cada um; depois o sorteio preenche o resto, sem repetir
-  const specsOf = players.map((p) => [p.specialistId, p.specialistId2].slice(0, specsPerPlayer).map((id) => {
+  const specsOf = players.map((p) => [p.specialistId, p.specialistId2, p.specialistId3].slice(0, specsPerPlayer).map((id) => {
     if (specialistMode !== 'manual' || !getSpecialistById(id) || usedSpecIds.has(id)) return null;
     usedSpecIds.add(id);
     return id;
@@ -1153,6 +1153,7 @@ function getClientState(state, viewerId) {
     lastAction: state.lastAction || null,
     playerCount: state.playerCount,
     solo: !!state.solo,
+    interferenceEvery: state.solo ? SOLO.interference : null,
     interferenceIn: state.solo ? SOLO.interference - ((state.turnNumber - 1) % SOLO.interference) : null,
     difficulty: state.difficulty,
     colorBand: state.colorBand,

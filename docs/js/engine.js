@@ -111,8 +111,8 @@ const SPECIALISTS = [
   }
 ];
 
-// Modo solo (só digital): 3 palavras da "Central" e, a cada 3 turnos, o sinal avança sozinho
-const SOLO = { lengths: [5, 7, 9], handLimit: 4, interference: 3, ownerId: 'CENTRAL' };
+// Modo solo (só digital): 3 palavras da "Central" e, a cada 5 jogadas, o sinal avança sozinho
+const SOLO = { lengths: [5, 7, 9], handLimit: 6, interference: 5, ownerId: 'CENTRAL' };
 
 function getInitialHandLimit(playerCount) {
   if (playerCount === 1) return SOLO.handLimit;
@@ -732,9 +732,9 @@ function createGameState({
   // Assign specialists
   const shuffledSpecIds = shuffle(SPECIALISTS.map((s) => s.id), rng);
   const usedSpecIds = new Set();
-  const specsPerPlayer = playerCount <= 2 ? 2 : 1;
+  const specsPerPlayer = solo ? 3 : playerCount === 2 ? 2 : 1;
   // primeiro as escolhas de cada um; depois o sorteio preenche o resto, sem repetir
-  const specsOf = players.map((p) => [p.specialistId, p.specialistId2].slice(0, specsPerPlayer).map((id) => {
+  const specsOf = players.map((p) => [p.specialistId, p.specialistId2, p.specialistId3].slice(0, specsPerPlayer).map((id) => {
     if (specialistMode !== 'manual' || !getSpecialistById(id) || usedSpecIds.has(id)) return null;
     usedSpecIds.add(id);
     return id;
@@ -1728,6 +1728,7 @@ function getClientState(state, viewerId) {
     lastAction: state.lastAction || null,
     playerCount: state.playerCount,
     solo: !!state.solo,
+    interferenceEvery: state.solo ? SOLO.interference : null,
     interferenceIn: state.solo ? SOLO.interference - ((state.turnNumber - 1) % SOLO.interference) : null,
     difficulty: state.difficulty,
     colorBand: state.colorBand,
@@ -2455,7 +2456,7 @@ class RoomManager {
     return { ok: true, room, playerId, sessionToken };
   }
 
-  createLocalRoom(socketId, { playerNames, difficulty = 'medio', specialistMode = 'aleatorio', played = '', specialistIds = [], specialistIds2 = [], colorIds = [], bots = [], botLevel = 'normal', solo = false }) {
+  createLocalRoom(socketId, { playerNames, difficulty = 'medio', specialistMode = 'aleatorio', played = '', specialistIds = [], specialistIds2 = [], specialistIds3 = [], colorIds = [], bots = [], botLevel = 'normal', solo = false }) {
     this.cleanupStaleRooms();
     this.leaveRoom(socketId); // começar outra partida encerra a anterior
     const names = Array.isArray(playerNames) ? playerNames : [];
@@ -2476,7 +2477,8 @@ class RoomManager {
         connected: true,
         colorId: colorIds[i],
         specialistId: validSpec(specialistIds[i]),
-        specialistId2: validSpec(specialistIds2[i]) // só vale em 2 jogadores: um especialista por palavra
+        specialistId2: validSpec(specialistIds2[i]), // só vale em 2 jogadores (um por palavra) e no solo
+        specialistId3: validSpec(specialistIds3[i]) // só no solo
       });
     }
 
@@ -2837,6 +2839,7 @@ class RoomManager {
         colorId: p.colorId,
         specialistId: p.specialistId,
         specialistId2: p.specialistId2,
+        specialistId3: p.specialistId3,
         connected: p.connected
       })),
       difficulty: room.settings.difficulty,

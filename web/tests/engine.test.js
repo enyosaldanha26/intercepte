@@ -73,23 +73,24 @@ test('words.json has 336 cards (1008 words), 56 per length, no repeats, at most 
   }
 });
 
-test('solo mode: 3 words from the Central, open letters yourself, interference every 3 turns', () => {
+test('solo mode: 3 words from the Central, open letters yourself, interference every 5 turns', () => {
   const state = createGameState({ players: [{ id: 'P1', name: 'Ana' }], solo: true, difficulty: 'medio', rng: makeDeterministicRng(7) });
   assert.deepStrictEqual(state.racks.map((r) => r.length), [5, 7, 9]);
   assert(state.racks.every((r) => r.ownerId === 'CENTRAL'));
   assert.strictEqual(state.players[0].hand.length, state.players[0].handLimit);
-  assert.strictEqual(state.players[0].specialists.length, 2);
+  assert.strictEqual(state.players[0].specialists.length, 3);
+  assert.strictEqual(state.players[0].hand.length >= 6, true);
   for (const r of state.racks) assert.strictEqual(revealInitialLetter(state, 'P1', r.id, 1).ok, true);
   assert.strictEqual(state.phase, 'playing');
   assert.strictEqual(getClientState(state, 'P1').racks[0].secretWord, null);
-  assert.strictEqual(getClientState(state, 'P1').interferenceIn, 3);
+  assert.strictEqual(getClientState(state, 'P1').interferenceIn, 5);
   state.lampSpaces = [];
-  // acerta a mesma coisa não custa; errar o Decodificar custa 2 e o 3º turno custa mais 1
+  // acerta a mesma coisa não custa; errar o Decodificar custa 2 e a 5ª jogada custa mais 1
   const before = state.signal;
-  state.turnNumber = 3;
+  state.turnNumber = 5;
   assert.strictEqual(actionDecodificar(state, 'P1', { targetRackId: 'R1', guess: 'XXXXX' }).ok, true);
   assert.strictEqual(state.signal, before - 3);
-  assert.strictEqual(state.turnNumber, 4);
+  assert.strictEqual(state.turnNumber, 6);
   // Espiã responde sozinha
   state.players[0].specialists = [{ id: 'espia', used: false }, { id: 'detectora', used: false }];
   assert.strictEqual(activateFreeSpecialist(state, 'P1', { specialistId: 'espia', targetRackId: 'R2' }).ok, true);

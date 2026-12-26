@@ -151,7 +151,7 @@
           <!-- SOLO TAB -->
           <div id="tab-solo" class="tab-panel">
             <p class="local-hint">
-              Só você contra a Central: decifre 3 palavras (5, 7 e 9 letras). A cada 3 turnos, o sinal avança 1 espaço.
+              Só você contra a Central: decifre 3 palavras (5, 7 e 9 letras). A cada 5 jogadas, o sinal avança 1 espaço.
             </p>
             <div class="form-group">
               <label for="solo-name">Codinome do Agente</label>
@@ -165,7 +165,7 @@
                 <option value="dificil">Difícil (Sinal 4)</option>
               </select>
             </div>
-            <div class="form-row">
+            <div class="form-row solo-specs">
               <div class="form-group">
                 <label for="solo-spec1">1º Especialista</label>
                 <select id="solo-spec1" data-solo-spec><option value="">Sortear</option></select>
@@ -173,6 +173,10 @@
               <div class="form-group">
                 <label for="solo-spec2">2º Especialista</label>
                 <select id="solo-spec2" data-solo-spec><option value="">Sortear</option></select>
+              </div>
+              <div class="form-group">
+                <label for="solo-spec3">3º Especialista</label>
+                <select id="solo-spec3" data-solo-spec><option value="">Sortear</option></select>
               </div>
             </div>
             <button id="btn-create-solo" class="btn btn-primary btn-block btn-lg">
@@ -316,6 +320,7 @@
 
           <!-- Central Board -->
           <div class="board-wrapper">
+            <div id="interference-track" class="interference-track hidden" role="status"></div>
             <div class="board-meta-bar">
               <div class="board-meta-item">
                 <span class="meta-label">SINAL</span>
