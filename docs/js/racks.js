@@ -1,4 +1,4 @@
-import { cardImage } from './board.js?v=8c1871d9';
+import { cardImage } from './board.js?v=c50c2b60';
 
 function getMiniImageSrc(slot) {
   if (slot.type === 'letter') return `assets/mini/${slot.letter}.webp`;

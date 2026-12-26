@@ -1912,7 +1912,8 @@ button.zoom-card { cursor: pointer; }
 
 /* Palavra já decifrada: área clara e sem clique */
 #opponents-grid .rack-card.is-decoded { position: relative; pointer-events: none; }
-#opponents-grid .rack-card.is-decoded::after { content: ''; position: absolute; inset: 0; border-radius: inherit; background: rgba(226, 232, 240, 0.42); }
+#my-racks-container .rack-card.is-decoded { position: relative; }
+#opponents-grid .rack-card.is-decoded::after, #my-racks-container .rack-card.is-decoded::after { content: ''; pointer-events: none; position: absolute; inset: 0; border-radius: inherit; background: rgba(226, 232, 240, 0.42); }
 
 /* Letra selecionada no Sintonizar: bem destacada; as outras recuam */
 .zoom-cards { padding: 10px 0; gap: 18px; }

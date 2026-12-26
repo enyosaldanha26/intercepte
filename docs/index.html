@@ -1922,7 +1922,8 @@ button.zoom-card { cursor: pointer; }
 
 /* Palavra já decifrada: área clara e sem clique */
 #opponents-grid .rack-card.is-decoded { position: relative; pointer-events: none; }
-#opponents-grid .rack-card.is-decoded::after { content: ''; position: absolute; inset: 0; border-radius: inherit; background: rgba(226, 232, 240, 0.42); }
+#my-racks-container .rack-card.is-decoded { position: relative; }
+#opponents-grid .rack-card.is-decoded::after, #my-racks-container .rack-card.is-decoded::after { content: ''; pointer-events: none; position: absolute; inset: 0; border-radius: inherit; background: rgba(226, 232, 240, 0.42); }
 
 /* Letra selecionada no Sintonizar: bem destacada; as outras recuam */
 .zoom-cards { padding: 10px 0; gap: 18px; }
@@ -2252,7 +2253,7 @@ input::placeholder { color: #8b8678; }
 .player-dock, .rack-card { border-radius: 10px; box-shadow: inset 0 1px 0 #fff, 0 8px 18px rgba(0, 0, 0, 0.38); }
 .player-dock { border: 2px solid #0f0f0d; }
 .rack-card.is-decoded { background-image: linear-gradient(170deg, #dcebd9, #bfd7bf); }
-#opponents-grid .rack-card.is-decoded::after { background: rgba(239, 235, 225, 0.35); }
+#opponents-grid .rack-card.is-decoded::after, #my-racks-container .rack-card.is-decoded::after { background: rgba(239, 235, 225, 0.35); }
 .rack-card[data-rack].is-turn::before { border-radius: 4px; color: #fff; background: var(--tinta); font: 700 0.62rem var(--font-mono); padding: 4px 10px; }
 .rack-owner-name, .dock-agent-info h2 { font-size: 1.08rem; font-weight: 800; }
 .rack-color-cube { border-color: rgba(0, 0, 0, 0.4); }
@@ -2697,6 +2698,7 @@ select[id$='-band']:disabled { cursor: not-allowed; opacity: 0.75; }
   .found-strip .btn { flex-shrink: 0; min-height: 34px; padding: 4px 11px; font-size: 0.84rem; }
   #my-racks-container .found-open > .secret-word-box { grid-column: 1 / -1; grid-row: auto; }
   #my-racks-container .found-open > :not(.found-strip) { opacity: 0.6; }
+  #my-racks-container .rack-card.is-decoded::after { content: none; } /* no celular a faixa já resolve */
   .found-open .secret-word-box .decoded { display: none; } /* a faixa já avisa */
   /* na Preparação o que importa é a própria palavra: a caixa sobe para o topo, com casas grandes */
   .table-area.is-setup .player-dock { order: 0; }
@@ -3211,10 +3213,10 @@ select[id$='-band']:disabled { cursor: not-allowed; opacity: 0.75; }
     </div>
   </div>
 
-  <script src="js/peerjs.min.js?v=8c1871d9"></script>
-  <script src="js/engine.js?v=8c1871d9"></script>
-  <script src="js/p2p.js?v=8c1871d9"></script>
-  <script type="module" src="js/icons.js?v=8c1871d9"></script>
-  <script type="module" src="js/main.js?v=8c1871d9"></script>
+  <script src="js/peerjs.min.js?v=c50c2b60"></script>
+  <script src="js/engine.js?v=c50c2b60"></script>
+  <script src="js/p2p.js?v=c50c2b60"></script>
+  <script type="module" src="js/icons.js?v=c50c2b60"></script>
+  <script type="module" src="js/main.js?v=c50c2b60"></script>
 </body>
 </html>

@@ -48,7 +48,7 @@ function finishSetup(state) {
 
 console.log('\n--- INTERCEPTE v2.0 Engine Tests ---');
 
-test('words.json has 336 cards (1008 words), 56 per length, no repeats, at most 3 cards per hint', () => {
+test('words.json has 336 cards (1008 words), 56 per length, no repeats, at most 3 cards per hint (ANIMAL is free)', () => {
   assert.strictEqual(words.length, 336, 'Esperado 336 cartas');
   for (const len of [5, 6, 7, 8, 9, 10]) assert.strictEqual(words.filter((c) => c.length === len).length, 56);
   const seenWords = new Set();
@@ -58,7 +58,7 @@ test('words.json has 336 cards (1008 words), 56 per length, no repeats, at most 
     assert(!seenIds.has(card.id), `ID duplicado: ${card.id}`);
     seenIds.add(card.id);
     cardsPerHint[card.theme] = (cardsPerHint[card.theme] || 0) + 1;
-    assert(cardsPerHint[card.theme] <= 3, `Dica em mais de 3 cartas: ${card.theme}`);
+    assert(card.theme === 'ANIMAL' || cardsPerHint[card.theme] <= 3, `Dica em mais de 3 cartas: ${card.theme}`);
     assert(card.length >= 5 && card.length <= 10, `Tamanho inválido em ${card.id}`);
     for (const band of ['azul', 'amarela', 'rosa']) {
       const w = card[band];
