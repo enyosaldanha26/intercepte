@@ -205,15 +205,17 @@ input::placeholder { color: #8b8678; }
 .scan-slot.locked { color: #efebe1; background: rgba(20, 22, 18, 0.8); backdrop-filter: none; }
 
 .solo-stars { font-size: 2rem; letter-spacing: 6px; color: var(--ambar); margin-bottom: 8px; }
-.interference-track { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 4px 10px; padding: 3px 4px 7px; color: var(--creme); font: 700 0.68rem var(--font-mono); text-transform: uppercase; }
+.interference-track { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 4px 10px; margin: 0 0 7px; padding: 7px 8px; border: 1px solid rgba(251, 191, 36, 0.55); border-radius: 8px; background: rgba(251, 191, 36, 0.1); color: var(--creme); font: 700 0.76rem var(--font-mono); text-transform: uppercase; }
 .interference-track.hidden { display: none; }
+.interference-track strong { color: #fbbf24; }
 .interference-steps { display: flex; gap: 4px; }
-.interference-steps i { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 5px; border: 2px solid #5b5d52; font-style: normal; color: #a9a797; }
+.interference-steps i { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 6px; font-size: 0.8rem; border: 2px solid #5b5d52; font-style: normal; color: #a9a797; }
 .interference-steps i:last-child { border-color: #a8232b; color: #ff9a9f; }
 .interference-steps i.done { background: #c27a14; border-color: #c27a14; color: #fff; }
 .interference-steps i.now { border-color: #fbbf24; color: #fff; box-shadow: 0 0 8px rgba(251, 191, 36, 0.7); }
-.interference-track small { font-size: 0.66rem; opacity: 0.85; }
-.interference-track.last small { color: #ff9a9f; opacity: 1; }
+.interference-track small { font-size: 0.72rem; }
+.interference-track.last { border-color: #e0565e; background: rgba(168, 35, 43, 0.22); }
+.interference-track.last small { color: #ff9a9f; }
 .interference-track.last i.now { background: #a8232b; border-color: #ff9a9f; }
 .solo-game .decode-public { display: none; } /* sozinho não há quem assista */
 .solo-stars i { font-style: normal; opacity: 0.25; }
