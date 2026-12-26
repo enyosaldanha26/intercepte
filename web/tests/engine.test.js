@@ -678,6 +678,15 @@ test('Detectora, Decifradora de Padrões, Espiã, Linguista work properly', () =
   assert.strictEqual(state.pendingAction.ratings.R1, 'muito_boa');
   resolvePendingAction(state, 'P4', { subAction: 'choose_hint', rackId: 'R1' });
   assert.strictEqual(state.racks[0].hintRevealed, true);
+
+  // a resposta vale até o final: na próxima escolha de dica ela já vem marcada
+  resolvePendingAction(state, 'P2', { subAction: 'rate_hint', rackId: 'R2', rating: 'ajuda_pouco' });
+  state.racks[0].hintRevealed = false;
+  state.players[3].specialistUsed = false;
+  state.racks[1].hintRating = 'ajuda_pouco';
+  assert.strictEqual(activateFreeSpecialist(state, 'P4').ok, true);
+  assert.strictEqual(state.pendingAction.ratings.R1, 'muito_boa');
+  assert.strictEqual(state.pendingAction.ratings.R2, 'ajuda_pouco');
 });
 
 test('getClientState strictly hides other players words, themes, and hands', () => {

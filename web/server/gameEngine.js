@@ -310,7 +310,8 @@ function openNextPendingHint(state, events) {
       signalSpace: next.signalSpace || null,
       deciderId: next.deciderId,
       eligibleRackIds: eligibleIds,
-      ratings: {}
+      // quem já avaliou a própria dica não é perguntado de novo na mesma partida
+      ratings: Object.fromEntries(eligibleIds.filter((id) => getRack(state, id).hintRating).map((id) => [id, getRack(state, id).hintRating]))
     };
     const msg =
       next.source === 'linguista'
@@ -1016,6 +1017,7 @@ function resolvePendingAction(state, playerId, payload = {}) {
         return { ok: false, error: 'Avaliação inválida.' };
       }
       pending.ratings[rack.id] = payload.rating;
+      rack.hintRating = payload.rating;
       const ratingLabels = {
         muito_boa: 'Muito boa',
         mais_ou_menos: 'Mais ou menos',

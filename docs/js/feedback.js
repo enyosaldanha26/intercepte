@@ -1,5 +1,5 @@
 // Avaliação das palavras e dicas no fim da partida, enviada para a planilha Google (ver planilha/avaliacoes.gs).
-import { FEEDBACK_URL } from './config.js?v=c50c2b60';
+import { FEEDBACK_URL } from './config.js?v=65f6ed80';
 
 const QUEUE_KEY = 'intercepte_feedback_queue';
 const DONE_KEY = 'intercepte_feedback_done';
