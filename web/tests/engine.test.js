@@ -466,6 +466,25 @@ test('Quem sai da partida online vira BOT e retoma o lugar ao voltar', () => {
   assert.strictEqual(seat()[1].name, 'Bruno');
 });
 
+test('Quem saiu da partida volta só com o código, mesmo com outro codinome', () => {
+  const m = new RoomManager();
+  const { room } = m.createOnlineRoom('s1', { playerName: 'Ana' });
+  const { code } = room;
+  m.joinOnlineRoom('s2', { code, playerName: 'Bruno', deviceId: 'd2' });
+  m.startGame('s1');
+  m.leaveRoom('s2');
+  const back = m.joinOnlineRoom('s3', { code, playerName: 'Agente', deviceId: 'd2' });
+  assert.ok(back.reconnected);
+  assert.strictEqual(back.playerId, 'P2');
+  assert.strictEqual(room.game.players[1].name, 'Bruno');
+  assert.strictEqual(m.joinOnlineRoom('s4', { code, playerName: 'Carla', deviceId: 'd4' }).ok, false, 'estranho não entra');
+  // reabriu antes de o jogo notar a queda: a aba antiga deixa de valer
+  assert.strictEqual(m.joinOnlineRoom('s5', { code, playerName: 'Bruno', deviceId: 'd2' }).playerId, 'P2');
+  assert.strictEqual(m.getSocketContext('s3'), null);
+  m.handleDisconnect('s3');
+  assert.ok(!room.lobbyPlayers[1].bot);
+});
+
 test('Quando o anfitrião sai, a sala acaba para todos', () => {
   const m = new RoomManager();
   for (const playing of [false, true]) {

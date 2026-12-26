@@ -2483,12 +2483,15 @@ class RoomManager {
 
     // Check reconnection via sessionToken
     let existing = sessionToken ? room.lobbyPlayers.find((p) => p.sessionToken === sessionToken) : null;
-    if (!existing && room.game && sameName) {
-      existing = room.lobbyPlayers.find((p) => p.standIn && p.name.toLowerCase() === sameName);
+    // quem saiu volta só com o código: o jogo reconhece o aparelho ou, em outro aparelho, o codinome
+    if (!existing && room.game) {
+      existing = room.lobbyPlayers.find((p) => deviceId && p.deviceId === deviceId && p.id !== room.hostId && (!p.bot || p.standIn))
+        || room.lobbyPlayers.find((p) => sameName && p.standIn && p.name.toLowerCase() === sameName);
       if (existing) existing.sessionToken = this.generateToken();
     }
     {
       if (existing) {
+        if (existing.socketId) this.socketToRoom.delete(existing.socketId); // aba antiga
         this.comeBack(room, existing);
         existing.deviceId = deviceId;
         existing.socketId = socketId;
@@ -2503,7 +2506,7 @@ class RoomManager {
     }
 
     if (room.game) {
-      return { ok: false, error: 'A partida já começou. Para voltar ao seu lugar, use o mesmo codinome de antes.' };
+      return { ok: false, error: 'A partida já começou. Para voltar ao seu lugar em outro aparelho, use o mesmo codinome de antes.' };
     }
     if (room.lobbyPlayers.length >= 6) {
       return { ok: false, error: 'Esta sala já atingiu o limite de 6 agentes.' };

@@ -1,5 +1,5 @@
-import { renderBoard } from './board.js?v=d95e95f1';
-import { renderOpponents, renderMyRacks, renderZoom, renderRackSlots, canUseSpecialist } from './racks.js?v=d95e95f1';
+import { renderBoard } from './board.js?v=7e731c6d';
+import { renderOpponents, renderMyRacks, renderZoom, renderRackSlots, canUseSpecialist } from './racks.js?v=7e731c6d';
 import {
   closeModal,
   showHelpModal,
@@ -14,11 +14,11 @@ import {
   showSpecialistActivateModal,
   showPendingActionModal,
   showEndgameModal
-} from './modals.js?v=d95e95f1';
-import { isMuted, toggleMute, playSfx } from './sound.js?v=d95e95f1';
-import { playTuneAnimation, playSignalLost, playVictory, cancelEffects } from './effects.js?v=d95e95f1';
+} from './modals.js?v=7e731c6d';
+import { isMuted, toggleMute, playSfx } from './sound.js?v=7e731c6d';
+import { playTuneAnimation, playSignalLost, playVictory, cancelEffects } from './effects.js?v=7e731c6d';
 
-import { mountFeedback, closeFeedback } from './feedback.js?v=d95e95f1';
+import { mountFeedback, closeFeedback } from './feedback.js?v=7e731c6d';
 
 const STORAGE_KEY = 'intercepte_session_v2';
 
@@ -52,6 +52,7 @@ const uiState = {
   tecnicoMode: false,
   tecnicoSelected: [], // [{ cardId, chosenVowel? }]
   tuneState: null, // { targetRackId, letter, positions: [], useValidador: false }
+  validadorArmed: false, // Validador ativado pelo botão: o próximo Sintonizar já começa com 2 posições
   hiddenSecrets: {},
   openFound: {}, // palavras suas já descobertas que a pessoa abriu no celular
   zoomRackId: null, // colega ampliado na tela
@@ -117,13 +118,17 @@ function closeZoom() {
   uiState.tuneLetter = null;
   uiState.zoomRackId = null;
   uiState.tuneState = null;
+  uiState.validadorArmed = false;
   renderAll();
 }
 
 function leaveRoom(done) {
   closeFeedback();
   leftCode = rawSnapshot?.code || null;
-  socket.emit('room:leave', {}, () => {
+  const session = loadSession();
+  socket.emit('room:leave', {}, (ack) => {
+    if (ack?.returnUntil) localStorage.setItem(RETURN_KEY, JSON.stringify({ session, until: ack.returnUntil }));
+    showReturnCard();
     saveSession(null);
     rawSnapshot = null;
     shownSignal = null;
@@ -135,6 +140,48 @@ function leaveRoom(done) {
     closeModal();
     switchScreen('screen-home');
     done?.();
+  });
+}
+
+// O anfitrião saiu com gente na sala: por 1 minuto, a tela inicial oferece a volta
+const RETURN_KEY = 'intercepte_return';
+let returnTimer = null;
+
+function dropReturnCard() {
+  clearInterval(returnTimer);
+  localStorage.removeItem(RETURN_KEY);
+  document.querySelector('.return-card')?.remove();
+}
+
+const clock = (until) => {
+  const s = Math.max(0, Math.ceil((until - Date.now()) / 1000));
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+};
+
+function showReturnCard() {
+  let saved = null;
+  try {
+    saved = JSON.parse(localStorage.getItem(RETURN_KEY) || 'null');
+  } catch { /* guardado inválido: ignora */ }
+  if (!saved?.session || saved.until <= Date.now()) return dropReturnCard();
+  document.querySelector('.return-card')?.remove();
+  const box = document.createElement('div');
+  box.className = 'return-card';
+  box.innerHTML = `<span>Sua equipe está esperando na sala <strong>${saved.session.code}</strong></span><b role="timer"></b><button type="button" class="btn btn-primary btn-block">Voltar à sala</button>`;
+  const time = box.querySelector('b');
+  time.textContent = clock(saved.until);
+  document.querySelector('#screen-home .dossier-card').prepend(box);
+  clearInterval(returnTimer);
+  returnTimer = setInterval(() => {
+    time.textContent = clock(saved.until);
+    if (saved.until > Date.now()) return;
+    dropReturnCard();
+    showToast('A sala foi encerrada.', 'warn');
+  }, 500);
+  box.querySelector('button').addEventListener('click', () => {
+    dropReturnCard();
+    leftCode = null;
+    rejoin(saved.session, true);
   });
 }
 
@@ -425,6 +472,9 @@ function saveSession(data) {
     return;
   }
   localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+  sessionStorage.setItem(STORAGE_KEY, data.code); // some ao fechar a aba: diferencia atualizar de abrir de novo
+  // o convite já foi usado: sem ele no endereço, atualizar a página volta para a sala certa
+  if (location.search.includes('room=')) history.replaceState(null, '', location.pathname);
 }
 
 // Palavras que esta pessoa já jogou: vai junto ao criar ou entrar numa sala, e o sorteio pula todas elas
@@ -494,6 +544,14 @@ function clearInteractiveModes() {
   uiState.tuneState = null;
   uiState.zoomRackId = null;
   uiState.tuneLetter = null;
+  uiState.validadorArmed = false;
+}
+
+function startTecnico() {
+  clearInteractiveModes();
+  uiState.actionMode = 'varredura';
+  uiState.tecnicoMode = true;
+  renderAll();
 }
 
 function switchScreen(screenId) {
@@ -549,17 +607,36 @@ async function init() {
 
   // Try auto-reconnection from localStorage (skip if URL explicitly invites to a different room)
   const saved = loadSession();
-  if (saved && saved.code && saved.sessionToken && (!urlRoom || urlRoom.toUpperCase() === saved.code)) {
+  const reloaded = sessionStorage.getItem(STORAGE_KEY) === saved?.code;
+  if (saved && saved.code && saved.sessionToken && (!urlRoom || reloaded || urlRoom.toUpperCase() === saved.code)) {
     if (saved.mode === 'local') {
       socket.emit('room:reconnect_local', saved, (ack) => {
         if (!ack?.ok) saveSession(null);
       });
     } else {
-      socket.emit('room:join', { ...saved, deviceId: deviceId() }, (ack) => {
-        if (!ack?.ok) saveSession(null);
-      });
+      rejoin(saved, reloaded);
     }
-  }
+  } else showReturnCard();
+}
+
+// Volta para a sala guardada; enquanto conecta, um aviso cobre o menu inicial
+function rejoin(saved, reloaded) {
+  const box = document.createElement('div');
+  box.className = 'closed-notice rejoin-notice';
+  box.innerHTML = '<div><span role="status">Voltando para a sala...</span><button type="button" class="btn btn-ghost">Ir para o menu inicial</button></div>';
+  box.querySelector('button').addEventListener('click', () => {
+    box.remove();
+    leftCode = saved.code;
+    socket.emit('room:leave', {}, () => saveSession(null));
+  });
+  document.body.appendChild(box);
+  socket.emit('room:join', { ...saved, reloaded, deviceId: deviceId() }, (ack) => {
+    if (!box.isConnected) return;
+    box.remove();
+    if (ack?.ok) return saveSession({ ...saved, sessionToken: ack.sessionToken });
+    saveSession(null);
+    showToast(ack?.error || 'Não foi possível voltar à sala.', 'warn', 6000);
+  });
 }
 
 function updateSoundBtn() {
@@ -609,6 +686,9 @@ function setupHomeUI() {
     leftCode = null;
     const code = $('join-code').value.trim().toUpperCase();
     if (!code) return showToast('Digite o código da sala.', 'warn');
+    // o anfitrião que saiu também pode voltar pelo código
+    const back = document.querySelector('.return-card');
+    if (back?.querySelector('strong').textContent === code) return back.querySelector('button').click();
     const playerName = $('online-name').value.trim() || 'Agente';
     localStorage.setItem('intercepte_player_name', playerName);
     socket.emit('room:join', { code, playerName, played: playedWords(), deviceId: deviceId() }, (res) => {
@@ -817,7 +897,7 @@ function setupGameUI() {
   $('btn-exit-game').addEventListener('click', () => {
     const snap = getActiveSnapshot();
     const others = snap?.mode === 'online' && snap.hostId === snap.youId && snap.lobbyPlayers.some((p) => p.id !== snap.youId && !p.bot);
-    if (!confirm(others ? 'Você é o Anfitrião: se sair, a partida acaba para todos. Sair mesmo assim?' : 'Sair desta partida e voltar à tela inicial?')) return;
+    if (!confirm(others ? 'Você é o Anfitrião: se sair, terá 1 minuto para voltar. Depois disso, a sala será encerrada para todos. Sair?' : 'Sair desta partida e voltar à tela inicial?')) return;
     leaveRoom();
   });
 
@@ -830,13 +910,7 @@ function setupGameUI() {
   });
 
   // Técnico controls
-  $('btn-tecnico-mode').addEventListener('click', () => {
-    clearInteractiveModes();
-    uiState.actionMode = 'varredura';
-    uiState.tecnicoMode = true;
-    uiState.tecnicoSelected = [];
-    renderAll();
-  });
+  $('btn-tecnico-mode').addEventListener('click', startTecnico);
   $('btn-tecnico-cancel').addEventListener('click', () => {
     clearInteractiveModes();
     renderAll();
@@ -852,6 +926,8 @@ function setupGameUI() {
 // --- Socket Updates ---
 socket.on('room:state', (payload) => {
   if (payload.code === leftCode) return;
+  closeAwayNotice();
+  if (localStorage.getItem(RETURN_KEY)) dropReturnCard(); // entrou em outra sala
   rawSnapshot = payload;
   savePlayed(payload);
   if (!['won', 'lost'].includes(payload.game?.phase)) closeFeedback();
@@ -870,8 +946,41 @@ socket.on('room:kicked', ({ code }) => {
   showToast('O anfitrião expulsou você desta sala.', 'error', 8000);
 });
 
-// O anfitrião saiu: aviso na tela inteira por 3 segundos e volta ao menu inicial
-socket.on('room:closed', ({ code, playing }) => {
+let awayTimer = null;
+function closeAwayNotice() {
+  clearInterval(awayTimer);
+  document.querySelector('.away-notice')?.remove();
+}
+
+// O anfitrião saiu ou caiu: todos esperam 1 minuto, com contador, enquanto o jogo tenta alcançá-lo de novo
+socket.on('host:away', ({ code, until, offline }) => {
+  if (rawSnapshot?.code !== code) return;
+  closeAwayNotice();
+  const box = document.createElement('div');
+  box.className = 'closed-notice away-notice';
+  box.innerHTML = `<div><strong role="alert">${offline ? 'Sua internet caiu' : 'O Anfitrião deixou a sala'}</strong>
+    <span>${offline ? 'Você tem' : 'Ele tem'} 1 minuto para retornar.</span>
+    <b role="timer"></b>
+    <small>Depois desse tempo a sala será encerrada e você volta ao menu inicial.</small>
+    <button type="button" class="btn btn-ghost">Sair agora</button></div>`;
+  const time = box.querySelector('b');
+  time.textContent = clock(until);
+  awayTimer = setInterval(() => { time.textContent = clock(until); }, 500);
+  box.querySelector('button').addEventListener('click', () => {
+    closeAwayNotice();
+    leaveRoom();
+  });
+  document.body.appendChild(box);
+});
+
+socket.on('host:back', () => {
+  closeAwayNotice();
+  showToast('De volta à sala!');
+});
+
+// A sala acabou: aviso na tela inteira por 3 segundos e volta ao menu inicial
+socket.on('room:closed', ({ code, playing, timeout }) => {
+  closeAwayNotice();
   if (rawSnapshot?.code !== code || document.querySelector('.closed-notice')) return;
   leftCode = code;
   saveSession(null);
@@ -879,7 +988,7 @@ socket.on('room:closed', ({ code, playing }) => {
   const box = document.createElement('div');
   box.className = 'closed-notice';
   box.setAttribute('role', 'alert');
-  box.innerHTML = `<div>${playing ? '<strong>Partida cancelada</strong>' : ''}<span>O Anfitrião deixou a sala</span><small>Voltando ao menu inicial...</small></div>`;
+  box.innerHTML = `<div>${playing ? '<strong>Partida cancelada</strong>' : ''}<span>${timeout ? 'O Anfitrião não voltou. A sala foi encerrada.' : 'O Anfitrião deixou a sala'}</span><small>Voltando ao menu inicial...</small></div>`;
   document.body.appendChild(box);
   setTimeout(() => {
     leaveRoom();
@@ -1242,9 +1351,10 @@ function renderGame(snap) {
     onCloseZoom: closeZoom,
     onZoomSpecialist: (specId) => showSpecialistZoomModal(getSpecById(specId)),
     onStartTune: (rackId, firstLetter) => {
+      const useValidador = uiState.validadorArmed && canUseSpecialist(me, 'validador');
       clearInteractiveModes();
       uiState.actionMode = 'sintonizar';
-      uiState.tuneState = { targetRackId: rackId, letter: firstLetter, positions: [], useValidador: false };
+      uiState.tuneState = { targetRackId: rackId, letter: firstLetter, positions: [], useValidador };
       uiState.zoomRackId = rackId;
       renderAll();
     },
@@ -1548,25 +1658,72 @@ function renderSpecialist(panel, held, pair, game, viewerId) {
     const rack = game.racks.find((r) => r.id === held.rackId);
     const color = meta.rackColors.find((c) => c.id === rack?.colorId);
     panel.style.setProperty('--player', color?.hex || 'transparent');
-    const state = held.used ? 'Usado' : { passive: 'Permanente', turn_varredura: 'Use na Varredura', turn_sintonizar: 'Use ao Sintonizar' }[spec.timing] || '';
+    const state = held.used ? 'Usado' : spec.permanent ? 'Permanente' : '';
     panel.insertAdjacentHTML('beforeend', `<div class="spec-info"><strong>${spec.name.split(' ')[0]}</strong><small>Palavra de ${rack?.length}L</small>${state ? `<em>${state}</em>` : ''}</div>`);
+    if (!state) renderActivateButton(panel.querySelector('.spec-info'), spec, game, viewerId);
+    return;
   }
 
   if (spec.timing === 'free' && !held.used && game.phase === 'playing' && !game.pendingAction) {
     const btn = document.createElement('button');
     btn.className = 'btn btn-amber btn-xs btn-block';
-    btn.textContent = pair ? 'Ativar' : `Ativar ${spec.name.split(' ')[0]}`;
+    btn.textContent = `Ativar ${spec.name.split(' ')[0]}`;
     if (spec.id === 'oficial' && game.signal >= game.signalCeiling) {
       btn.disabled = true;
       btn.title = 'Sinal já está no teto';
     }
-    btn.addEventListener('click', () => {
-      showSpecialistActivateModal(spec, game, viewerId, (payload) => {
-        emitAction('action:specialist', { ...payload, specialistId: spec.id });
-      });
-    });
-    (panel.querySelector('.spec-info') || panel).appendChild(btn);
+    btn.addEventListener('click', () => openSpecialist(spec, game, viewerId));
+    panel.appendChild(btn);
   }
+}
+
+function openSpecialist(spec, game, viewerId) {
+  showSpecialistActivateModal(spec, game, viewerId, (payload) => {
+    emitAction('action:specialist', { ...payload, specialistId: spec.id });
+  });
+}
+
+// 2 jogadores: todo especialista que se gasta tem o seu botão Ativar; apagado, diz por que ainda não dá
+function renderActivateButton(info, spec, game, viewerId) {
+  const me = game.players.find((p) => p.id === viewerId);
+  const myTurn = game.activePlayerId === viewerId;
+  const hasCubes = game.racks.some((r) => r.ownerId !== viewerId && !r.decoded && game.scanSlots.some((s) => s?.cubes?.[r.id] > 0));
+  const onTurn = spec.timing !== 'free';
+  let why = '';
+  if (game.phase === 'setup_reveal') why = 'Após a preparação';
+  else if (game.phase !== 'playing') return;
+  else if (onTurn && !myTurn) why = 'Só na sua vez';
+  else if (game.pendingAction) why = 'Aguarde a dica';
+  else if (spec.id === 'tecnico' && (me?.hand?.length || 0) < 2) why = 'Precisa de 2 cartas';
+  else if (spec.id === 'validador' && !hasCubes) why = 'Faltam cubos';
+  else if (spec.id === 'oficial' && game.signal >= game.signalCeiling) why = 'Sinal no teto';
+
+  const on = !why && ((spec.id === 'tecnico' && uiState.tecnicoMode)
+    || (spec.id === 'validador' && (uiState.validadorArmed || uiState.tuneState?.useValidador)));
+  const btn = document.createElement('button');
+  btn.className = `btn ${on ? 'btn-ghost' : 'btn-amber'} btn-xs btn-block`;
+  btn.textContent = on ? 'Cancelar' : 'Ativar';
+  btn.disabled = !!why;
+  btn.addEventListener('click', () => {
+    if (!onTurn) return openSpecialist(spec, game, viewerId);
+    playSfx('click');
+    if (on) {
+      clearInteractiveModes();
+      return renderAll();
+    }
+    if (spec.id === 'tecnico') {
+      startTecnico();
+      return focusArea('.hand-panel');
+    }
+    clearInteractiveModes();
+    uiState.actionMode = 'sintonizar';
+    uiState.validadorArmed = true;
+    renderAll();
+    showToast('Validador ativado: escolha a letra e depois 2 posições.');
+    focusArea('.board-wrapper');
+  });
+  info.appendChild(btn);
+  if (why) info.insertAdjacentHTML('beforeend', `<small>${why}</small>`);
 }
 
 function renderHand(me, game, isMyTurn) {
@@ -1575,7 +1732,7 @@ function renderHand(me, game, isMyTurn) {
   const hand = me?.hand || [];
 
   const canTecnico =
-    isMyTurn && canUseSpecialist(me, 'tecnico') && hand.length >= 2 && !uiState.tecnicoMode;
+    isMyTurn && me.specialists.length < 2 && canUseSpecialist(me, 'tecnico') && hand.length >= 2 && !uiState.tecnicoMode;
   $('btn-tecnico-mode').classList.toggle('hidden', !canTecnico);
   $('tecnico-bar').classList.toggle('hidden', !uiState.tecnicoMode);
   if (uiState.tecnicoMode) {

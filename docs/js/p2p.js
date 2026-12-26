@@ -3,6 +3,8 @@
 (function () {
   const PREFIX = 'intercepte-v2-';
   const SAVE_KEY = 'intercepte_host_room';
+  const LEFT_KEY = 'intercepte_host_left'; // quando a página do anfitrião fechou
+  const RETURN_MS = 60000; // tempo que os convidados esperam o anfitrião voltar
   const ME = 'me';
   const GUEST_EVENTS = /^(room:join|room:leave|lobby:|game:|action:|chat:)/;
 
@@ -20,6 +22,14 @@
     let hostCode = null;
     let leaving = false;
     let seq = 0;
+    let session = null; // convidado: dados para voltar à sala
+    let waitId = 0; // convidado: espera em andamento pelo anfitrião
+    window.addEventListener('pagehide', () => {
+      if (hostCode) localStorage.setItem(LEFT_KEY, Date.now());
+    });
+    window.addEventListener('pageshow', () => {
+      if (hostCode) localStorage.removeItem(LEFT_KEY);
+    });
 
     const { handle } = createHandlers(manager, (id, event, data) => {
       const text = JSON.stringify(data);
@@ -58,7 +68,8 @@
           setTimeout(() => openHost(code, tries - 1).then(resolve, reject), 2000);
         });
         candidate.on('disconnected', () => {
-          if (!candidate.destroyed) candidate.reconnect();
+          // ao fechar a sala, religar aqui prenderia o código dela
+          if (peer === candidate && !candidate.destroyed) candidate.reconnect();
         });
         candidate.on('connection', (conn) => {
           conn.on('open', () => conns.set(conn.peer, conn));
@@ -70,6 +81,7 @@
             persist();
           });
           conn.on('close', () => {
+            if (conns.get(conn.peer) !== conn) return; // conexão antiga de quem já voltou
             conns.delete(conn.peer);
             handle(conn.peer, 'disconnect');
             persist();
@@ -81,6 +93,7 @@
     // wait: tempo para a última mensagem (sala encerrada) chegar aos convidados
     function closeAll(wait = 0) {
       leaving = true;
+      waitId++;
       link = null;
       hostCode = null;
       conns.clear();
@@ -109,25 +122,96 @@
         const conn = mine.connect(PREFIX + code, { reliable: true });
         conn.on('open', () => {
           done = true;
-          link = conn;
-          send('room:join', { ...payload, code }, cb);
-        });
-        conn.on('data', (msg) => {
-          if (msg.event === 'room:closed') { // o anfitrião saiu: não há mais a quem se reconectar
-            leaving = true;
-            link = null;
-          }
-          if (msg.event) return fire(msg.event, JSON.parse(msg.data));
-          const waiting = pending.get(msg.ack);
-          pending.delete(msg.ack);
-          waiting?.(msg.res);
-        });
-        conn.on('close', () => {
-          if (leaving) return;
-          fire('disconnect');
-          setTimeout(() => location.reload(), 3000); // volta com a sessão salva
+          enter(conn, { ...payload, code }, cb);
         });
       });
+    }
+
+    // Conexão aberta com o anfitrião: entra (ou volta) na sala
+    function enter(conn, payload, cb) {
+      link = conn;
+      session = payload;
+      conn.on('data', (msg) => {
+        if (msg.event === 'room:away') return waitHost();
+        if (msg.event === 'room:closed') { // a sala acabou: não há mais a quem se reconectar
+          leaving = true;
+          link = null;
+        }
+        if (msg.event) return fire(msg.event, JSON.parse(msg.data));
+        const waiting = pending.get(msg.ack);
+        pending.delete(msg.ack);
+        waiting?.(msg.res);
+      });
+      conn.on('close', () => {
+        if (!leaving && link === conn) waitHost();
+      });
+      send('room:join', payload, (res) => {
+        if (res.ok) session = { ...payload, sessionToken: res.sessionToken };
+        cb?.(res);
+      });
+    }
+
+    // O anfitrião sumiu: tenta alcançá-lo de novo por 1 minuto; depois disso a sala acaba
+    function waitHost() {
+      if (!link) return;
+      link = null;
+      const { code } = session;
+      fire('host:away', { code, until: Date.now() + RETURN_MS, offline: !navigator.onLine });
+      reach(session, RETURN_MS, (res) => {
+        if (res.ok) return fire('host:back');
+        closeAll();
+        fire('room:closed', { code, timeout: true });
+      }, 2000); // antes disso a conexão antiga ainda pode atender
+    }
+
+    // Tenta entrar na sala várias vezes, até conseguir ou acabar o tempo
+    function reach(back, ms, done, delay = 0) {
+      pending.clear();
+      const id = ++waitId;
+      const until = Date.now() + ms;
+      // cada tentativa usa uma conexão nova: reaproveitar a antiga às vezes trava
+      const tick = () => {
+        if (id !== waitId) return;
+        if (Date.now() >= until) {
+          waitId++;
+          return done({ ok: false, error: 'Não foi possível voltar à sala.' });
+        }
+        peer?.destroy();
+        const mine = new Peer();
+        peer = mine;
+        let over = false;
+        const next = (ms) => {
+          if (over) return;
+          over = true;
+          setTimeout(tick, ms);
+        };
+        setTimeout(next, 5000, 0);
+        mine.on('error', () => next(1500));
+        mine.on('open', () => {
+          const conn = mine.connect(PREFIX + back.code, { reliable: true });
+          conn.on('open', () => {
+            if (over || id !== waitId) return conn.close();
+            over = true;
+            waitId++;
+            enter(conn, back, done);
+          });
+        });
+      };
+      setTimeout(tick, delay);
+    }
+
+    // O anfitrião saiu pelo botão com gente na sala: guarda tudo por 1 minuto, para ele poder voltar
+    function pauseRoom() {
+      const room = manager.getSocketContext(ME)?.room;
+      const over = ['won', 'lost'].includes(room?.game?.phase);
+      if (room?.mode !== 'online' || over || !room.lobbyPlayers.slice(1).some((p) => !p.bot && p.connected)) return false;
+      persist();
+      clearTimeout(room.botTimer);
+      manager.rooms.delete(room.code);
+      manager.socketToRoom.clear();
+      conns.forEach((conn) => conn.send({ event: 'room:away' }));
+      closeAll(1500);
+      return true;
     }
 
     function send(event, payload, cb) {
@@ -143,7 +227,11 @@
         if (link) {
           leaving = true;
           send(event, data);
-          setTimeout(closeAll, 300);
+          const mine = peer;
+          setTimeout(() => { if (peer === mine) closeAll(); }, 300);
+        } else if (pauseRoom()) {
+          cb?.({ ok: true, returnUntil: Date.now() + RETURN_MS });
+          return;
         } else {
           handle(ME, event, data);
           localStorage.removeItem(SAVE_KEY);
@@ -170,19 +258,39 @@
       if (event === 'room:join') {
         const code = String(data.code || '').trim().toUpperCase();
         const room = savedRoom(code, data.sessionToken);
+        if (!room && data.sessionToken) {
+          // página atualizada: volta para o lugar; se o anfitrião também caiu, espera por ele
+          closeAll();
+          leaving = false;
+          return reach({ ...data, code }, data.reloaded ? RETURN_MS : 15000, (res) => {
+            if (!res.ok) closeAll();
+            cb?.(res);
+          });
+        }
         if (!room) return join(code, data, cb);
+        const left = Number(localStorage.getItem(LEFT_KEY));
+        localStorage.removeItem(LEFT_KEY);
+        if (left && Date.now() - left > RETURN_MS && room.lobbyPlayers.slice(1).some((p) => !p.bot || p.standIn)) {
+          localStorage.removeItem(SAVE_KEY);
+          return cb?.({ ok: false, ended: true, error: 'A sala foi encerrada: você ficou mais de 1 minuto fora.' });
+        }
+        leaving = false;
         // o próprio anfitrião voltando
         // só as pessoas precisam se reconectar; os BOTs continuam na mesa
         room.lobbyPlayers.forEach((p) => {
           p.connected = !!p.bot && !p.standIn;
+          p.socketId = null;
           const seat = room.game?.players.find((g) => g.id === p.id);
           if (seat) seat.connected = p.connected;
         });
         delete room.botTimer;
         room.lobbyPlayers.slice(1).forEach((p) => manager.standIn(room, p, 15000));
         manager.rooms.set(code, room);
-        openHost(code, 6).then(
-          () => { handle(ME, event, data, cb); persist(); },
+        const id = waitId;
+        openHost(code, 25).then(
+          () => {
+            if (id !== waitId) return closeAll(); // desistiu enquanto a sala reabria
+            handle(ME, event, data, cb); persist(); },
           () => cb?.({ ok: false, error: 'Não foi possível reabrir a sala.' })
         );
         return;
