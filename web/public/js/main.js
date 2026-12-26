@@ -669,6 +669,7 @@ function setupHomeUI() {
       const tab = btn.getAttribute('data-tab');
       $('tab-online').classList.toggle('active', tab === 'online');
       $('tab-local').classList.toggle('active', tab === 'local');
+      $('tab-solo').classList.toggle('active', tab === 'solo');
     });
   });
 
@@ -677,6 +678,8 @@ function setupHomeUI() {
   // Restore last player name
   const lastName = localStorage.getItem('intercepte_player_name');
   if (lastName) $('online-name').value = lastName;
+  if (lastName) $('solo-name').value = lastName;
+  setupSoloUI();
 
   $('btn-create-online').addEventListener('click', () => {
     leftCode = null;
@@ -797,6 +800,40 @@ function setupHomeUI() {
   });
 
   $('btn-home-help').addEventListener('click', showHelpModal);
+}
+
+function setupSoloUI() {
+  const selects = [...document.querySelectorAll('[data-solo-spec]')];
+  for (const s of selects) {
+    s.insertAdjacentHTML('beforeend', meta.specialists.map((x) => `<option value="${x.id}">${x.name}</option>`).join(''));
+    // o mesmo especialista não pode estar nas duas caixas
+    s.addEventListener('change', () => selects.forEach((o) => { if (o !== s && o.value === s.value) o.value = ''; }));
+  }
+  $('btn-create-solo').addEventListener('click', () => {
+    leftCode = null;
+    const name = $('solo-name').value.trim() || 'Agente';
+    const [spec, spec2] = selects.map((s) => s.value);
+    localStorage.setItem('intercepte_player_name', name);
+    socket.emit(
+      'room:create_local',
+      {
+        solo: true,
+        playerNames: [name],
+        difficulty: $('solo-diff').value,
+        played: playedWords(),
+        specialistMode: spec || spec2 ? 'manual' : 'aleatorio',
+        specialistIds: [spec],
+        specialistIds2: [spec2],
+        colorIds: ['azul']
+      },
+      (res) => {
+        if (!res?.ok) return showToast(res?.error || 'Erro ao iniciar a partida.', 'error');
+        localViewerId = 'P1';
+        saveSession({ code: res.code, playerId: 'P1', sessionToken: res.sessionToken, mode: 'local' });
+        showToast('Missão solo iniciada! Abra 1 letra em cada transmissão.');
+      }
+    );
+  });
 }
 
 // Bolinhas de cor; as já ocupadas ficam apagadas e sem clique
@@ -1044,7 +1081,8 @@ function handleEventsAudio(events) {
   const fail = events.find((ev) => ev.type === 'action_failed');
   const discards = events.filter((ev) => ev.type === 'card_discarded');
   const nextLamps = getActiveSnapshot()?.game?.lampSpaces || [];
-  const reached = fail || events.some((ev) => ev.type === 'lamp_triggered') ? shownLamps.filter((s) => !nextLamps.includes(s)) : [];
+  const interference = events.some((ev) => ev.type === 'interference');
+  const reached = fail || interference || events.some((ev) => ev.type === 'lamp_triggered') ? shownLamps.filter((s) => !nextLamps.includes(s)) : [];
   const tune = events.find((ev) => ev.type === 'tune_success' || (ev.type === 'action_failed' && ev.action === 'sintonizar'));
   const emergency = events.some((ev) => ev.type === 'emergency_opened');
   const solved = events.find((ev) => ev.type === 'decode_success');
@@ -1075,6 +1113,12 @@ function handleEventsAudio(events) {
   if (hint && shownSignal != null) {
     if (litLamps.length || heldEmergency) heldHint = hint;
     else showHint(hint);
+  }
+
+  if (interference) showToast('⚡ Interferência! O sinal avançou 1 espaço.', 'warn', 4500);
+  if (getActiveSnapshot()?.game?.solo) {
+    const spy = events.find((ev) => ev.type === 'espia_revealed');
+    if (spy) showToast(`🕵 A palavra tem a letra ${spy.letter}.`, 'warn', 5000);
   }
 
   for (const ev of events) {
@@ -1197,7 +1241,10 @@ function renderGame(snap) {
   $('hud-room-code').textContent = isLocal ? `Local • ${snap.code}` : `Sala ${snap.code}`;
   $('hud-turn').textContent = game.phase === 'setup_reveal' ? 'Preparação' : `Turno ${game.turnNumber}`;
   const commEl = $('hud-comm');
-  if (game.emergencyChannelOpen) {
+  if (game.solo) {
+    commEl.textContent = game.interferenceIn === 1 ? '⚡ Interferência neste turno' : `⚡ Interferência em ${game.interferenceIn} turnos`;
+    commEl.classList.remove('open');
+  } else if (game.emergencyChannelOpen) {
     commEl.textContent = '📢 Canal de Emergência';
     commEl.classList.add('open');
   } else {
@@ -1219,12 +1266,12 @@ function renderGame(snap) {
   $('player-dock').style.setProperty('--turn', turnColor?.hex || 'transparent');
   if (game.phase === 'setup_reveal') {
     const remaining = game.racks.filter((r) => !r.initialRevealed).length;
-    statusBanner.textContent = `Aguardando revelação inicial (${remaining} suporte(s))`;
+    statusBanner.textContent = game.solo ? `Faltam ${remaining} letra(s) para abrir` : `Aguardando revelação inicial (${remaining} suporte(s))`;
   } else if (game.phase === 'playing') {
     const actor = game.players.find((p) => p.id === game.lastAction?.playerId);
     statusBanner.textContent = actor ? `${actor.name} ${game.lastAction.text}` : '';
   } else if (game.phase === 'won') {
-    statusBanner.textContent = '🏆 Vitória da Equipe!';
+    statusBanner.textContent = game.solo ? '🏆 Você venceu!' : '🏆 Vitória da Equipe!';
   } else {
     statusBanner.textContent = '📡 Sinal Perdido';
   }
@@ -1269,6 +1316,9 @@ function renderGame(snap) {
       clearInteractiveModes();
       renderAll();
     });
+  } else if (game.phase === 'setup_reveal' && game.solo) {
+    phaseBanner.classList.remove('hidden', 'danger');
+    phaseBanner.innerHTML = '<span>🎯 <strong>Preparação:</strong> Toque em 1 posição de cada transmissão para abrir a letra (a 1ª não vale).</span>';
   } else if (game.phase === 'setup_reveal') {
     const myPending = game.racks.filter((r) => r.ownerId === viewerId && !r.initialRevealed);
     phaseBanner.classList.remove('hidden', 'danger');
@@ -1322,6 +1372,9 @@ function renderGame(snap) {
 
   document.querySelector('.table-area').classList.toggle('two-players', game.players.length === 2);
   document.querySelector('.table-area').classList.toggle('is-setup', game.phase === 'setup_reveal');
+  document.querySelector('.table-area').classList.toggle('solo', !!game.solo);
+  document.body.classList.toggle('solo-game', !!game.solo);
+  $('opponents-title').textContent = game.solo ? 'Transmissões Interceptadas' : 'Terminais da Equipe';
 
   // Board metadata bar
   shownSignal = heldSignal ?? game.signal;
@@ -1368,10 +1421,11 @@ function renderGame(snap) {
   // Render Opponents
   $('opponents-hint').textContent = isMyTurn
     && (uiState.actionMode === 'sintonizar' || uiState.actionMode === 'decodificar')
-    ? 'Escolha o terminal de um colega'
+    ? (game.solo ? 'Escolha uma transmissão' : 'Escolha o terminal de um colega')
     : '';
   if (game.racks.some((r) => r.id === uiState.zoomRackId && r.decoded)) uiState.zoomRackId = null;
   const rackCallbacks = {
+    onRevealInitial: (rackId, pos) => emitAction('action:reveal_initial', { rackId, position: pos }),
     onZoom: (rackId) => {
       uiState.tuneState = null;
       uiState.zoomRackId = rackId;
@@ -1500,7 +1554,7 @@ function renderGame(snap) {
 
   if (game.pendingAction) {
     const p = game.pendingAction;
-    if (isLocal && p.type === 'choose_hint' && !uiState.pendingMinimized) {
+    if (isLocal && !game.solo && p.type === 'choose_hint' && !uiState.pendingMinimized) {
       const unrated = p.eligibleRackIds.filter((id) => !p.ratings[id]).map((id) => game.racks.find((r) => r.id === id)?.ownerId).filter((id) => !isBot(id));
       const next = unrated.includes(viewerId) ? viewerId : unrated[0] || (isBot(p.deciderId) ? viewerId : p.deciderId);
       if (next !== viewerId) {
@@ -1607,10 +1661,10 @@ function renderActionBar(game, me, viewerId, isMyTurn) {
   const actions = [
     { id: 'varredura', label: '📡 Varredura', enabled: (me?.hand?.length || 0) > 0, off: 'Sem cartas na mão', area: '.hand-panel',
       hint: 'Escolha uma carta da sua mão e depois um espaço no tabuleiro.' },
-    { id: 'sintonizar', label: '🎯 Sintonizar', enabled: canTune, off: 'Nenhum colega tem cubos na Varredura', area: '.board-wrapper',
-      hint: 'Toque numa letra do tabuleiro ou escolha direto um colega.' },
+    { id: 'sintonizar', label: '🎯 Sintonizar', enabled: canTune, off: game.solo ? 'Nenhuma transmissão tem cubos na Varredura' : 'Nenhum colega tem cubos na Varredura', area: '.board-wrapper',
+      hint: game.solo ? 'Toque numa letra do tabuleiro ou escolha direto uma transmissão.' : 'Toque numa letra do tabuleiro ou escolha direto um colega.' },
     { id: 'decodificar', label: '🔓 Decodificar', enabled: targets.length > 0, off: 'Não há palavra para decodificar', area: '.opponents-section',
-      hint: 'Escolha o colega e arrisque a palavra inteira.' }
+      hint: game.solo ? 'Escolha a transmissão e arrisque a palavra inteira.' : 'Escolha o colega e arrisque a palavra inteira.' }
   ];
 
   const title = document.createElement('span');
@@ -1688,7 +1742,7 @@ function renderSpecialist(panel, held, pair, game, viewerId) {
     const color = meta.rackColors.find((c) => c.id === rack?.colorId);
     panel.style.setProperty('--player', color?.hex || 'transparent');
     const state = held.used ? 'Usado' : spec.permanent ? 'Permanente' : '';
-    panel.insertAdjacentHTML('beforeend', `<div class="spec-info"><strong>${spec.name.split(' ')[0]}</strong><small>Palavra de ${rack?.length}L</small>${state ? `<em>${state}</em>` : ''}</div>`);
+    panel.insertAdjacentHTML('beforeend', `<div class="spec-info"><strong>${spec.name.split(' ')[0]}</strong>${rack ? `<small>Palavra de ${rack.length}L</small>` : ''}${state ? `<em>${state}</em>` : ''}</div>`);
     if (!state) renderActivateButton(panel.querySelector('.spec-info'), spec, game, viewerId);
     return;
   }
@@ -1957,7 +2011,7 @@ function renderTurnOrder(game, viewerId) {
 
   const bar = $('turn-order');
   const start = game.players.findIndex((p) => p.id === game.activePlayerId);
-  bar.classList.toggle('hidden', game.phase !== 'playing' || start < 0);
+  bar.classList.toggle('hidden', game.solo || game.phase !== 'playing' || start < 0); // sozinho não há fila
   if (game.phase !== 'playing' || start < 0) {
     lastOrderKey = null;
     return;
@@ -1990,8 +2044,8 @@ function announcePhase(snap, game) {
   if (key === lastPhaseKey) return;
   const fromSetup = lastPhaseKey === `${snap.code}:setup_reveal`;
   lastPhaseKey = key;
-  if (game.phase === 'setup_reveal') showSplash('Preparação', 'Cada jogador deve revelar uma letra da sua palavra', '#ffc25a', 3400);
-  else if (game.phase === 'playing' && fromSetup) showSplash('Início da Partida', 'Boa sorte, agentes!', '#cdf0cf', 2400);
+  if (game.phase === 'setup_reveal') showSplash('Preparação', game.solo ? 'Abra uma letra de cada transmissão' : 'Cada jogador deve revelar uma letra da sua palavra', '#ffc25a', 3400);
+  else if (game.phase === 'playing' && fromSetup) showSplash('Início da Partida', game.solo ? 'Boa sorte, agente!' : 'Boa sorte, agentes!', '#cdf0cf', 2400);
 }
 
 function showSplash(title, text, color, ms) {

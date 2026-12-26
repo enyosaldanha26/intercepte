@@ -129,7 +129,7 @@ export function renderZoom(root, game, viewerId, meta, uiState, callbacks) {
   const step = document.createElement('p');
   step.className = 'zoom-step';
   step.textContent = !tune
-    ? 'Letras da Varredura com cubos deste jogador:'
+    ? (game.solo ? 'Letras da Varredura com cubos nesta palavra:' : 'Letras da Varredura com cubos deste jogador:')
     : !tune.letter ? '1. Escolha a letra' : tune.positions.length ? '3. Confirme' : '2. Toque na posição da letra no suporte';
 
   const cardsRow = document.createElement('div');
@@ -142,7 +142,7 @@ export function renderZoom(root, game, viewerId, meta, uiState, callbacks) {
     if (tune) el.addEventListener('click', () => callbacks.onSelectTuneLetter(item.letter));
     cardsRow.appendChild(el);
   }
-  if (!letters.length) cardsRow.innerHTML = '<span class="muted">Nenhuma carta na Varredura tem cubos deste jogador.</span>';
+  if (!letters.length) cardsRow.innerHTML = `<span class="muted">Nenhuma carta na Varredura tem cubos ${game.solo ? 'nesta palavra' : 'deste jogador'}.</span>`;
 
   const free = [];
   if (tune?.letter) {
@@ -263,13 +263,18 @@ export function renderOpponents(container, game, viewerId, meta, uiState, callba
     }
     card.appendChild(badges);
 
-    card.appendChild(renderRackSlots(rack, {}));
+    // no solo é você quem abre a letra inicial de cada transmissão
+    const opening = game.solo && game.phase === 'setup_reveal' && !rack.initialRevealed;
+    card.appendChild(renderRackSlots(rack, opening ? {
+      clickablePositions: Array.from({ length: rack.length - 1 }, (_, i) => i + 1),
+      onSlotClick: (pos) => callbacks.onRevealInitial(rack.id, pos)
+    } : {}));
 
     const actions = document.createElement('div');
     actions.className = 'rack-actions';
     const tuning = isMyTurn && !rack.decoded && uiState.actionMode === 'sintonizar';
     const decoding = isMyTurn && !rack.decoded && uiState.actionMode === 'decodificar';
-    if (!tuning && !decoding && !rack.decoded) actions.appendChild(button('btn btn-ghost btn-xs zoom-open', '🔍 Ampliar', () => callbacks.onZoom(rack.id)));
+    if (!tuning && !decoding && !rack.decoded && !(game.solo && game.phase === 'setup_reveal')) actions.appendChild(button('btn btn-ghost btn-xs zoom-open', '🔍 Ampliar', () => callbacks.onZoom(rack.id)));
     const picked = uiState.actionMode === 'sintonizar' && isMyTurn ? uiState.tuneLetter : null;
     const letters = lettersWithCubes(game, rack.id);
     const chosen = letters.some((l) => l.letter === picked) ? picked : letters.length === 1 ? letters[0].letter : null;

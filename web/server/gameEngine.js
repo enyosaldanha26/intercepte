@@ -11,6 +11,7 @@ const {
   COLOR_BANDS,
   DIFFICULTIES,
   SPECIALISTS,
+  SOLO,
   getInitialHandLimit,
   getLampPositions,
   getActiveSlotsCount
@@ -141,9 +142,10 @@ function createGameState({
   difficulty = 'medio',
   specialistMode = 'aleatorio',
   histories = [],
+  solo = false,
   rng = Math.random
 }) {
-  if (!Array.isArray(players) || players.length < 2 || players.length > 6) {
+  if (!Array.isArray(players) || players.length < (solo ? 1 : 2) || players.length > (solo ? 1 : 6)) {
     throw new Error('O jogo requer de 2 a 6 jogadores.');
   }
   const diff = DIFFICULTIES[difficulty] || DIFFICULTIES.medio;
@@ -155,7 +157,7 @@ function createGameState({
   // Assign specialists
   const shuffledSpecIds = shuffle(SPECIALISTS.map((s) => s.id), rng);
   const usedSpecIds = new Set();
-  const specsPerPlayer = playerCount === 2 ? 2 : 1;
+  const specsPerPlayer = playerCount <= 2 ? 2 : 1;
   // primeiro as escolhas de cada um; depois o sorteio preenche o resto, sem repetir
   const specsOf = players.map((p) => [p.specialistId, p.specialistId2].slice(0, specsPerPlayer).map((id) => {
     if (specialistMode !== 'manual' || !getSpecialistById(id) || usedSpecIds.has(id)) return null;
@@ -203,16 +205,18 @@ function createGameState({
 
   // Deal secret word cards
   // (em 2 jogadores, cada um tem dois suportes: 5+8 e 6+7)
-  const seats = playerCount === 2
+  const seats = solo
+    ? SOLO.lengths.map((length, i) => [null, length, PLAYER_COLORS.filter((c) => c.id !== colorOf[0])[i].id])
+    : playerCount === 2
     ? [[0, 5, firstColor[0]], [0, 8, secondColor[0]], [1, 6, firstColor[1]], [1, 7, secondColor[1]]]
     : shuffle(WORD_LENGTHS[playerCount], rng).map((length, idx) => [idx, length, colorOf[idx]]);
   const picks = pickWords(seats.map((s) => s[1]), histories, rng);
   const racks = seats.map(([idx, length, colorId], i) =>
     createRackFromCard(picks[i], {
       rackId: `R${i + 1}`,
-      ownerId: gamePlayers[idx].id,
+      ownerId: solo ? SOLO.ownerId : gamePlayers[idx].id,
       colorId,
-      label: playerCount === 2 ? `${gamePlayers[idx].name} (${length}L)` : gamePlayers[idx].name
+      label: solo ? `Transmissão ${i + 1}` : playerCount === 2 ? `${gamePlayers[idx].name} (${length}L)` : gamePlayers[idx].name
     })
   );
   for (const p of gamePlayers) {
@@ -223,13 +227,14 @@ function createGameState({
   const deck = buildLetterDeck(rng);
   const state = {
     phase: 'setup_reveal', // 'setup_reveal' | 'playing' | 'won' | 'lost'
+    solo,
     playerCount,
     difficulty: diff.id,
     colorBand: band,
     signal: diff.start,
     signalCeiling: diff.start,
     lampSpaces, // remaining lamp markers on board
-    emergencyChannelOpen: diff.start <= 2,
+    emergencyChannelOpen: solo || diff.start <= 2, // sozinho não há o que bloquear
     activeSlotsCount,
     scanSlots: Array.from({ length: activeSlotsCount }, () => null),
     activatedWildVowels: [], // vowels activated via ?VOGAL during the match
@@ -259,7 +264,7 @@ function createGameState({
   addLog(
     state,
     'system',
-    `Missão iniciada (${diff.name} • Faixa ${COLOR_BANDS[band].name}). Cada agente deve revelar 1 letra inicial em seu(s) suporte(s).`
+    `Missão iniciada (${diff.name} • Faixa ${COLOR_BANDS[band].name}). ${solo ? 'Abra 1 letra em cada transmissão.' : 'Cada agente deve revelar 1 letra inicial em seu(s) suporte(s).'}`
   );
 
   return state;
@@ -332,8 +337,9 @@ function openNextPendingHint(state, events) {
       // quem já avaliou a própria dica não é perguntado de novo na mesma partida
       ratings: Object.fromEntries(eligibleIds.filter((id) => getRack(state, id).hintRating).map((id) => [id, getRack(state, id).hintRating]))
     };
-    const msg =
-      next.source === 'linguista'
+    const msg = state.solo
+      ? 'Escolha de qual transmissão revelar a dica.'
+      : next.source === 'linguista'
         ? `Linguista ativado! Os agentes podem avaliar suas dicas e ${getPlayer(state, next.deciderId)?.name || 'o agente'} escolhe qual dica revelar.`
         : `Lâmpada do espaço ${next.signalSpace} disparada! Avaliem suas dicas e ${getPlayer(state, next.deciderId)?.name || 'o agente ativo'} decide qual dica revelar.`;
     addLog(state, 'hint', msg, { signalSpace: next.signalSpace || null, source: next.source });
@@ -380,7 +386,7 @@ function advanceSignal(state, steps, deciderId, events) {
           r.slots[pos] = { type: 'letter', letter: r.secretWord[pos] };
         }
       }
-      addLog(state, 'defeat', 'SINAL PERDIDO! A transmissão colapsou e a equipe perdeu a missão.');
+      addLog(state, 'defeat', `SINAL PERDIDO! A transmissão colapsou e ${state.solo ? 'você' : 'a equipe'} perdeu a missão.`);
       events.push({ type: 'defeat' });
       return;
     }
@@ -425,6 +431,12 @@ function discardSpentCards(state, events) {
 function finishActionFlow(state, events) {
   if (state.phase !== 'playing') return;
   discardSpentCards(state, events);
+  if (state.solo && state.turnNumber % SOLO.interference === 0) {
+    addLog(state, 'warning', 'INTERFERÊNCIA! O Sinal avança 1 espaço.');
+    events.push({ type: 'interference' });
+    advanceSignal(state, 1, getActivePlayer(state).id, events);
+    if (state.phase !== 'playing') return;
+  }
   openNextPendingHint(state, events);
   if (state.pendingAction) {
     state.endTurnAfterPending = true;
@@ -439,7 +451,7 @@ function revealInitialLetter(state, playerId, rackId, position) {
   }
   const rack = getRack(state, rackId);
   if (!rack) return { ok: false, error: 'Suporte não encontrado.' };
-  if (rack.ownerId !== playerId) return { ok: false, error: 'Você só pode revelar a letra inicial do seu próprio suporte.' };
+  if (rack.ownerId !== playerId && !state.solo) return { ok: false, error: 'Você só pode revelar a letra inicial do seu próprio suporte.' };
   if (rack.initialRevealed) return { ok: false, error: 'Este suporte já teve sua letra inicial revelada.' };
   if (!Number.isInteger(position) || position < 0 || position >= rack.length) {
     return { ok: false, error: 'Posição inválida.' };
@@ -453,7 +465,7 @@ function revealInitialLetter(state, playerId, rackId, position) {
   rack.initialRevealed = true;
 
   const events = [{ type: 'initial_revealed', rackId: rack.id, position, letter }];
-  addLog(state, 'setup', `${rack.label} revelou a letra inicial "${letter}" na posição ${position + 1}.`);
+  addLog(state, 'setup', `${rack.label} ${state.solo ? 'abriu' : 'revelou'} a letra inicial "${letter}" na posição ${position + 1}.`);
 
   if (state.racks.every((r) => r.initialRevealed)) {
     state.phase = 'playing';
@@ -962,6 +974,10 @@ function activateFreeSpecialist(state, playerId, payload = {}) {
         validPositions
       };
       state.endTurnAfterPending = false;
+      if (state.solo) { // a Central responde na hora, sorteando a casa
+        const position = validPositions[Math.floor(Math.random() * validPositions.length)];
+        events.push(...resolvePendingAction(state, SOLO.ownerId, { position }).events);
+      }
     } else {
       addLog(state, 'info', `Todas as vogais de ${targetRack.label} já estão reveladas ou marcadas.`);
     }
@@ -999,6 +1015,10 @@ function activateFreeSpecialist(state, playerId, payload = {}) {
       triggeredBy: playerId,
       options: hiddenLetters
     };
+    if (state.solo) {
+      const letter = hiddenLetters[Math.floor(Math.random() * hiddenLetters.length)];
+      events.push(...resolvePendingAction(state, SOLO.ownerId, { letter }).events);
+    }
     state.endTurnAfterPending = false;
     return { ok: true, events };
   }
@@ -1132,6 +1152,8 @@ function getClientState(state, viewerId) {
     phase: state.phase,
     lastAction: state.lastAction || null,
     playerCount: state.playerCount,
+    solo: !!state.solo,
+    interferenceIn: state.solo ? SOLO.interference - ((state.turnNumber - 1) % SOLO.interference) : null,
     difficulty: state.difficulty,
     colorBand: state.colorBand,
     signal: state.signal,

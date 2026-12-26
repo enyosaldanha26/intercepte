@@ -321,7 +321,9 @@ export function showSpecialistActivateModal(spec, game, viewerId, onActivate) {
 
   if (spec.id === 'detectora' || spec.id === 'espia') {
     const targets = game.racks.filter((r) => r.ownerId !== viewerId && !r.decoded);
-    const label = spec.id === 'detectora'
+    const label = game.solo
+      ? (spec.id === 'detectora' ? 'Mostra quantas vogais há na palavra e marca uma posição de vogal.' : 'Revela uma letra da palavra que ainda não apareceu.')
+      : spec.id === 'detectora'
       ? 'Descobre quantas vogais há na palavra e o dono marca uma posição vazia de vogal.'
       : 'O dono escolhe e revela uma letra ainda não revelada da própria palavra.';
     const btns = targets
@@ -359,7 +361,7 @@ export function showSpecialistActivateModal(spec, game, viewerId, onActivate) {
         <button class="icon-btn" data-close>✕</button>
       </div>
       <div class="modal-body">
-        <p style="margin:0;">Os agentes poderão avaliar subjetivamente suas dicas e você baterá o martelo sobre qual dica revelar.</p>
+        <p style="margin:0;">${game.solo ? 'Você escolhe de qual transmissão quer ver a dica.' : 'Os agentes poderão avaliar subjetivamente suas dicas e você baterá o martelo sobre qual dica revelar.'}</p>
       </div>
       <div class="modal-footer">
         <button class="btn btn-ghost" data-close>Cancelar</button>
@@ -380,6 +382,18 @@ export function showPendingActionModal(game, viewerId, { onRateHint, onChooseHin
 
   const playerById = Object.fromEntries(game.players.map((p) => [p.id, p]));
   const rackById = Object.fromEntries(game.racks.map((r) => [r.id, r]));
+
+  if (pending.type === 'choose_hint' && game.solo) {
+    const box = openModal(`
+      <div class="modal-header"><h3>${pending.source === 'linguista' ? '📚 Linguista — Dicas' : `💡 Lâmpada Disparada (Espaço ${pending.signalSpace})`}</h3></div>
+      <div class="modal-body">
+        <p class="muted" style="margin:0;">De qual transmissão você quer ver a dica?</p>
+        ${pending.eligibleRackIds.map((id) => `<button class="btn btn-primary btn-block" data-choose="${id}">${rackById[id].label} (${rackById[id].length} letras)</button>`).join('')}
+      </div>
+    `, { dismissible: false });
+    box.querySelectorAll('[data-choose]').forEach((btn) => btn.addEventListener('click', () => onChooseHint(btn.getAttribute('data-choose'))));
+    return;
+  }
 
   if (pending.type === 'choose_hint') {
     const isDecider = viewerId === pending.deciderId;
@@ -498,6 +512,9 @@ export function showPendingActionModal(game, viewerId, { onRateHint, onChooseHin
   }
 }
 
+// Nota do modo solo pelo Sinal que sobrou
+const soloStars = (game) => (game.signal >= 4 ? 3 : game.signal >= 2 ? 2 : 1);
+
 export function showEndgameModal(game, { isHost, isLocal, onRestart, onReturnLobby, onHome, onReady }) {
   const won = game.phase === 'won';
   const wordsHtml = game.racks
@@ -516,7 +533,8 @@ export function showEndgameModal(game, { isHost, isLocal, onRestart, onReturnLob
       <div class="brand-badge" style="color:${won ? 'var(--green)' : 'var(--red)'}; border-color:${won ? 'var(--green)' : 'var(--red)'};">
         ${won ? 'TRANSMISSÃO INTERCEPTADA' : 'SINAL PERDIDO'}
       </div>
-      <h2 style="color:${won ? 'var(--green)' : 'var(--red)'};">${won ? '🏆 Vitória da Equipe!' : '📡 Missão Falhou'}</h2>
+      <h2 style="color:${won ? 'var(--green)' : 'var(--red)'};">${won ? (game.solo ? '🏆 Você venceu!' : '🏆 Vitória da Equipe!') : '📡 Missão Falhou'}</h2>
+      ${game.solo && won ? `<div class="solo-stars" role="img" aria-label="${soloStars(game)} de 3 estrelas">${'★'.repeat(soloStars(game))}<i>${'★'.repeat(3 - soloStars(game))}</i></div>` : ''}
       <p class="muted" style="margin:0 0 12px;">
         ${won ? `Todas as palavras foram decifradas em ${game.turnNumber} turnos (Sinal restante: ${game.signal}/${game.signalCeiling}).` : `O sinal colapsou no turno ${game.turnNumber}. Veja as palavras secretas da missão:`}
       </p>

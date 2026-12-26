@@ -107,7 +107,11 @@ const SPECIALISTS = [
   }
 ];
 
+// Modo solo (só digital): 3 palavras da "Central" e, a cada 3 turnos, o sinal avança sozinho
+const SOLO = { lengths: [5, 7, 9], handLimit: 4, interference: 3, ownerId: 'CENTRAL' };
+
 function getInitialHandLimit(playerCount) {
+  if (playerCount === 1) return SOLO.handLimit;
   if (playerCount === 2) return 4;
   if (playerCount <= 4) return 3;
   return 2;
@@ -140,6 +144,7 @@ module.exports = {
   COLOR_BANDS,
   DIFFICULTIES,
   SPECIALISTS,
+  SOLO,
   getInitialHandLimit,
   getLampPositions,
   getActiveSlotsCount

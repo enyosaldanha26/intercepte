@@ -41,6 +41,9 @@
             <button class="tab-btn" data-tab="local" role="tab" aria-selected="false">
               🤖 Jogar com Bot (Offline)
             </button>
+            <button class="tab-btn" data-tab="solo" role="tab" aria-selected="false">
+              🎯 Solo
+            </button>
           </div>
 
           <!-- ONLINE TAB -->
@@ -144,13 +147,45 @@
               Iniciar Partida
             </button>
           </div>
+
+          <!-- SOLO TAB -->
+          <div id="tab-solo" class="tab-panel">
+            <p class="local-hint">
+              Só você contra a Central: decifre 3 palavras (5, 7 e 9 letras). A cada 3 turnos, o sinal avança 1 espaço.
+            </p>
+            <div class="form-group">
+              <label for="solo-name">Codinome do Agente</label>
+              <input id="solo-name" type="text" maxlength="20" placeholder="Ex.: Ana, Agente Falcão..." autocomplete="off" />
+            </div>
+            <div class="form-group">
+              <label for="solo-diff">Dificuldade</label>
+              <select id="solo-diff">
+                <option value="facil">Fácil (Sinal 8)</option>
+                <option value="medio" selected>Médio (Sinal 6)</option>
+                <option value="dificil">Difícil (Sinal 4)</option>
+              </select>
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label for="solo-spec1">1º Especialista</label>
+                <select id="solo-spec1" data-solo-spec><option value="">Sortear</option></select>
+              </div>
+              <div class="form-group">
+                <label for="solo-spec2">2º Especialista</label>
+                <select id="solo-spec2" data-solo-spec><option value="">Sortear</option></select>
+              </div>
+            </div>
+            <button id="btn-create-solo" class="btn btn-primary btn-block btn-lg">
+              Iniciar Missão Solo
+            </button>
+          </div>
         </div>
 
         </div>
 
         <footer class="home-footer">
           <button id="btn-home-help" class="btn btn-ghost btn-sm">📖 Ver Regras &amp; Carta de Ajuda</button>
-          <span class="footer-credit">2 a 6 agentes · Um jogo de Ênyo Saldanha · v2.0</span>
+          <span class="footer-credit">1 a 6 agentes · Um jogo de Ênyo Saldanha · v2.0</span>
         </footer>
       </div>
     </section>
@@ -313,7 +348,7 @@
           <!-- Other Players' Racks -->
           <section class="opponents-section">
             <div class="section-heading">
-              <h2>Terminais da Equipe</h2>
+              <h2 id="opponents-title">Terminais da Equipe</h2>
               <span id="opponents-hint" class="muted"></span>
             </div>
             <div id="opponents-grid" class="opponents-grid"></div>

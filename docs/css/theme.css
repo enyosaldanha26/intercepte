@@ -204,6 +204,9 @@ input::placeholder { color: #8b8678; }
 .scan-slot.selectable.replace { border-color: var(--ambar-luz); background: rgba(255, 194, 90, 0.3); }
 .scan-slot.locked { color: #efebe1; background: rgba(20, 22, 18, 0.8); backdrop-filter: none; }
 
+.solo-stars { font-size: 2rem; letter-spacing: 6px; color: var(--ambar); margin-bottom: 8px; }
+.solo-game .decode-public { display: none; } /* sozinho não há quem assista */
+.solo-stars i { font-style: normal; opacity: 0.25; }
 .section-heading h2 { font: 600 0.78rem var(--font-mono); text-transform: uppercase; color: var(--creme); }
 .player-dock, .rack-card { border-radius: 10px; box-shadow: inset 0 1px 0 #fff, 0 8px 18px rgba(0, 0, 0, 0.38); }
 .player-dock { border: 2px solid #0f0f0d; }

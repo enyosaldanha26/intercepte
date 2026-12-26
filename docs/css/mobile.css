@@ -177,6 +177,9 @@
   .found-open .secret-word-box .decoded { display: none; } /* a faixa já avisa */
   /* na Preparação o que importa é a própria palavra: a caixa sobe para o topo, com casas grandes */
   .table-area.is-setup .player-dock { order: 0; }
+  /* solo: na Preparação as letras se abrem nas transmissões, então elas vêm primeiro */
+  .table-area.is-setup.solo .opponents-section { order: 0; }
+  .table-area.is-setup.solo .player-dock { order: 3; }
   .table-area.is-setup #my-racks-container .rack-holder { --tile: 58px; }
   .table-area.is-setup #my-racks-container .rack-slot-tile { aspect-ratio: 402 / 638; }
 

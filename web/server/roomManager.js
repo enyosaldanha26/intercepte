@@ -99,11 +99,11 @@ class RoomManager {
     return { ok: true, room, playerId, sessionToken };
   }
 
-  createLocalRoom(socketId, { playerNames, difficulty = 'medio', specialistMode = 'aleatorio', played = '', specialistIds = [], specialistIds2 = [], colorIds = [], bots = [], botLevel = 'normal' }) {
+  createLocalRoom(socketId, { playerNames, difficulty = 'medio', specialistMode = 'aleatorio', played = '', specialistIds = [], specialistIds2 = [], colorIds = [], bots = [], botLevel = 'normal', solo = false }) {
     this.cleanupStaleRooms();
     this.leaveRoom(socketId); // começar outra partida encerra a anterior
     const names = Array.isArray(playerNames) ? playerNames : [];
-    const count = Math.min(6, Math.max(2, names.length || 3));
+    const count = solo ? 1 : Math.min(6, Math.max(2, names.length || 3));
     const code = this.generateCode();
     const sessionToken = this.generateToken();
 
@@ -132,7 +132,8 @@ class RoomManager {
       settings: {
         difficulty: DIFFICULTIES[difficulty] ? difficulty : 'medio',
         specialistMode: specialistMode === 'manual' ? 'manual' : 'aleatorio',
-        botLevel: LEVELS[botLevel] ? botLevel : 'normal'
+        botLevel: LEVELS[botLevel] ? botLevel : 'normal',
+        solo: !!solo
       },
       lobbyPlayers,
       game: null,
@@ -484,6 +485,7 @@ class RoomManager {
       })),
       difficulty: room.settings.difficulty,
       specialistMode: room.settings.specialistMode,
+      solo: !!room.settings.solo,
       histories: people.map((id) => played[id])
     });
     const dealt = room.game.racks.map((r) => r.wordIndex);
