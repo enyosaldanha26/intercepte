@@ -69,7 +69,7 @@ Para cumprir a missão, o grupo precisará gerar pistas refinadas sobre as letra
 11. **Primeiro Jogador:** Escolham aleatoriamente quem iniciará (ou quem enviou uma mensagem de texto mais recentemente).
 
 > **Setup Especial para 2 Jogadores (Modo 4 Palavras):**
-> Cada jogador recebe **2 Suportes Numerados**, **2 cores distintas de 10 cubos** (uma cor para cada palavra), **1 Carta de Especialista** e **5 cartas na mão**.
+> Cada jogador recebe **2 Suportes Numerados**, **2 cores distintas de 10 cubos** (uma cor para cada palavra), **2 Cartas de Especialista** (uma para cada palavra) e **5 cartas na mão**.
 > - **Jogador 1:** recebe 1 carta de **5 letras** e 1 carta de **8 letras** (13 letras no total).
 > - **Jogador 2:** recebe 1 carta de **6 letras** e 1 carta de **7 letras** (13 letras no total).
 > Cada jogador encaixa o delimitador preto e revela 1 letra inicial (nunca a da 1ª posição) em **cada um** dos seus 2 suportes. A mesa utiliza **5 slots de Varredura** e as lâmpadas dos espaços `6`, `4` e `2`.
@@ -92,7 +92,7 @@ Escolha e jogue **1 carta da sua mão** em um espaço livre da área de Varredur
 - **Carta Coringa de Vogal (`? VOGAL`):** Esta carta especial só pode ser jogada na ação de Varredura.
   1. Ao baixá-la, avance imediatamente **1 espaço** na Trilha de Sinal *(custo fixo da carta)*.
   2. Escolha qualquer vogal (`A, E, I, O, U`) que ainda **não esteja** na área de Varredura e posicione a mini carta dessa vogal em cima do Coringa. Ela passa a funcionar exatamente como aquela vogal.
-  3. Todos marcam seus cubos normalmente (apenas letras não reveladas). Se nenhum cubo for colocado, a Varredura também falha, avançando **mais 1 espaço** na Trilha de Sinal *(totalizando 2 espaços perdidos no turno)*.
+  3. Todos marcam seus cubos normalmente (apenas letras não reveladas). Se nenhum cubo for colocado, a Varredura também falha, avançando **mais 1 espaço** na Trilha de Sinal *(totalizando 2 espaços avançados no turno)*.
   4. **Regra Anti-Carta-Morta:** Se um jogador tiver na mão (ou comprar posteriormente) a carta original de uma vogal que já foi ativada por um Coringa, pode revelá-la, descartá-la e comprar uma nova carta na sua vez, **sem gastar sua ação**.
 
 ### Ação 2: Sintonizar (Localizar Posição)
@@ -134,12 +134,12 @@ A atmosfera de sigilo de **Intercepte** evolui ao longo da partida em 3 regras s
 
 | Situação | Efeito na Trilha de Sinal |
 | :--- | :---: |
-| **Varredura** falhada *(0 cubos colocados)* | **perde 1 espaço** *(avança rumo ao colapso)* |
-| **Sintonizar** falhado *(posição incorreta)* | **perde 1 espaço** |
-| **Decodificar** falhado *(palavra incorreta)* | **perde 2 espaços** |
-| **Coringa de Vogal (`? VOGAL`)** baixado | **perde 1 espaço** *(custo fixo; perde mais 1 se falhar)* |
-| **Decodificar** com sucesso | **recupera 1 espaço** *(volta em direção ao 8)* |
-| **Oficial de Segurança** (Especialista) | **recupera 1 espaço** *(volta em direção ao 8)* |
+| **Varredura** falhada *(0 cubos colocados)* | **avança 1 espaço** *(rumo ao colapso)* |
+| **Sintonizar** falhado *(posição incorreta)* | **avança 1 espaço** |
+| **Decodificar** falhado *(palavra incorreta)* | **avança 2 espaços** |
+| **Coringa de Vogal (`? VOGAL`)** baixado | **avança 1 espaço** *(custo fixo; avança mais 1 se falhar)* |
+| **Decodificar** com sucesso | **recua 1 espaço** *(em direção ao 8)* |
+| **Oficial de Segurança** (Especialista) | **recua 1 espaço** *(em direção ao 8)* |
 
 - **Teto da Trilha de Sinal:** Ao recuar o Marcador de Sinal (por *Decodificar* ou *Oficial de Segurança*), ele **nunca pode ultrapassar a posição inicial da dificuldade escolhida** (8 no Fácil, 6 no Médio, 4 no Difícil).
 
@@ -147,7 +147,7 @@ A atmosfera de sigilo de **Intercepte** evolui ao longo da partida em 3 regras s
 Sempre que o Marcador de Sinal **parar ou ultrapassar** um espaço que contenha um Marcador de Dica (Lâmpada), **remova esse marcador do tabuleiro** imediatamente e revele o **tema** da carta de Palavra Secreta de 1 jogador com palavra ativa à escolha do grupo *(seguindo a exceção de avaliação subjetiva da Seção 5)*. Como o marcador é removido ao disparar, ele **não é reativado** caso o sinal recue e volte a passar por aquele espaço.
 
 ### Especialistas (Ação Livre)
-Cada jogador possui 1 Carta de Especialista:
+Cada jogador possui 1 Carta de Especialista. Em **2 jogadores**, cada um possui 2, **uma para cada palavra**: cada carta é usada em separado, e o poder pode ser aplicado a qualquer palavra do outro jogador.
 - **Uso Único (Ação Livre):** Pode ser acionada em qualquer momento da rodada (ou junto da ação principal indicada na carta), sem consumir sua ação do turno. Após usar, **vire a carta para baixo**.
 - **Imune a falhas:** se uma ação feita com o poder do Especialista falhar, o Marcador de Sinal **não avança**. *(O custo fixo do Coringa de Vogal continua valendo.)*
 - **Permanente:** Cartas com o selo **"Permanente"** (como o *Estrategista*) permanecem ativas e viradas para cima durante toda a partida.
@@ -184,7 +184,7 @@ Carla tenta encerrar a palavra de Ana e arrisca: *"Ana, sua palavra secreta é *
 - Por falhar um *Decodificar*, o Marcador de Sinal avança **2 espaços** (do **6** para o **4**).
 - Ao parar no **4**, o **Marcador de Dica** ali é **removido do tabuleiro**! Como permite a regra de Dicas, os jogadores avaliam subjetivamente seus temas: Ana diz *"minha dica é muito boa"*, Bruno diz *"a minha é mais ou menos"* e Carla diz *"a minha ajuda pouco"*. A equipe concorda em revelar a dica de Ana — e Carla (que falhou a ação) bate o martelo. Ana lê seu tema: **"PRAIA"**.
 
-**Turno 4 — Bruno executa DECODIFICAR (Sucesso + Recuperação)**
+**Turno 4 — Bruno executa DECODIFICAR (Sucesso + Recuo)**
 Com o tema **"PRAIA"**, a base `A R _ _ _ ■` e **1 cubo azul restante** na carta **`A`**, Bruno declara: *"Ana, sua palavra secreta é **AREIA**!"*.
 - Ana confirma, revela a carta, completa o suporte (**`A R E I A ■`**) e **remove o último cubo azul** da área de Varredura.
 - O Marcador de Sinal **recua 1 espaço** (do **4** para o **5**). Ana segue participando da equipe para decifrar as palavras de Bruno e Carla!
