@@ -31,6 +31,7 @@ export function showHelpModal() {
       <div style="font-size:0.86rem; line-height:1.5;">
         <p><strong>Objetivo:</strong> Decifrar todas as palavras secretas antes que o Marcador de Sinal alcance <em>Sinal Perdido</em> (espaço 0).</p>
         <p><strong>Preparação:</strong> cada palavra secreta tem um tamanho diferente. Cada agente revela 1 letra da própria palavra, nunca a da 1ª posição.</p>
+        <p><strong>2 jogadores:</strong> cada agente tem 2 palavras e 2 especialistas, 1 para cada palavra.</p>
         <p><strong>3 Ações do Turno</strong> (só passe a vez se não houver nenhuma jogada possível):</p>
         <ul style="margin:4px 0 8px 18px; padding:0;">
           <li><strong>Varredura:</strong> Jogue 1 carta da mão em um slot livre (ou substitua uma se todos estiverem cheios). 0 cubos = <strong>avança 1 espaço</strong>. <em>Coringa ?VOGAL</em>: custo fixo, <strong>avança 1 espaço</strong> (avança mais 1 se falhar).</li>

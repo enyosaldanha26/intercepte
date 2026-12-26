@@ -206,19 +206,20 @@ function playTurn(state, player, level, rng) {
   const table = analyse(view, player.id, seed, level);
 
   // Especialistas de ação livre
-  if (!me.specialistUsed) {
+  const has = (id) => me.specialists.some((s) => s.id === id && !s.used);
+  for (const { id: specialistId } of me.specialists.filter((s) => !s.used)) {
     const hardest = table.slice().sort((a, b) => b.words.length - a.words.length)[0];
     let payload = null;
-    if (me.specialistId === 'oficial' && view.signal <= 2) payload = {};
-    else if (me.specialistId === 'linguista' && view.signal < view.signalCeiling) payload = {};
-    else if ((me.specialistId === 'detectora' || me.specialistId === 'espia') && view.turnNumber > 2 && hardest) payload = { targetRackId: hardest.rack.id };
-    else if (me.specialistId === 'decifradora' && view.turnNumber > 2) {
+    if (specialistId === 'oficial' && view.signal <= 2) payload = {};
+    else if (specialistId === 'linguista' && view.signal < view.signalCeiling) payload = {};
+    else if ((specialistId === 'detectora' || specialistId === 'espia') && view.turnNumber > 2 && hardest) payload = { targetRackId: hardest.rack.id };
+    else if (specialistId === 'decifradora' && view.turnNumber > 2) {
       const useful = Array.from({ length: 10 }, (_, pos) => ({ pos, n: table.filter((t) => pos < t.rack.length && t.rack.slots[pos].type === 'empty').length }))
         .sort((a, b) => b.n - a.n)[0];
       if (useful.n > 0) payload = { position: useful.pos };
     }
     if (payload) {
-      const res = engine.activateFreeSpecialist(state, player.id, payload);
+      const res = engine.activateFreeSpecialist(state, player.id, { ...payload, specialistId });
       if (res.ok) return { result: res };
     }
   }
@@ -237,7 +238,7 @@ function playTurn(state, player, level, rng) {
     const res = engine.actionSintonizar(state, player.id, { targetRackId: best.rackId, letter: best.letter, positions: [best.pos] });
     if (res.ok) return { result: res };
   }
-  if (best && me.specialistId === 'validador' && !me.specialistUsed) {
+  if (best && has('validador')) {
     const second = safe.find((t) => t.rackId === best.rackId && t.letter === best.letter && t.pos !== best.pos);
     if (second && best.p + second.p >= level.tuneAt) {
       const res = engine.actionSintonizar(state, player.id, { targetRackId: best.rackId, letter: best.letter, positions: [best.pos, second.pos], useValidador: true });
@@ -251,7 +252,7 @@ function playTurn(state, player, level, rng) {
   // com letra ruim na mão, um Sintonizar razoável vale mais
   if (chosen && !(chosen.score < 0 && safe[0] && safe[0].p >= 0.34)) {
     const play = { cardId: chosen.cardId, slotIndex: chosen.slotIndex, chosenVowel: chosen.chosenVowel };
-    if (me.specialistId === 'tecnico' && !me.specialistUsed && chosen.risk > 0.15) {
+    if (has('tecnico') && chosen.risk > 0.15) {
       const second = plays.find((p) => p.cardId !== chosen.cardId && !p.chosenVowel);
       const free = view.scanSlots.map((s, i) => (s ? -1 : i)).filter((i) => i >= 0);
       if (second && free.length >= 2) {

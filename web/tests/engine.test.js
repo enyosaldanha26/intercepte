@@ -339,7 +339,7 @@ test('Técnico plays 2 cards and only fails if neither gets a cube', () => {
     ]
   });
   assert.strictEqual(res.ok, true, res.error);
-  assert.strictEqual(state.players[0].specialistUsed, true);
+  assert.strictEqual(state.players[0].specialists[0].used, true);
   assert.strictEqual(state.signal, 8); // no penalty because R had 1 cube!
 });
 
@@ -682,7 +682,7 @@ test('Detectora, Decifradora de Padrões, Espiã, Linguista work properly', () =
   // a resposta vale até o final: na próxima escolha de dica ela já vem marcada
   resolvePendingAction(state, 'P2', { subAction: 'rate_hint', rackId: 'R2', rating: 'ajuda_pouco' });
   state.racks[0].hintRevealed = false;
-  state.players[3].specialistUsed = false;
+  state.players[3].specialists[0].used = false;
   state.racks[1].hintRating = 'ajuda_pouco';
   assert.strictEqual(activateFreeSpecialist(state, 'P4').ok, true);
   assert.strictEqual(state.pendingAction.ratings.R1, 'muito_boa');
@@ -781,6 +781,82 @@ test('Word stats for the end-of-game rating are recorded and hidden until the en
 
   state.phase = 'lost';
   assert.strictEqual(getClientState(state, 'P3').racks[1].stats.wrongGuesses, 1);
+});
+
+test('2 jogadores: 2 especialistas para cada um, 1 por palavra, sem repetir; de 3 a 6 continua 1', () => {
+  for (let n = 2; n <= 6; n++) {
+    for (let seed = 1; seed <= 40; seed++) {
+      const state = createGameState({ players: Array.from({ length: n }, (_, i) => ({ id: `P${i + 1}`, name: `J${i + 1}` })), rng: makeDeterministicRng(seed) });
+      const all = state.players.flatMap((p) => p.specialists);
+      assert.strictEqual(all.length, n === 2 ? 4 : n);
+      assert.strictEqual(new Set(all.map((s) => s.id)).size, all.length, 'especialista repetido');
+      assert.deepStrictEqual(all.map((s) => s.rackId), state.racks.map((r) => r.id), 'cada palavra com o seu');
+      for (const p of state.players) {
+        assert.strictEqual(p.handLimit, getInitialHandLimit(n) + (p.specialists.some((s) => s.id === 'estrategista') ? 1 : 0));
+      }
+    }
+  }
+});
+
+test('2 jogadores: escolhas respeitadas e cada especialista gasto em separado', () => {
+  for (let seed = 1; seed <= 40; seed++) {
+    const state = createGameState({
+      players: [{ id: 'P1', name: 'A', specialistId2: 'oficial' }, { id: 'P2', name: 'B', specialistId: 'linguista', specialistId2: 'oficial' }],
+      specialistMode: 'manual',
+      rng: makeDeterministicRng(seed)
+    });
+    assert.strictEqual(state.players[0].specialists[1].id, 'oficial', 'o sorteio não toma uma escolha');
+    assert.strictEqual(state.players[1].specialists[0].id, 'linguista');
+    assert.strictEqual(new Set(state.players.flatMap((p) => p.specialists.map((s) => s.id))).size, 4);
+  }
+  const state = createGameState({
+    players: [{ id: 'P1', name: 'A', specialistId: 'oficial', specialistId2: 'decifradora' }, { id: 'P2', name: 'B', specialistId: 'tecnico', specialistId2: 'validador' }],
+    specialistMode: 'manual',
+    rng: makeDeterministicRng(3)
+  });
+  finishSetup(state);
+  state.signal = 3;
+  assert.strictEqual(activateFreeSpecialist(state, 'P1', { specialistId: 'tecnico' }).ok, false, 'não é dele');
+  assert.strictEqual(activateFreeSpecialist(state, 'P1', { specialistId: 'decifradora', position: 1 }).ok, true);
+  assert.strictEqual(state.lastAction.text, 'usou o Especialista Decifradora de Padrões');
+  assert.strictEqual(activateFreeSpecialist(state, 'P1', { specialistId: 'decifradora', position: 2 }).ok, false);
+  assert.strictEqual(activateFreeSpecialist(state, 'P1', { specialistId: 'oficial' }).ok, true, 'o outro continua disponível');
+  assert.deepStrictEqual(getClientState(state, 'P2').players[0].specialists.map((s) => s.used), [true, true]);
+});
+
+test('Partida salva antes dos 2 especialistas continua funcionando', () => {
+  const state = createGameState({ players: [{ id: 'P1', name: 'A' }, { id: 'P2', name: 'B' }], rng: makeDeterministicRng(3) });
+  finishSetup(state);
+  for (const p of state.players) { delete p.specialists; p.specialistId = 'oficial'; p.specialistUsed = false; }
+  state.signal = 3;
+  assert.strictEqual(getClientState(state, 'P1').players[0].specialists.length, 1);
+  assert.strictEqual(activateFreeSpecialist(state, 'P1').ok, true);
+  assert.strictEqual(activateFreeSpecialist(state, 'P1').ok, false);
+});
+
+test('Sala com 2 agentes: escolhe um especialista por palavra, sem repetir', () => {
+  const m = new RoomManager();
+  const { room } = m.createOnlineRoom('s1', { playerName: 'Ana', specialistMode: 'manual' });
+  m.joinOnlineRoom('s2', { code: room.code, playerName: 'Bruno' });
+  assert.strictEqual(m.selectLobbySpecialist('s1', 'espia').ok, true);
+  assert.strictEqual(m.selectLobbySpecialist('s1', 'espia', true).ok, false);
+  assert.strictEqual(m.selectLobbySpecialist('s1', 'oficial', true).ok, true);
+  assert.strictEqual(m.selectLobbySpecialist('s2', 'oficial').ok, false);
+  m.startGame('s1');
+  assert.deepStrictEqual(room.game.players[0].specialists.map((s) => s.id), ['espia', 'oficial']);
+});
+
+test('BOTs em 2 jogadores usam os dois especialistas e terminam a partida', () => {
+  const { botStep } = require('../server/bot');
+  let both = 0;
+  for (let seed = 1; seed <= 25; seed++) {
+    const rng = makeDeterministicRng(seed);
+    const state = createGameState({ players: [{ id: 'P1', name: 'A' }, { id: 'P2', name: 'B' }], rng });
+    for (let k = 0; k < 1500 && state.phase !== 'won' && state.phase !== 'lost'; k++) assert.ok(botStep(state, ['P1', 'P2'], 'normal', rng), 'BOT travou na semente ' + seed);
+    assert.ok(state.phase === 'won' || state.phase === 'lost');
+    if (state.players.some((p) => p.specialists.every((s) => s.used))) both++;
+  }
+  assert.ok(both > 0, 'nenhum BOT usou os dois');
 });
 
 console.log(`\nSummary: ${passed} test(s) passed.`);

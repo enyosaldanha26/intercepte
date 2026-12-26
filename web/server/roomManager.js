@@ -97,7 +97,7 @@ class RoomManager {
     return { ok: true, room, playerId, sessionToken };
   }
 
-  createLocalRoom(socketId, { playerNames, difficulty = 'medio', specialistMode = 'aleatorio', played = '', specialistIds = [], colorIds = [], bots = [], botLevel = 'normal' }) {
+  createLocalRoom(socketId, { playerNames, difficulty = 'medio', specialistMode = 'aleatorio', played = '', specialistIds = [], specialistIds2 = [], colorIds = [], bots = [], botLevel = 'normal' }) {
     this.cleanupStaleRooms();
     this.leaveRoom(socketId); // começar outra partida encerra a anterior
     const names = Array.isArray(playerNames) ? playerNames : [];
@@ -106,6 +106,7 @@ class RoomManager {
     const sessionToken = this.generateToken();
 
     const lobbyPlayers = [];
+    const validSpec = (id) => (SPECIALISTS.some((s) => s.id === id) ? id : null);
     for (let i = 0; i < count; i++) {
       const bot = i > 0 && !!bots[i]; // o 1º lugar é sempre de uma pessoa
       lobbyPlayers.push({
@@ -116,7 +117,8 @@ class RoomManager {
         socketId,
         connected: true,
         colorId: colorIds[i],
-        specialistId: specialistIds[i] && SPECIALISTS.some((s) => s.id === specialistIds[i]) ? specialistIds[i] : null
+        specialistId: validSpec(specialistIds[i]),
+        specialistId2: validSpec(specialistIds2[i]) // só vale em 2 jogadores: um especialista por palavra
       });
     }
 
@@ -393,25 +395,31 @@ class RoomManager {
     return { ok: true, room };
   }
 
-  selectLobbySpecialist(socketId, specialistId) {
+  // second: o especialista da segunda palavra, que só existe em 2 jogadores
+  selectLobbySpecialist(socketId, specialistId, second = false) {
     const ctx = this.getSocketContext(socketId);
     if (!ctx) return { ok: false, error: 'Você não está em uma sala.' };
     const { room, playerId } = ctx;
     if (room.game) return { ok: false, error: 'A partida já começou.' };
     const me = room.lobbyPlayers.find((p) => p.id === playerId);
     if (!me) return { ok: false, error: 'Jogador não encontrado.' };
+    const key = second ? 'specialistId2' : 'specialistId';
+    const pair = room.lobbyPlayers.length === 2;
 
     if (specialistId === null || specialistId === '') {
-      me.specialistId = null;
+      me[key] = null;
       return { ok: true, room };
     }
     if (!SPECIALISTS.some((s) => s.id === specialistId)) {
       return { ok: false, error: 'Especialista inválido.' };
     }
-    if (room.lobbyPlayers.some((p) => p.id !== playerId && p.specialistId === specialistId)) {
+    if (pair && me[second ? 'specialistId' : 'specialistId2'] === specialistId) {
+      return { ok: false, error: 'Você já escolheu este especialista para a outra palavra.' };
+    }
+    if (room.lobbyPlayers.some((p) => p.id !== playerId && (p.specialistId === specialistId || (pair && p.specialistId2 === specialistId)))) {
       return { ok: false, error: 'Outro agente já escolheu este especialista.' };
     }
-    me.specialistId = specialistId;
+    me[key] = specialistId;
     room.lastActivity = Date.now();
     return { ok: true, room };
   }
@@ -426,6 +434,7 @@ class RoomManager {
         name: p.name,
         colorId: p.colorId,
         specialistId: p.specialistId,
+        specialistId2: p.specialistId2,
         connected: p.connected
       })),
       difficulty: room.settings.difficulty,
@@ -597,7 +606,8 @@ class RoomManager {
         connected: p.connected,
         bot: !!p.bot,
         colorId: p.colorId,
-        specialistId: p.specialistId
+        specialistId: p.specialistId,
+        specialistId2: p.specialistId2 || null
       })),
       game: room.game ? getClientState(room.game, playerId) : null,
       chat: room.chat.slice(-60)

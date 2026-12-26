@@ -1,4 +1,4 @@
-import { cardImage } from './board.js?v=65f6ed80';
+import { cardImage } from './board.js?v=b58e8035';
 
 function getMiniImageSrc(slot) {
   if (slot.type === 'letter') return `assets/mini/${slot.letter}.webp`;
@@ -72,6 +72,9 @@ export function renderRackSlots(rack, { showGhostWord = false, clickablePosition
 
   return holder;
 }
+
+// O jogador ainda pode usar este especialista?
+export const canUseSpecialist = (player, id) => !!player?.specialists.some((s) => s.id === id && !s.used);
 
 function button(className, text, onClick) {
   const b = document.createElement('button');
@@ -155,7 +158,7 @@ export function renderZoom(root, game, viewerId, meta, uiState, callbacks) {
   const actions = document.createElement('div');
   actions.className = 'zoom-actions';
   if (tune) {
-    if (me?.specialistId === 'validador' && !me.specialistUsed) {
+    if (canUseSpecialist(me, 'validador')) {
       actions.appendChild(button(tune.useValidador ? 'btn btn-amber' : 'btn btn-ghost',
         tune.useValidador ? '✔ Validador ligado (2 posições)' : 'Ligar Validador (2 posições)', () => callbacks.onToggleValidador()));
     }
@@ -200,7 +203,9 @@ export function renderOpponents(container, game, viewerId, meta, uiState, callba
   for (const rack of otherRacks) {
     const owner = playerById[rack.ownerId];
     const color = colorById[rack.colorId] || meta.playerColors[0];
-    const spec = owner ? specById[owner.specialistId] : null;
+    // em 2 jogadores, cada palavra tem o seu especialista
+    const held = owner?.specialists.find((s) => !s.rackId || s.rackId === rack.id);
+    const spec = held ? specById[held.id] : null;
 
     const card = document.createElement('div');
     card.className = 'rack-card';
@@ -227,7 +232,7 @@ export function renderOpponents(container, game, viewerId, meta, uiState, callba
 
     if (spec) {
       const chip = document.createElement('button');
-      chip.className = 'rack-spec-chip' + (owner.specialistUsed ? ' used' : '');
+      chip.className = 'rack-spec-chip' + (held.used ? ' used' : '');
       chip.type = 'button'; chip.title = 'Clique para ver a carta do especialista';
       chip.textContent = `🃏 ${spec.name}`;
       chip.addEventListener('click', (e) => { e.stopPropagation(); callbacks.onZoomSpecialist(spec.id); });

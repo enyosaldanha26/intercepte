@@ -112,7 +112,7 @@ function createHandlers(roomManager, send) {
     'lobby:color': (id, p) => roomManager.selectLobbyColor(id, p.colorId),
     'lobby:add_bot': (id) => roomManager.addBot(id),
     'lobby:remove_bot': (id, p) => roomManager.removeBot(id, p.playerId),
-    'lobby:specialist': (id, p) => roomManager.selectLobbySpecialist(id, p.specialistId ?? null),
+    'lobby:specialist': (id, p) => roomManager.selectLobbySpecialist(id, p.specialistId ?? null, !!p.second),
     'game:start': (id) => roomManager.startGame(id),
     'game:restart': (id, p) => roomManager.restartGame(id, p),
     'game:return_lobby': (id) => roomManager.returnToLobby(id),

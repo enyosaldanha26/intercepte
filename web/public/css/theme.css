@@ -475,3 +475,15 @@ select[id$='-band']:disabled { cursor: not-allowed; opacity: 0.75; }
   .action-bar-hint { flex: 0 1 auto; min-width: 0; font-size: 1.06rem; line-height: 1.15; text-align: left; text-wrap: balance; }
   .board-wrapper, .opponents-section, .hand-panel { scroll-margin-top: 104px; }
 }#opponents-grid .tune-this.choosing { border-color: #ffc83d; box-shadow: 0 0 0 2px var(--tinta), 0 0 0 4px #ffc83d, 0 6px 12px rgba(0, 0, 0, 0.3); transform: translateY(-2px); }
+
+/* ---------- 2 jogadores: um especialista para cada palavra, lado a lado embaixo da mão ---------- */
+.dock-side-panels:has(> .specialist-panel.pair) { grid-template-columns: minmax(0, 1fr); }
+.dock-side-panels:has(> .specialist-panel.pair) .hand-panel { grid-column: 1; grid-row: 1; }
+.specialist-panel.pair { display: grid; grid-column: 1; grid-row: 2; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; align-items: stretch; }
+.spec-slot { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 5px 6px; border-radius: 7px; border-left: 5px solid var(--player); background: rgba(0, 0, 0, 0.07); }
+.spec-slot .spec-card-thumb { width: 50px; flex-shrink: 0; border-radius: 4px; }
+.spec-info { display: flex; flex: 1; flex-direction: column; min-width: 0; gap: 2px; color: var(--tinta); line-height: 1.15; }
+.spec-info strong { font-size: 0.92rem; }
+.spec-info small { font-size: 0.76rem; }
+.spec-info em { font-size: 0.76rem; font-style: normal; font-weight: 700; }
+.spec-info .btn { min-height: 34px; margin-top: 2px; padding: 3px 6px; font-size: 0.86rem; }

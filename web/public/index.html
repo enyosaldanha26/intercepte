@@ -182,7 +182,7 @@
                   <option value="experiente">Experiente</option>
                 </select>
               </div>
-              <p class="lobby-tip">Mínimo 2 agentes (em 2 jogadores, ativa-se o Modo 4 Palavras).</p>
+              <p class="lobby-tip">Mínimo 2 agentes (em 2 jogadores, cada um tem 2 palavras e 2 especialistas).</p>
             </div>
 
             <div class="lobby-section">
@@ -218,8 +218,12 @@
               </div>
 
               <div id="lobby-spec-picker" class="form-group hidden">
-                <label for="lobby-my-spec">Seu Especialista</label>
+                <label id="lobby-spec-label" for="lobby-my-spec">Seu Especialista</label>
                 <select id="lobby-my-spec"></select>
+              </div>
+              <div id="lobby-spec-picker-2" class="form-group hidden">
+                <label for="lobby-my-spec-2">Especialista da palavra maior</label>
+                <select id="lobby-my-spec-2"></select>
               </div>
             </div>
           </div>

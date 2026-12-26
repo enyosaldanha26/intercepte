@@ -1,6 +1,6 @@
 // Animações que todos os jogadores veem
-import { playSfx as sound } from './sound.js?v=65f6ed80';
-import { cardImage } from './board.js?v=65f6ed80';
+import { playSfx as sound } from './sound.js?v=b58e8035';
+import { cardImage } from './board.js?v=b58e8035';
 
 let timers = [];
 let nodes = [];

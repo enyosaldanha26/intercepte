@@ -84,8 +84,8 @@ swap(
   ['peerjs.min', 'engine', 'p2p'].map((n) => `<script src="js/${n}.js"></script>`).join('\n  ')
 );
 swap(
-  'Mínimo 2 agentes (em 2 jogadores, ativa-se o Modo 4 Palavras).',
-  'Mínimo 2 agentes (em 2 jogadores, ativa-se o Modo 4 Palavras). Quem criou a sala precisa manter esta página aberta.'
+  'Mínimo 2 agentes (em 2 jogadores, cada um tem 2 palavras e 2 especialistas).',
+  'Mínimo 2 agentes (em 2 jogadores, cada um tem 2 palavras e 2 especialistas). Quem criou a sala precisa manter esta página aberta.'
 );
 // O visual vai dentro da própria página: num celular com internet ruim (ou com um arquivo antigo
 // guardado) nunca mais falta um pedaço dele.

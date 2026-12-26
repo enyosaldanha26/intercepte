@@ -41,6 +41,14 @@ function getSpecialistById(id) {
   return SPECIALISTS.find((s) => s.id === id) || null;
 }
 
+// Os especialistas do jogador: 1, ou 2 na partida de 2 jogadores (um para cada palavra dele)
+function specialistsOf(player) {
+  if (!player.specialists) player.specialists = [{ id: player.specialistId, used: !!player.specialistUsed }]; // partida salva antes desta regra
+  return player.specialists;
+}
+
+const findSpecialist = (player, id) => specialistsOf(player).find((s) => s.id === id) || null;
+
 function getColorById(id) {
   return PLAYER_COLORS.find((c) => c.id === id) || PLAYER_COLORS[0];
 }
@@ -120,7 +128,7 @@ function createRackFromCard({ card, band, index }, { rackId, ownerId, colorId, l
 /**
  * Creates a fresh game state following Intercepte v2.0 rules.
  * @param {Object} options
- * @param {Array<{id: string, name: string, specialistId?: string}>} options.players
+ * @param {Array<{id: string, name: string, specialistId?: string, specialistId2?: string}>} options.players (specialistId2: só em 2 jogadores)
  * @param {'facil'|'medio'|'dificil'} options.difficulty
  * @param {'aleatorio'|'manual'} options.specialistMode
  * @param {string[]} [options.histories] Palavras que cada pessoa da mesa já jogou (ver wordDeck.js)
@@ -145,6 +153,20 @@ function createGameState({
   // Assign specialists
   const shuffledSpecIds = shuffle(SPECIALISTS.map((s) => s.id), rng);
   const usedSpecIds = new Set();
+  const specsPerPlayer = playerCount === 2 ? 2 : 1;
+  // primeiro as escolhas de cada um; depois o sorteio preenche o resto, sem repetir
+  const specsOf = players.map((p) => [p.specialistId, p.specialistId2].slice(0, specsPerPlayer).map((id) => {
+    if (specialistMode !== 'manual' || !getSpecialistById(id) || usedSpecIds.has(id)) return null;
+    usedSpecIds.add(id);
+    return id;
+  }));
+  for (const list of specsOf) {
+    for (let i = 0; i < specsPerPlayer; i++) {
+      if (list[i]) continue;
+      list[i] = shuffledSpecIds.find((id) => !usedSpecIds.has(id));
+      usedSpecIds.add(list[i]);
+    }
+  }
   // cor escolhida por cada um; quem não escolheu (ou repetiu) fica com a primeira livre
   const takenColors = new Set();
   const colorOf = players.map((p) => {
@@ -164,21 +186,12 @@ function createGameState({
   const secondColor = players.length === 2 ? [freeColor(), freeColor()] : [];
 
   const gamePlayers = players.map((p, idx) => {
-    let specId = p.specialistId;
-    if (specialistMode === 'manual' && specId && getSpecialistById(specId) && !usedSpecIds.has(specId)) {
-      usedSpecIds.add(specId);
-    } else {
-      specId = shuffledSpecIds.find((id) => !usedSpecIds.has(id)) || shuffledSpecIds[idx % shuffledSpecIds.length];
-      usedSpecIds.add(specId);
-    }
-    const spec = getSpecialistById(specId);
-    const handLimit = spec && spec.id === 'estrategista' ? baseHandLimit + 1 : baseHandLimit;
+    const handLimit = specsOf[idx].includes('estrategista') ? baseHandLimit + 1 : baseHandLimit;
     return {
       id: p.id,
       name: p.name,
       colorId: colorOf[idx],
-      specialistId: specId,
-      specialistUsed: false,
+      specialists: specsOf[idx].map((id) => ({ id, used: false })),
       hand: [],
       handLimit,
       connected: p.connected !== false
@@ -199,6 +212,9 @@ function createGameState({
       label: playerCount === 2 ? `${gamePlayers[idx].name} (${length}L)` : gamePlayers[idx].name
     })
   );
+  for (const p of gamePlayers) {
+    racks.filter((r) => r.ownerId === p.id).forEach((r, i) => { p.specialists[i].rackId = r.id; });
+  }
   // a faixa da partida é a mais adiantada que saiu (na virada, um suporte pode já estar na próxima cor)
   const band = BANDS[Math.max(...picks.map((p) => BANDS.indexOf(p.band)))];
   const deck = buildLetterDeck(rng);
@@ -505,11 +521,12 @@ function actionVarredura(state, playerId, { plays, useTecnico = false }) {
     return { ok: false, error: 'Selecione ao menos 1 carta para Varredura.' };
   }
 
+  const tecnico = findSpecialist(active, 'tecnico');
   if (useTecnico) {
-    if (active.specialistId !== 'tecnico') {
+    if (!tecnico) {
       return { ok: false, error: 'Você não possui o Especialista Técnico.' };
     }
-    if (active.specialistUsed) {
+    if (tecnico.used) {
       return { ok: false, error: 'O Especialista Técnico já foi utilizado.' };
     }
     if (plays.length !== 2) {
@@ -569,7 +586,7 @@ function actionVarredura(state, playerId, { plays, useTecnico = false }) {
   // All valid! Execute transaction
   const events = [];
   if (useTecnico) {
-    active.specialistUsed = true;
+    tecnico.used = true;
     addLog(state, 'specialist', `${active.name} ativou o Especialista TÉCNICO para jogar 2 cartas na Varredura!`);
     events.push({ type: 'specialist_used', playerId, specialistId: 'tecnico' });
   }
@@ -671,11 +688,12 @@ function actionSintonizar(state, playerId, { targetRackId, letter, positions, us
 
   if (!Array.isArray(positions)) return { ok: false, error: 'Informe as posições para Sintonizar.' };
   const uniquePositions = Array.from(new Set(positions));
+  const validador = findSpecialist(active, 'validador');
   if (useValidador) {
-    if (active.specialistId !== 'validador') {
+    if (!validador) {
       return { ok: false, error: 'Você não possui o Especialista Validador.' };
     }
-    if (active.specialistUsed) {
+    if (validador.used) {
       return { ok: false, error: 'O Especialista Validador já foi utilizado.' };
     }
     if (uniquePositions.length !== 2) {
@@ -696,7 +714,7 @@ function actionSintonizar(state, playerId, { targetRackId, letter, positions, us
 
   const events = [];
   if (useValidador) {
-    active.specialistUsed = true;
+    validador.used = true;
     addLog(state, 'specialist', `${active.name} ativou o Especialista VALIDADOR!`);
     events.push({ type: 'specialist_used', playerId, specialistId: 'validador' });
   }
@@ -854,12 +872,16 @@ function activateFreeSpecialist(state, playerId, payload = {}) {
 
   const player = getPlayer(state, playerId);
   if (!player) return { ok: false, error: 'Jogador não encontrado.' };
-  const spec = getSpecialistById(player.specialistId);
+  // sem dizer qual, vale o primeiro que seja ação livre
+  const mine = payload.specialistId
+    ? findSpecialist(player, payload.specialistId)
+    : specialistsOf(player).find((s) => getSpecialistById(s.id)?.timing === 'free') || specialistsOf(player)[0];
+  const spec = mine && getSpecialistById(mine.id);
   if (!spec) return { ok: false, error: 'Especialista não encontrado.' };
   if (spec.timing !== 'free') {
     return { ok: false, error: `${spec.name} não é uma ação livre separada.` };
   }
-  if (player.specialistUsed) {
+  if (mine.used) {
     return { ok: false, error: `${spec.name} já foi utilizado.` };
   }
 
@@ -869,7 +891,7 @@ function activateFreeSpecialist(state, playerId, payload = {}) {
     if (state.signal >= state.signalCeiling) {
       return { ok: false, error: `O Sinal já está no teto da dificuldade (${state.signalCeiling}).` };
     }
-    player.specialistUsed = true;
+    mine.used = true;
     state.signal = Math.min(state.signalCeiling, state.signal + 1);
     addLog(state, 'specialist', `${player.name} ativou OFICIAL DE SEGURANÇA! O Sinal recuou para ${state.signal}.`);
     events.push({ type: 'specialist_used', playerId, specialistId: 'oficial', signal: state.signal });
@@ -887,7 +909,7 @@ function activateFreeSpecialist(state, playerId, payload = {}) {
     if (eligibleRacks.length === 0) {
       return { ok: false, error: `Nenhum outro suporte possui a posição ${position + 1} vazia.` };
     }
-    player.specialistUsed = true;
+    mine.used = true;
     const summary = [];
     for (const r of eligibleRacks) {
       const marker = isVowel(r.secretWord[position]) ? 'VOGAL' : 'CONSOANTE';
@@ -909,7 +931,7 @@ function activateFreeSpecialist(state, playerId, payload = {}) {
     if (targetRack.ownerId === playerId) return { ok: false, error: 'Escolha o suporte de outro jogador.' };
     if (targetRack.decoded) return { ok: false, error: 'Esta palavra já foi decifrada.' };
 
-    player.specialistUsed = true;
+    mine.used = true;
     const vowelCount = targetRack.secretWord.split('').filter((c) => isVowel(c)).length;
     targetRack.vowelCountRevealed = vowelCount;
 
@@ -959,7 +981,7 @@ function activateFreeSpecialist(state, playerId, payload = {}) {
       return { ok: false, error: 'Não há letras ocultas elegíveis neste suporte.' };
     }
 
-    player.specialistUsed = true;
+    mine.used = true;
     addLog(
       state,
       'specialist',
@@ -982,7 +1004,7 @@ function activateFreeSpecialist(state, playerId, payload = {}) {
     if (eligibleIds.length === 0) {
       return { ok: false, error: 'Todos os outros suportes já tiveram sua dica revelada ou decifrada.' };
     }
-    player.specialistUsed = true;
+    mine.used = true;
     events.push({ type: 'specialist_used', playerId, specialistId: 'linguista' });
     state.pendingHintQueue.push({
       source: 'linguista',
@@ -1145,8 +1167,7 @@ function getClientState(state, viewerId) {
         id: p.id,
         name: p.name,
         colorId: p.colorId,
-        specialistId: p.specialistId,
-        specialistUsed: p.specialistUsed,
+        specialists: specialistsOf(p).map((s) => ({ ...s })),
         handLimit: p.handLimit,
         handCount: p.hand.length,
         hand: isMe ? p.hand.map((c) => ({ ...c })) : null,
@@ -1187,7 +1208,7 @@ function declared(fn, label) {
   return (state, playerId, ...args) => {
     const res = fn(state, playerId, ...args);
     if (res.ok) {
-      const text = typeof label === 'function' ? label(getPlayer(state, playerId)) : label;
+      const text = typeof label === 'function' ? label(res) : label;
       state.lastAction = { playerId, text };
     }
     return res;
@@ -1204,7 +1225,7 @@ module.exports = {
   actionDecodificar: declared(actionDecodificar, 'escolheu a ação de Decodificar'),
   setDecodePreview,
   actionPassar: declared(actionPassar, 'passou a vez'),
-  activateFreeSpecialist: declared(activateFreeSpecialist, (p) => `usou o Especialista ${getSpecialistById(p.specialistId).name}`),
+  activateFreeSpecialist: declared(activateFreeSpecialist, (res) => `usou o Especialista ${getSpecialistById(res.events.find((e) => e.type === 'specialist_used').specialistId).name}`),
   resolvePendingAction,
   getClientState,
   normalizeWord,

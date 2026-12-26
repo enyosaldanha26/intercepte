@@ -1,5 +1,5 @@
 import { renderBoard } from './board.js';
-import { renderOpponents, renderMyRacks, renderZoom, renderRackSlots } from './racks.js';
+import { renderOpponents, renderMyRacks, renderZoom, renderRackSlots, canUseSpecialist } from './racks.js';
 import {
   closeModal,
   showHelpModal,
@@ -600,7 +600,8 @@ function setupHomeUI() {
   function rebuildLocalInputs() {
     const list = $('local-players-list');
     const oldName = list.querySelector('[data-local-name]')?.value ?? localStorage.getItem('intercepte_player_name') ?? '';
-    const oldSpec = list.querySelector('[data-local-spec]')?.value || '';
+    const oldSpecs = ['1', '2'].map((n) => list.querySelector(`[data-local-spec="${n}"]`)?.value || '');
+    const pair = $('local-count').value === '2'; // 2 jogadores: um especialista para cada palavra
     const color = list.querySelector('.color-picker')?.dataset.value || meta.playerColors[0].id;
 
     list.innerHTML = `
@@ -608,16 +609,28 @@ function setupHomeUI() {
         <label>Seu codinome</label>
         <input type="text" data-local-name maxlength="20" placeholder="Ex.: Ana" autocomplete="off" />
       </div>
+      ${(pair ? ['Especialista da palavra menor', 'Especialista da palavra maior'] : ['Seu especialista']).map((label, i) => `
       <div class="form-group">
-        <label>Seu especialista</label>
-        <select data-local-spec>
+        <label for="local-spec-${i + 1}">${label}</label>
+        <select id="local-spec-${i + 1}" data-local-spec="${i + 1}">
           <option value="">Aleatório</option>
           ${meta.specialists.map((s) => `<option value="${s.id}">${s.name}</option>`).join('')}
         </select>
-      </div>
+      </div>`).join('')}
       <div class="form-group"><label>Sua cor</label></div>`;
     list.querySelector('[data-local-name]').value = oldName;
-    list.querySelector('[data-local-spec]').value = oldSpec;
+    const selects = [...list.querySelectorAll('[data-local-spec]')];
+    // o mesmo especialista não serve para as duas palavras
+    const lockTaken = () => selects.forEach((sel, i) => {
+      const other = selects[1 - i]?.value;
+      for (const o of sel.options) o.disabled = !!o.value && o.value === other;
+    });
+    selects.forEach((sel, i) => {
+      sel.value = oldSpecs[i];
+      sel.addEventListener('change', lockTaken);
+    });
+    if (pair && selects[0].value === selects[1].value) selects[1].value = '';
+    lockTaken();
     list.lastElementChild.appendChild(colorPicker(color, [], (id) => {
       list.querySelector('.color-picker').dataset.value = id;
       rebuildLocalInputs();
@@ -625,13 +638,14 @@ function setupHomeUI() {
   }
 
   rebuildLocalInputs();
+  $('local-count').addEventListener('change', rebuildLocalInputs);
 
   $('btn-create-local').addEventListener('click', () => {
     leftCode = null;
     const list = $('local-players-list');
     const count = Number($('local-count').value);
     const name = list.querySelector('[data-local-name]').value.trim() || 'Agente';
-    const spec = list.querySelector('[data-local-spec]').value;
+    const [spec, spec2 = ''] = [...list.querySelectorAll('[data-local-spec]')].map((s) => s.value);
     const color = list.querySelector('.color-picker').dataset.value;
     localStorage.setItem('intercepte_player_name', name);
     const others = meta.playerColors.map((c) => c.id).filter((id) => id !== color);
@@ -643,8 +657,9 @@ function setupHomeUI() {
         botLevel: $('local-bot-level').value,
         difficulty: $('local-diff').value,
         played: playedWords(),
-        specialistMode: spec ? 'manual' : 'aleatorio',
-        specialistIds: spec ? [spec] : [],
+        specialistMode: spec || spec2 ? 'manual' : 'aleatorio',
+        specialistIds: [spec],
+        specialistIds2: [spec2],
         colorIds: [color, ...others.slice(0, count - 1)]
       },
       (res) => {
@@ -712,11 +727,13 @@ function setupLobbyUI() {
     if (b) botAction('lobby:remove_bot', { playerId: b.dataset.removeBot });
   });
 
-  $('lobby-my-spec').addEventListener('change', () => {
-    socket.emit('lobby:specialist', { specialistId: $('lobby-my-spec').value || null }, (res) => {
-      if (!res?.ok && res?.error) showToast(res.error, 'error');
+  for (const [id, second] of [['lobby-my-spec', false], ['lobby-my-spec-2', true]]) {
+    $(id).addEventListener('change', () => {
+      socket.emit('lobby:specialist', { specialistId: $(id).value || null, second }, (res) => {
+        if (!res?.ok && res?.error) showToast(res.error, 'error');
+      });
     });
-  });
+  }
 
   $('btn-start-game').addEventListener('click', () => {
     socket.emit('game:start', {}, (res) => {
@@ -901,11 +918,14 @@ function renderLobby(snap) {
   $('lobby-code').textContent = snap.code;
   $('lobby-player-count').textContent = snap.lobbyPlayers.length;
 
+  // 2 jogadores: um especialista para cada palavra
+  const pair = snap.lobbyPlayers.length === 2;
+  const specIdsOf = (p) => [p.specialistId, pair ? p.specialistId2 : null].filter(Boolean);
   const list = $('lobby-players');
   list.innerHTML = '';
   snap.lobbyPlayers.forEach((p, idx) => {
     const color = meta.playerColors.find((c) => c.id === p.colorId) || meta.playerColors[idx];
-    const spec = p.specialistId ? getSpecById(p.specialistId) : null;
+    const specs = specIdsOf(p).map(getSpecById).filter(Boolean);
     const li = document.createElement('li');
     li.className = 'lobby-player-item' + (p.connected ? '' : ' offline');
     li.innerHTML = `
@@ -914,7 +934,7 @@ function renderLobby(snap) {
         <strong>${p.name}${p.id === snap.youId ? ' (você)' : ''}</strong>
       </div>
       <div class="lobby-player-badges">
-        ${snap.settings.specialistMode === 'manual' && spec ? `<span class="pill pill-sm">${spec.name}</span>` : ''}
+        ${snap.settings.specialistMode === 'manual' ? specs.map((s) => `<span class="pill pill-sm">${s.name}</span>`).join('') : ''}
         ${p.id === snap.hostId ? `<span class="pill pill-sm">Anfitrião</span>` : ''}
         ${p.bot && isHost ? `<button type="button" class="btn btn-ghost btn-xs" data-remove-bot="${p.id}">✕ Remover</button>` : ''}
         ${!p.connected ? `<span class="pill pill-sm">Offline</span>` : ''}
@@ -943,15 +963,19 @@ function renderLobby(snap) {
   if (snap.settings.specialistMode === 'manual') {
     specPicker.classList.remove('hidden');
     const me = snap.lobbyPlayers.find((p) => p.id === snap.youId);
-    const takenByOthers = new Set(
-      snap.lobbyPlayers.filter((p) => p.id !== snap.youId && p.specialistId).map((p) => p.specialistId)
-    );
-    const sel = $('lobby-my-spec');
-    sel.innerHTML = `<option value="">(Aleatório)</option>` + meta.specialists
-      .map((s) => `<option value="${s.id}" ${me?.specialistId === s.id ? 'selected' : ''} ${takenByOthers.has(s.id) ? 'disabled' : ''}>${s.name}</option>`)
-      .join('');
+    const takenByOthers = snap.lobbyPlayers.filter((p) => p.id !== snap.youId).flatMap(specIdsOf);
+    const fill = (sel, mineId, otherId) => {
+      sel.innerHTML = `<option value="">(Aleatório)</option>` + meta.specialists
+        .map((s) => `<option value="${s.id}" ${mineId === s.id ? 'selected' : ''} ${takenByOthers.includes(s.id) || otherId === s.id ? 'disabled' : ''}>${s.name}</option>`)
+        .join('');
+    };
+    fill($('lobby-my-spec'), me?.specialistId, pair ? me?.specialistId2 : null);
+    fill($('lobby-my-spec-2'), me?.specialistId2, me?.specialistId);
+    $('lobby-spec-label').textContent = pair ? 'Especialista da palavra menor' : 'Seu Especialista';
+    $('lobby-spec-picker-2').classList.toggle('hidden', !pair);
   } else {
     specPicker.classList.add('hidden');
+    $('lobby-spec-picker-2').classList.add('hidden');
   }
 
   const startBtn = $('btn-start-game');
@@ -1434,34 +1458,57 @@ function renderSpecialistPanel(me, game, viewerId) {
   const panel = $('my-specialist-panel');
   panel.innerHTML = '';
   if (!me) return;
-  const spec = getSpecById(me.specialistId);
+  // 2 jogadores: os dois especialistas lado a lado, cada um com a cor e o tamanho da palavra dele
+  const pair = me.specialists.length > 1;
+  panel.classList.toggle('pair', pair);
+  for (const held of me.specialists) {
+    let box = panel;
+    if (pair) {
+      box = document.createElement('div');
+      box.className = 'spec-slot';
+      panel.appendChild(box);
+    }
+    renderSpecialist(box, held, pair, game, viewerId);
+  }
+}
+
+function renderSpecialist(panel, held, pair, game, viewerId) {
+  const spec = getSpecById(held.id);
   if (!spec) return;
 
   const thumb = document.createElement('div');
-  thumb.className = 'spec-card-thumb' + (me.specialistUsed ? ' used' : '');
+  thumb.className = 'spec-card-thumb' + (held.used ? ' used' : '');
   thumb.innerHTML = `
     <img src="${spec.image}" alt="${spec.name}" />
-    ${spec.permanent ? '<span class="spec-overlay-tag perm">Permanente</span>' : ''}
-    ${me.specialistUsed ? '<span class="spec-overlay-tag used">Usado</span>' : ''}
+    ${spec.permanent && !pair ? '<span class="spec-overlay-tag perm">Permanente</span>' : ''}
+    ${held.used && !pair ? '<span class="spec-overlay-tag used">Usado</span>' : ''}
   `;
   thumb.title = 'Clique para ampliar a carta';
   thumb.addEventListener('click', () => showSpecialistZoomModal(spec));
   panel.appendChild(thumb);
 
-  if (spec.timing === 'free' && !me.specialistUsed && game.phase === 'playing' && !game.pendingAction) {
+  if (pair) {
+    const rack = game.racks.find((r) => r.id === held.rackId);
+    const color = meta.playerColors.find((c) => c.id === rack?.colorId);
+    panel.style.setProperty('--player', color?.hex || 'transparent');
+    const state = held.used ? 'Usado' : { passive: 'Permanente', turn_varredura: 'Use na Varredura', turn_sintonizar: 'Use ao Sintonizar' }[spec.timing] || '';
+    panel.insertAdjacentHTML('beforeend', `<div class="spec-info"><strong>${spec.name.split(' ')[0]}</strong><small>Palavra de ${rack?.length}L</small>${state ? `<em>${state}</em>` : ''}</div>`);
+  }
+
+  if (spec.timing === 'free' && !held.used && game.phase === 'playing' && !game.pendingAction) {
     const btn = document.createElement('button');
     btn.className = 'btn btn-amber btn-xs btn-block';
-    btn.textContent = `Ativar ${spec.name.split(' ')[0]}`;
+    btn.textContent = pair ? 'Ativar' : `Ativar ${spec.name.split(' ')[0]}`;
     if (spec.id === 'oficial' && game.signal >= game.signalCeiling) {
       btn.disabled = true;
       btn.title = 'Sinal já está no teto';
     }
     btn.addEventListener('click', () => {
       showSpecialistActivateModal(spec, game, viewerId, (payload) => {
-        emitAction('action:specialist', payload);
+        emitAction('action:specialist', { ...payload, specialistId: spec.id });
       });
     });
-    panel.appendChild(btn);
+    (panel.querySelector('.spec-info') || panel).appendChild(btn);
   }
 }
 
@@ -1471,7 +1518,7 @@ function renderHand(me, game, isMyTurn) {
   const hand = me?.hand || [];
 
   const canTecnico =
-    isMyTurn && me?.specialistId === 'tecnico' && !me?.specialistUsed && hand.length >= 2 && !uiState.tecnicoMode;
+    isMyTurn && canUseSpecialist(me, 'tecnico') && hand.length >= 2 && !uiState.tecnicoMode;
   $('btn-tecnico-mode').classList.toggle('hidden', !canTecnico);
   $('tecnico-bar').classList.toggle('hidden', !uiState.tecnicoMode);
   if (uiState.tecnicoMode) {
