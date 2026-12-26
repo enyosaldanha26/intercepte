@@ -2458,16 +2458,19 @@ class RoomManager {
     return { ok: true, room, playerId: 'P1', sessionToken };
   }
 
-  joinOnlineRoom(socketId, { code, playerName, sessionToken, played = '' }) {
+  joinOnlineRoom(socketId, { code, playerName, sessionToken, played = '', deviceId = null }) {
     const cleanCode = String(code || '').trim().toUpperCase();
     const room = this.rooms.get(cleanCode);
     if (!room) return { ok: false, error: `Sala "${cleanCode}" não encontrada.` };
     if (room.mode !== 'online') return { ok: false, error: 'Esta sala está em modo local.' };
 
+    const sameName = this.sanitizeName(playerName, '').toLowerCase();
+    if ((room.banned || []).some((b) => (b.deviceId && deviceId ? b.deviceId === deviceId : b.name === sameName))) {
+      return { ok: false, error: 'O anfitrião expulsou você desta sala.' };
+    }
     room.lastActivity = Date.now();
 
     // Check reconnection via sessionToken
-    const sameName = this.sanitizeName(playerName, '').toLowerCase();
     let existing = sessionToken ? room.lobbyPlayers.find((p) => p.sessionToken === sessionToken) : null;
     if (!existing && room.game && sameName) {
       existing = room.lobbyPlayers.find((p) => p.standIn && p.name.toLowerCase() === sameName);
@@ -2476,6 +2479,7 @@ class RoomManager {
     {
       if (existing) {
         this.comeBack(room, existing);
+        existing.deviceId = deviceId;
         existing.socketId = socketId;
         existing.connected = true;
         if (room.game) {
@@ -2505,6 +2509,7 @@ class RoomManager {
       id: playerId,
       name: this.sanitizeName(playerName, `Agente ${num}`),
       sessionToken: newToken,
+      deviceId,
       socketId,
       connected: true,
       colorId: PLAYER_COLORS.find((c) => !room.lobbyPlayers.some((p) => p.colorId === c.id)).id,
@@ -2555,6 +2560,36 @@ class RoomManager {
     if (room.game.botIntent?.playerId === lp.id) room.game.botIntent = null;
     this.syncStandIns(room);
     addLog(room.game, 'system', `${lp.name} voltou e reassumiu o lugar.`);
+  }
+
+  // O anfitrião expulsa uma pessoa. Na sala de espera o lugar fica vago;
+  // com a partida em andamento um BOT assume até o fim, e a pessoa não pode voltar.
+  kickPlayer(socketId, targetId) {
+    const ctx = this.getSocketContext(socketId);
+    if (!ctx) return { ok: false, error: 'Você não está em uma sala.' };
+    const { room, playerId } = ctx;
+    if (room.mode !== 'online' || room.hostId !== playerId) return { ok: false, error: 'Apenas o anfitrião pode expulsar.' };
+    const lp = room.lobbyPlayers.find((p) => p.id === targetId);
+    if (!lp || lp.id === playerId || (lp.bot && !lp.standIn)) return { ok: false, error: 'Este agente não pode ser expulso.' };
+
+    const kickedSocket = lp.socketId;
+    if (kickedSocket) this.socketToRoom.delete(kickedSocket);
+    room.banned = [...(room.banned || []), { deviceId: lp.deviceId || null, name: lp.name.toLowerCase() }];
+    room.lastActivity = Date.now();
+
+    if (!room.game) {
+      room.lobbyPlayers = room.lobbyPlayers.filter((p) => p !== lp);
+      return { ok: true, room, kickedSocket };
+    }
+    addLog(room.game, 'alert', `O anfitrião expulsou ${lp.name}. Um BOT joga no lugar.`);
+    if (room.game.decodePreview?.playerId === lp.id) room.game.decodePreview = null;
+    Object.assign(lp, { bot: true, standIn: true, botFrom: 0, socketId: null, sessionToken: null });
+    this.syncStandIns(room);
+    // deixa de ser uma ausência: agora o lugar é do BOT
+    lp.name = room.game.players.find((p) => p.id === lp.id).name;
+    Object.assign(lp, { standIn: false, kicked: true, connected: true });
+    room.game.players.find((p) => p.id === lp.id).connected = true;
+    return { ok: true, room, kickedSocket };
   }
 
   // O 🤖 antes do nome mostra para a mesa quem está sendo jogado pelo BOT
@@ -2810,6 +2845,7 @@ class RoomManager {
       return { ok: false, error: 'Apenas o anfitrião pode voltar ao lobby.' };
     }
     room.game = null;
+    room.lobbyPlayers = room.lobbyPlayers.filter((p) => !p.kicked); // na sala de espera o lugar fica vago
     for (const p of room.lobbyPlayers) {
       if (!p.standIn) continue;
       p.bot = false;
@@ -2916,6 +2952,7 @@ class RoomManager {
         name: p.name,
         connected: p.connected,
         bot: !!p.bot,
+        standIn: !!p.standIn,
         colorId: p.colorId,
         specialistId: p.specialistId,
         specialistId2: p.specialistId2 || null
@@ -3045,6 +3082,7 @@ function createHandlers(roomManager, send) {
     'lobby:add_bot': (id) => roomManager.addBot(id),
     'lobby:remove_bot': (id, p) => roomManager.removeBot(id, p.playerId),
     'lobby:specialist': (id, p) => roomManager.selectLobbySpecialist(id, p.specialistId ?? null, !!p.second),
+    'room:kick': (id, p) => roomManager.kickPlayer(id, p.playerId),
     'game:start': (id) => roomManager.startGame(id),
     'game:restart': (id, p) => roomManager.restartGame(id, p),
     'game:return_lobby': (id) => roomManager.returnToLobby(id),
@@ -3091,6 +3129,10 @@ function createHandlers(roomManager, send) {
       const res = change[event](socketId, data);
       if (!res.ok) return ack(res);
       if (event === 'game:restart') roomManager.syncStandIns(res.room);
+      if (event === 'room:kick') {
+        restartBots(res.room);
+        if (res.kickedSocket) send(res.kickedSocket, 'room:kicked', { code: res.room.code });
+      }
       let events = [];
       if (event === 'game:start' || event === 'game:restart') events = [{ type: 'setup_started' }];
       if (event === 'chat:send') events = [{ type: 'chat', message: res.message }];

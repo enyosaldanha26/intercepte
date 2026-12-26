@@ -859,4 +859,44 @@ test('BOTs em 2 jogadores usam os dois especialistas e terminam a partida', () =
   assert.ok(both > 0, 'nenhum BOT usou os dois');
 });
 
+test('Anfitrião expulsa: na sala de espera o lugar fica vago; na partida entra um BOT', () => {
+  const m = new RoomManager();
+  const { room } = m.createOnlineRoom('s1', { playerName: 'Ana' });
+  const code = room.code;
+  m.joinOnlineRoom('s2', { code, playerName: 'Bruno', deviceId: 'd2' });
+  m.joinOnlineRoom('s3', { code, playerName: 'Carla', deviceId: 'd3' });
+  m.addBot('s1');
+  assert.strictEqual(m.kickPlayer('s2', 'P3').ok, false, 'só o anfitrião');
+  assert.strictEqual(m.kickPlayer('s1', 'P1').ok, false, 'não a si mesmo');
+  assert.strictEqual(m.kickPlayer('s1', 'P4').ok, false, 'BOT não');
+
+  const out = m.kickPlayer('s1', 'P2');
+  assert.strictEqual(out.kickedSocket, 's2');
+  assert.deepStrictEqual(room.lobbyPlayers.map((p) => p.id), ['P1', 'P3', 'P4'], 'sem BOT no lugar');
+  assert.strictEqual(m.getSocketContext('s2'), null);
+  assert.strictEqual(m.joinOnlineRoom('s5', { code, playerName: 'Outro nome', deviceId: 'd2' }).ok, false, 'mesmo aparelho não volta');
+  assert.strictEqual(m.joinOnlineRoom('s6', { code, playerName: 'Bruno', deviceId: 'd6' }).ok, true, 'outra pessoa com o mesmo nome entra');
+
+  m.startGame('s1');
+  const token = room.lobbyPlayers.find((p) => p.id === 'P3').sessionToken;
+  assert.strictEqual(m.kickPlayer('s1', 'P3').ok, true);
+  const seat = room.lobbyPlayers.find((p) => p.id === 'P3');
+  assert.ok(seat.bot && !seat.standIn);
+  const gp = room.game.players.find((p) => p.id === 'P3');
+  assert.strictEqual(gp.name, '🤖 Carla');
+  assert.strictEqual(gp.connected, true);
+  assert.ok(m.botIds(room).includes('P3'));
+  assert.strictEqual(m.joinOnlineRoom('s7', { code, playerName: 'Carla', deviceId: 'd3', sessionToken: token }).ok, false);
+  assert.strictEqual(m.joinOnlineRoom('s7', { code, playerName: 'Carla', deviceId: 'd9', sessionToken: token }).ok, false, 'nem com a sessão antiga');
+  assert.strictEqual(m.kickPlayer('s1', 'P3').ok, false, 'já é BOT');
+
+  // quem caiu também pode ser expulso e aí não volta mais
+  m.handleDisconnect('s6');
+  assert.strictEqual(m.kickPlayer('s1', 'P2').ok, true);
+  assert.strictEqual(m.joinOnlineRoom('s8', { code, playerName: 'Bruno', deviceId: 'd6' }).ok, false);
+  assert.strictEqual(m.restartGame('s1').ok, true);
+  m.returnToLobby('s1');
+  assert.deepStrictEqual(room.lobbyPlayers.map((p) => p.id), ['P1', 'P4'], 'de volta à sala, os lugares ficam vagos');
+});
+
 console.log(`\nSummary: ${passed} test(s) passed.`);

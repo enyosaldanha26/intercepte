@@ -81,6 +81,15 @@ async function run() {
     await new Promise((r) => setTimeout(r, 60));
     assert.strictEqual(s1.chat[s1.chat.length - 1].text, 'Boa varredura!');
 
+    // O anfitrião expulsa Bruno: ele é avisado e um BOT assume
+    const kicked = waitEvent(c2, 'room:kicked');
+    assert.strictEqual((await emitAck(c2, 'room:kick', { playerId: 'P1' })).ok, false);
+    assert.strictEqual((await emitAck(c1, 'room:kick', { playerId: 'P2' })).ok, true);
+    assert.strictEqual((await kicked).code, created.code);
+    await new Promise((r) => setTimeout(r, 60));
+    assert.strictEqual(s1.lobbyPlayers[1].bot, true);
+    assert.strictEqual((await emitAck(c2, 'chat:send', { text: 'oi' })).ok, false);
+
     console.log('  PASS  Online room creation, join, privacy, setup, varredura & chat verified!');
   } finally {
     c1.disconnect();

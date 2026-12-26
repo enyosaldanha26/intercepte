@@ -2533,6 +2533,15 @@ select[id$='-band']:disabled { cursor: not-allowed; opacity: 0.75; }
 .spec-info em { font-size: 0.76rem; font-style: normal; font-weight: 700; }
 .spec-info .btn { min-height: 34px; margin-top: 2px; padding: 3px 6px; font-size: 0.86rem; }
 
+/* ---------- Expulsar um jogador (só o anfitrião vê o botão) ---------- */
+.lobby-player-badges { flex-shrink: 0; }
+.lobby-player-item strong { min-width: 0; overflow-wrap: anywhere; }
+.lobby-player-badges .btn-danger, .player-row .btn-danger { min-height: 38px; padding: 5px 11px; font-size: 0.86rem; }
+.player-row { display: flex; align-items: center; gap: 8px; min-height: 50px; padding: 5px 8px 5px 10px; border-left: 6px solid var(--player); border-radius: 4px; color: #dcf1dc; background: rgba(205, 240, 207, 0.07); }
+.player-row .pill { flex-shrink: 0; }
+.player-row strong { min-width: 0; font-size: 1rem; overflow-wrap: anywhere; }
+.player-row .btn-danger { flex-shrink: 0; margin-left: auto; }
+
 </style>
   <style>
 /* Celular (até 720 px). Carregado por último: só ajusta tamanhos e ordem, nunca cores.
@@ -3197,11 +3206,15 @@ select[id$='-band']:disabled { cursor: not-allowed; opacity: 0.75; }
         <aside id="side-drawer" class="side-drawer">
           <div class="drawer-tabs">
             <button class="drawer-tab active" data-drawer="log">📋 Registro</button>
-            <button class="drawer-tab" data-drawer="chat">💬 Chat da Equipe</button>
+            <button class="drawer-tab" data-drawer="chat">💬 Chat</button>
+            <button class="drawer-tab" data-drawer="players">👥 Jogadores</button>
             <button id="btn-close-drawer" class="icon-btn drawer-close" title="Fechar">✕</button>
           </div>
           <div id="drawer-log" class="drawer-panel active">
             <div id="game-log-list" class="log-list"></div>
+          </div>
+          <div id="drawer-players" class="drawer-panel">
+            <div id="game-players-list" class="log-list"></div>
           </div>
           <div id="drawer-chat" class="drawer-panel">
             <div id="chat-comm-warning" class="chat-warning"></div>
@@ -3229,10 +3242,10 @@ select[id$='-band']:disabled { cursor: not-allowed; opacity: 0.75; }
     </div>
   </div>
 
-  <script src="js/peerjs.min.js?v=b58e8035"></script>
-  <script src="js/engine.js?v=b58e8035"></script>
-  <script src="js/p2p.js?v=b58e8035"></script>
-  <script type="module" src="js/icons.js?v=b58e8035"></script>
-  <script type="module" src="js/main.js?v=b58e8035"></script>
+  <script src="js/peerjs.min.js?v=9a42b181"></script>
+  <script src="js/engine.js?v=9a42b181"></script>
+  <script src="js/p2p.js?v=9a42b181"></script>
+  <script type="module" src="js/icons.js?v=9a42b181"></script>
+  <script type="module" src="js/main.js?v=9a42b181"></script>
 </body>
 </html>

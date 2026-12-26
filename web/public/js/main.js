@@ -384,13 +384,39 @@ function $(id) {
   return document.getElementById(id);
 }
 
-function showToast(message, type = 'info') {
+function showToast(message, type = 'info', ms = 3400) {
   const container = $('toast-container');
   const el = document.createElement('div');
   el.className = `toast ${type}`;
   el.textContent = message;
   container.appendChild(el);
-  setTimeout(() => el.remove(), 3400);
+  setTimeout(() => el.remove(), ms);
+}
+
+// Número sorteado deste aparelho: só serve para quem foi expulso de uma sala não voltar a ela com outro nome
+function deviceId() {
+  const key = 'intercepte_device';
+  if (!localStorage.getItem(key)) localStorage.setItem(key, Array.from({ length: 4 }, () => Math.random().toString(36).slice(2, 8)).join(''));
+  return localStorage.getItem(key);
+}
+
+const HOST_TAG = '<span class="pill pill-sm">Anfitrião</span>';
+
+// Na sala online, o anfitrião pode expulsar pessoas (também as que caíram), nunca a si mesmo nem um BOT
+function kickButton(snap, p) {
+  if (snap.mode !== 'online' || snap.hostId !== snap.youId || p.id === snap.youId || (p.bot && !p.standIn)) return null;
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'btn btn-danger btn-xs';
+  b.textContent = '✕ Expulsar';
+  b.addEventListener('click', () => {
+    const after = snap.game ? 'Um BOT joga no lugar até o fim da partida.' : 'O lugar fica vago.';
+    if (!confirm(`Expulsar ${p.name}? ${after} A pessoa não poderá voltar a esta sala.`)) return;
+    socket.emit('room:kick', { playerId: p.id }, (res) => {
+      if (!res?.ok && res?.error) showToast(res.error, 'error');
+    });
+  });
+  return b;
 }
 
 function saveSession(data) {
@@ -529,7 +555,7 @@ async function init() {
         if (!ack?.ok) saveSession(null);
       });
     } else {
-      socket.emit('room:join', saved, (ack) => {
+      socket.emit('room:join', { ...saved, deviceId: deviceId() }, (ack) => {
         if (!ack?.ok) saveSession(null);
       });
     }
@@ -585,7 +611,7 @@ function setupHomeUI() {
     if (!code) return showToast('Digite o código da sala.', 'warn');
     const playerName = $('online-name').value.trim() || 'Agente';
     localStorage.setItem('intercepte_player_name', playerName);
-    socket.emit('room:join', { code, playerName, played: playedWords() }, (res) => {
+    socket.emit('room:join', { code, playerName, played: playedWords(), deviceId: deviceId() }, (res) => {
       if (!res?.ok) return showToast(res?.error || 'Erro ao entrar na sala.', 'error');
       saveSession({ code: res.code, playerId: res.playerId, sessionToken: res.sessionToken, mode: 'online' });
       showToast(`Conectado à sala ${res.code}!`);
@@ -773,6 +799,7 @@ function setupGameUI() {
       const tab = btn.getAttribute('data-drawer');
       $('drawer-log').classList.toggle('active', tab === 'log');
       $('drawer-chat').classList.toggle('active', tab === 'chat');
+      $('drawer-players').classList.toggle('active', tab === 'players');
       if (tab === 'chat') $('chat-unread').classList.add('hidden');
     });
   });
@@ -831,6 +858,14 @@ socket.on('room:state', (payload) => {
   }
   handleEventsAudio(payload.events || []);
   renderAll();
+});
+
+socket.on('room:kicked', ({ code }) => {
+  if (rawSnapshot?.code !== code) return;
+  closeModal();
+  clearInteractiveModes();
+  leaveRoom();
+  showToast('O anfitrião expulsou você desta sala.', 'error', 8000);
 });
 
 socket.on('disconnect', () => {
@@ -935,11 +970,13 @@ function renderLobby(snap) {
       </div>
       <div class="lobby-player-badges">
         ${snap.settings.specialistMode === 'manual' ? specs.map((s) => `<span class="pill pill-sm">${s.name}</span>`).join('') : ''}
-        ${p.id === snap.hostId ? `<span class="pill pill-sm">Anfitrião</span>` : ''}
+        ${p.id === snap.hostId ? HOST_TAG : ''}
         ${p.bot && isHost ? `<button type="button" class="btn btn-ghost btn-xs" data-remove-bot="${p.id}">✕ Remover</button>` : ''}
         ${!p.connected ? `<span class="pill pill-sm">Offline</span>` : ''}
       </div>
     `;
+    const kick = kickButton(snap, p);
+    if (kick) li.querySelector('.lobby-player-badges').appendChild(kick);
     list.appendChild(li);
   });
 
@@ -1294,6 +1331,7 @@ function renderGame(snap) {
   // Render Log & Chat
   renderLog(game.log);
   renderChat(snap.chat, game.emergencyChannelOpen);
+  renderPlayers(snap);
 
   // Handle Pending Action Modal (only when relevant to viewer)
   pendingChip().classList.add('hidden');
@@ -1668,6 +1706,29 @@ function renderLog(entries) {
     list.appendChild(div);
   }
   list.scrollTop = 0;
+}
+
+// Aba Jogadores (sala online): quem está na mesa, quem é o anfitrião e, para ele, o botão de expulsar
+function renderPlayers(snap) {
+  const online = snap.mode === 'online';
+  const tab = document.querySelector('[data-drawer="players"]');
+  tab.classList.toggle('hidden', !online);
+  if (!online && tab.classList.contains('active')) document.querySelector('[data-drawer="log"]').click();
+  const list = $('game-players-list');
+  list.innerHTML = '';
+  if (!online) return;
+  for (const p of snap.lobbyPlayers) {
+    const row = document.createElement('div');
+    row.className = 'player-row';
+    row.style.setProperty('--player', meta.playerColors.find((c) => c.id === p.colorId)?.hex || 'transparent');
+    const name = document.createElement('strong');
+    name.textContent = (snap.game.players.find((g) => g.id === p.id)?.name || p.name) + (p.id === snap.youId ? ' (você)' : '');
+    row.appendChild(name);
+    if (p.id === snap.hostId) row.insertAdjacentHTML('beforeend', HOST_TAG);
+    const kick = kickButton(snap, p);
+    if (kick) row.appendChild(kick);
+    list.appendChild(row);
+  }
 }
 
 let lastOrderKey = null;

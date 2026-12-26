@@ -113,6 +113,7 @@ function createHandlers(roomManager, send) {
     'lobby:add_bot': (id) => roomManager.addBot(id),
     'lobby:remove_bot': (id, p) => roomManager.removeBot(id, p.playerId),
     'lobby:specialist': (id, p) => roomManager.selectLobbySpecialist(id, p.specialistId ?? null, !!p.second),
+    'room:kick': (id, p) => roomManager.kickPlayer(id, p.playerId),
     'game:start': (id) => roomManager.startGame(id),
     'game:restart': (id, p) => roomManager.restartGame(id, p),
     'game:return_lobby': (id) => roomManager.returnToLobby(id),
@@ -159,6 +160,10 @@ function createHandlers(roomManager, send) {
       const res = change[event](socketId, data);
       if (!res.ok) return ack(res);
       if (event === 'game:restart') roomManager.syncStandIns(res.room);
+      if (event === 'room:kick') {
+        restartBots(res.room);
+        if (res.kickedSocket) send(res.kickedSocket, 'room:kicked', { code: res.room.code });
+      }
       let events = [];
       if (event === 'game:start' || event === 'game:restart') events = [{ type: 'setup_started' }];
       if (event === 'chat:send') events = [{ type: 'chat', message: res.message }];
