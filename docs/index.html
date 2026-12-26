@@ -2281,9 +2281,9 @@ input::placeholder { color: #8b8678; }
 .rack-slot-tile img { object-position: 50% 18%; }
 .rack-slot-num { color: #efebe1; font-weight: 600; }
 .rack-slot-tile .ghost-letter { color: rgba(239, 235, 225, 0.5); font-size: 0.9rem; }
-.rack-slot-tile[data-marker='V'], .opponents-grid .rack-slot-tile[data-marker='V'], .zoom-box .rack-slot-tile[data-marker='V'] { background: #c27a14; }
-.rack-slot-tile[data-marker='C'], .opponents-grid .rack-slot-tile[data-marker='C'], .zoom-box .rack-slot-tile[data-marker='C'] { background: #a8232b; }
-.rack-slot-tile[data-marker]::after, .opponents-grid .rack-slot-tile[data-marker]::after, .zoom-box .rack-slot-tile[data-marker]::after { color: #fff; }
+/* vogal/consoante: a mesma cor e bem apagada, para não parecer letra da palavra */
+.rack-slot-tile[data-marker], .opponents-grid .rack-slot-tile[data-marker], .zoom-box .rack-slot-tile[data-marker] { background: rgba(194, 122, 20, 0.28); }
+.rack-slot-tile[data-marker]::after, .opponents-grid .rack-slot-tile[data-marker]::after, .zoom-box .rack-slot-tile[data-marker]::after { color: rgba(255, 224, 170, 0.6); }
 .hand-header { font: 600 0.66rem var(--font-mono); }
 .hand-card, .spec-card-thumb { background: none; }
 .hand-card:hover:not(:disabled) { box-shadow: 0 10px 18px rgba(0, 0, 0, 0.35); }
