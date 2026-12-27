@@ -217,6 +217,13 @@ input::placeholder { color: #8b8678; }
 .interference-track.last { border-color: #e0565e; background: rgba(168, 35, 43, 0.22); }
 .interference-track.last small { color: #ff9a9f; }
 .interference-track.last i.now { background: #a8232b; border-color: #ff9a9f; }
+@media (min-width: 721px) {
+  .interference-track { gap: 6px 14px; padding: 9px 10px; border-width: 2px; border-color: rgba(251, 191, 36, 0.75); background: rgba(251, 191, 36, 0.14); font-size: 0.86rem; }
+  .interference-steps { gap: 6px; }
+  .interference-steps i { width: 32px; height: 32px; font-size: 0.92rem; }
+  .interference-track small { font-size: 0.82rem; }
+  .interference-track.last { border-color: #e0565e; background: rgba(168, 35, 43, 0.26); }
+}
 .solo-game .decode-public { display: none; } /* sozinho não há quem assista */
 .solo-stars i { font-style: normal; opacity: 0.25; }
 .section-heading h2 { font: 600 0.78rem var(--font-mono); text-transform: uppercase; color: var(--creme); }
